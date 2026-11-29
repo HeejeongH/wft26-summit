@@ -2473,7 +2473,7 @@ function rsCoverTable(rows, staff) {
   }
   Object.entries(GRP_TARGET).forEach(([q, n]) => { const [t, kn] = q.split("/"), gi = +t.slice(1), R = KID[gi][grpKids(gi).indexOf(kn)]; if (!R) return; const d = n - R.tg; R.tg = n; TOP[gi].tg += d; TOT.tg += d; });
   const list = [...TOP.flatMap((R, gi) => (gi === GRP_ETC && !R.tg ? [] : [R, ...KID[gi]])), TOT];
-  const NG = RS_CV_G.length + 1, W0 = 17050, W1 = 3700, WC = Math.floor((72842 - W0 - W1) / (NG * 3));  // 가로 A4 폭 72842
+  const NG = RS_CV_G.length + 1, W0 = 21000, W1 = 3300, WC = Math.floor((72842 - W0 - W1) / (NG * 3));  // 가로 A4 폭 72842
   const cell = (tpl, o) => {
     let tc = tpl.replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${o.w}"`).replace(/colAddr="\d+"/, `colAddr="${o.c}"`)
       .replace(/<hp:cellSpan colSpan="\d+" rowSpan="\d+"\/>/, `<hp:cellSpan colSpan="${o.cs || 1}" rowSpan="${o.rs || 1}"/>`)
