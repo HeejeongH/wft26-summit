@@ -2372,8 +2372,8 @@ function rsDayTable(rows, staff, day, part) {
     add(gi, kn, { gr: "내부", ot: String(s[2] || ""), nm, st, yel: false });
   }
   const blocks = [];
-  GRPS.forEach((lab, gi) => {
-    const m = per[gi]; if (!m.size) return;
+  [3, 4, 5, 2, 1, 0, GRP_ETC].forEach((gi) => {  // 명단 순서: 4국회 → 5대한상의 → 6주한 → 3회원 → 2졸업생 → 1 (표지 표는 1~6 그대로)
+    const lab = GRPS[gi], m = per[gi]; if (!m.size) return;
     const kids = [...grpKids(gi), ...[...m.keys()].filter((k) => !grpKids(gi).includes(k))].filter((k) => m.has(k));
     const fields = kids.map((k) => ({ name: k ? REP_LABEL[k] || k : lab.replace(/^\d+그룹\s*/, ""), items: m.get(k).map((x, i) => [x, i]).sort((a, b) => (GORD.indexOf(a[0].gr) - GORD.indexOf(b[0].gr)) || a[1] - b[1]).map(([x]) => x) }));
     blocks.push({ label: lab, fields });
