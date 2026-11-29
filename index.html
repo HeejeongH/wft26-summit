@@ -2416,7 +2416,7 @@ const RS_CV_G = ["VVIP", "VIP", "Special", "동행", "내부"];
 // 3~5그룹은 분야 줄에도 들어 있는 사람을 한 번 더 보여주는 줄(*), 합계에는 한 번만 셈
 const GRP1 = [["서울대 연구실", ["서울대 연구실(학생)", "서울대 연구실(선생님)", "서울대 연구실"]], ["과천센터", ["과천", "과천센터"]], ["밥스누", ["밥스누"]], ["푸드테크학과", ["푸드테크학과(3기)", "푸드테크학과"]], ["블루푸드테크학과", ["블루푸드테크학과(1기)", "블루푸드테크학과"]], ["최고책임자과정", ["최고책임자과정(하루)", "최고책임자과정"]]];
 const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 6그룹~ : 분야별
-const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", ...GRP_F.map((f, i) => (i + 6) + "그룹 " + (REP_LABEL[f] || f)), (GRP_F.length + 6) + "그룹 기타"];
+const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", ...GRP_F.map((f, i) => (i + 6) + "그룹 " + ({ "국제기구･주한 외교대사": "국제기구·외교대사" }[f] || REP_LABEL[f] || f)), (GRP_F.length + 6) + "그룹 기타"];
 const GRP_ETC = GRPS.length - 1;
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
 // 한 사람 → [그룹 번호, 하위 줄 이름]. 겹치면 앞 그룹 우선 (WFT 회원 > 국회·정부 > 대한상의 > 분야)
@@ -2456,7 +2456,7 @@ function rsCoverTable(rows, staff) {
     RS_DAYS.forEach((day, k) => { if (day.scols.some((c) => rsTrue(s[c]))) addAll(Rs, k, 4); });
   }
   const list = [...TOP.flatMap((R, gi) => (gi === GRP_ETC && !R.tg ? [] : [R, ...KID[gi]])), TOT];
-  const W0 = 10340, W1 = 3413, WC = 1910, NG = RS_CV_G.length + 1;  // 10340 + 3413 + 18×1910 = 48133
+  const W0 = 13333, W1 = 3300, WC = 1750, NG = RS_CV_G.length + 1;  // 13333 + 3300 + 18×1750 = 48133
   const cell = (tpl, o) => {
     let tc = tpl.replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${o.w}"`).replace(/colAddr="\d+"/, `colAddr="${o.c}"`)
       .replace(/<hp:cellSpan colSpan="\d+" rowSpan="\d+"\/>/, `<hp:cellSpan colSpan="${o.cs || 1}" rowSpan="${o.rs || 1}"/>`)
@@ -2473,10 +2473,10 @@ function rsCoverTable(rows, staff) {
   list.forEach((R, i) => {
     const row = i + 2, tot = R === TOT, h = 1400, bf = tot ? "10" : "12";
     let tr = cell(Lc, { w: W0, c: 0, r: row, bf, text: (R.sub ? "   └ " + R.label.replace(/^· /, "") : R.label), cp: tot || !R.sub ? "44" : "60", fit: true, h })
-      + cell(B, { w: W1, c: 1, r: row, bf, text: R.tg || "·", cp: tot ? "44" : "56", h });
+      + cell(B, { w: W1, c: 1, r: row, bf, text: R.tg || "·", cp: tot ? "44" : "56", fit: true, h });
     RS_DAYS.forEach((d, k) => {
       R.n[k].forEach((v, j) => { tr += cell(B, { w: WC, c: 2 + k * NG + j, r: row, bf, text: v || "·", cp: v ? (tot ? "44" : "41") : "57", h }); });
-      tr += cell(B, { w: WC, c: 2 + k * NG + RS_CV_G.length, r: row, bf, text: R.tot[k] || "·", cp: R.tot[k] ? "44" : "57", h });
+      tr += cell(B, { w: WC, c: 2 + k * NG + RS_CV_G.length, r: row, bf, text: R.tot[k] || "·", cp: R.tot[k] ? "44" : "57", fit: true, h });
     });
     trs.push(tr);
   });
