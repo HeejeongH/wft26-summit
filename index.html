@@ -2341,13 +2341,14 @@ function rsGradeRow(tpl, row, label, n, att) {
 }
 function rsDayTable(rows, staff, day, part) {
   // 맨 왼쪽에 「등급」 칸을 하나 더 둠 (쪽을 넘겨도 지금 보는 줄이 VVIP인지 VIP인지 보이게). 그만큼 소속 칸을 줄임
-  const WG = 3200, shiftTc = (tc, i) => { tc = tc.replace(/colAddr="\d+"/, `colAddr="${i + 1}"`); return i === 2 ? tc.replace(/<hp:cellSz width="(\d+)"/, (m, w) => `<hp:cellSz width="${+w - WG}"`) : tc; };
+  const WG = 3200, WGR = 3000, shiftTc = (tc, i) => { tc = tc.replace(/colAddr="\d+"/, `colAddr="${i + 2}"`); return i === 2 ? tc.replace(/<hp:cellSz width="(\d+)"/, (m, w) => `<hp:cellSz width="${+w - WG}"`) : i === 0 ? tc.replace(/<hp:cellSz width="(\d+)"/, (m, w) => `<hp:cellSz width="${+w - WGR}"`) : tc; };  // 등급 | 그룹(번호) | 분야 | …
   const gradeTc = (tc) => tc.replace(/colAddr="\d+"/, 'colAddr="0"').replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${WG}"`).replace(/<hp:cellMargin [^>]*\/>/, '<hp:cellMargin left="140" right="140" top="141" bottom="141"/>');
-  const tcs0 = rsTcs(part.person), gT = gradeTc(tcs0[1]);
+  const grpTc = (tc) => tc.replace(/colAddr="\d+"/, 'colAddr="1"').replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${WGR}"`).replace(/<hp:cellMargin [^>]*\/>/, '<hp:cellMargin left="100" right="100" top="141" bottom="141"/>');
+  const tcs0 = rsTcs(part.person), gT = gradeTc(tcs0[1]), gR = grpTc(tcs0[0]);
   const tcs = tcs0.map(shiftTc), nc = tcs.length, ws = tcs.map((t) => +t.match(/<hp:cellSz width="(\d+)"/)[1]);
   const hT = rsTcs(part.hdr), hH = +hT[0].match(/<hp:cellSz width="\d+" height="(\d+)"/)[1];
-  const hdr = "<hp:tr>" + rsSetCell(gradeTc(hT[1]), { bf: "9", text: "등급", row: 0, h: hH }) + hT.map((tc, i) => { tc = shiftTc(tc, i); return i === 0 ? tc.replace(/borderFillIDRef="\d+"/, 'borderFillIDRef="10"') : tc; }).join("") + "</hp:tr>";
-  const gradeRowTpl = part.grade.replace(/<hp:cellSpan colSpan="(\d+)"/, (m, n) => `<hp:cellSpan colSpan="${+n + 1}"`);
+  const hdr = "<hp:tr>" + rsSetCell(gradeTc(hT[1]), { bf: "9", text: "등급", row: 0, h: hH }) + rsSetCell(grpTc(hT[0]), { bf: "10", text: "그룹", row: 0, h: hH }) + hT.map((tc, i) => { tc = shiftTc(tc, i); return i === 0 ? tc.replace(/borderFillIDRef="\d+"/, 'borderFillIDRef="10"') : tc; }).join("") + "</hp:tr>";
+  const gradeRowTpl = part.grade.replace(/<hp:cellSpan colSpan="(\d+)"/, (m, n) => `<hp:cellSpan colSpan="${+n + 2}"`);
   const GL = { "실무위원": "실무", "내부 인원": "내부" };
   // 표지 요약표와 같은 그룹(1~6그룹)으로 묶음: 띠 줄 = 그룹, 분야 칸 = 하위 줄, 등급 칸 = 사람마다 등급
   const GORD = ["VVIP", "VIP", "Special", "실무", "동행", "내부"], gShort = (g) => (/^Special/.test(g) ? "Special" : g === "실무위원회" ? "실무" : g);
@@ -2381,7 +2382,7 @@ function rsDayTable(rows, staff, day, part) {
       const kids = [...grpKids(gi), ...[...m.keys()].filter((k) => !grpKids(gi).includes(k))].filter((k) => m.has(k));
       kids.forEach((k) => { const items = m.get(k).filter((x) => x.gr === gr); if (!items.length) return;
         const gname = GRPS[gi].replace(/^\d+그룹\s*/, ""), num = gi === GRP_ETC ? "" : gi + 1 + "그룹 ";
-        fields.push({ name: num + (k ? REP_LABEL[k] || k : gname), items }); });
+        fields.push({ gi, gno: num.trim().replace("그룹", ""), name: k ? REP_LABEL[k] || k : gname, items }); });
     });
     if (fields.length) blocks.push({ label: GBAND[gr], fields });
   });
@@ -2391,8 +2392,10 @@ function rsDayTable(rows, staff, day, part) {
     const n = b.fields.reduce((a, f) => a + f.items.length, 0);
     const att = b.fields.reduce((a, f) => a + f.items.filter((x) => x.st.includes("참석")).length, 0);
     out.push(rsGradeRow(gradeRowTpl, row++, b.label, n, att));
-    for (const f of b.fields) {
+    b.fields.forEach((f, fi) => {
+      const gFirst = fi === 0 || b.fields[fi - 1].gi !== f.gi, gLast = fi === b.fields.length - 1 || b.fields[fi + 1].gi !== f.gi;
       f.items.forEach((it, i) => {
+        const rf = gFirst && i === 0, rl = gLast && i === f.items.length - 1;
         const single = f.items.length === 1, first = i === 0, last = i === f.items.length - 1;
         const c0 = single ? "18" : first ? "19" : last ? "21" : "20";
         const mid = first ? "14" : last ? "15" : "12", end = first ? "16" : last ? "17" : "13";
@@ -2409,13 +2412,13 @@ function rsDayTable(rows, staff, day, part) {
           if (c === 3) return rsSetCell(tc, { bf, text: it.nm, cp: it.red ? "55" : "53", fit: true, row, h, small: true });
           const st = it.st[c - 4]; return rsSetCell(tc, { bf, text: st, cp: RS_ST_CP[st], row, h });
         });
-        out.push("<hp:tr>" + rsSetCell(gT, { bf: c0, text: it.gr, cp: "60", fit: true, row, h }) + cells.join("") + "</hp:tr>"); row++; no++;
+        out.push("<hp:tr>" + rsSetCell(gT, { bf: c0, text: it.gr, cp: "60", fit: true, row, h }) + rsSetCell(gR, { bf: rf ? "14" : rl ? "15" : "12", text: rf ? f.gno : "", cp: "41", row, h }) + cells.join("") + "</hp:tr>"); row++; no++;
       });
-    }
+    });
   }
   GORD.forEach((g) => { if (gSumm.has(g)) summ.push([g, ...gSumm.get(g)]); });
   const height = out.reduce((a, tr) => a + Math.max(...[...tr.matchAll(/<hp:cellSz width="\d+" height="(\d+)"/g)].map((m) => +m[1])), 0);
-  const open = part.tblopen.replace(/colCnt="(\d+)"/, (m, n) => `colCnt="${+n + 1}"`).replace(/rowCnt="\d+"/, `rowCnt="${row}"`).replace(/(<hp:sz width="\d+" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${height}"`);
+  const open = part.tblopen.replace(/colCnt="(\d+)"/, (m, n) => `colCnt="${+n + 2}"`).replace(/rowCnt="\d+"/, `rowCnt="${row}"`).replace(/(<hp:sz width="\d+" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${height}"`);
   return { xml: open + out.join(""), total: no - 1, summ };
 }
 // 표지 쪽 요약표: 분야(＋실무위원회·내부 인원 하위 그룹) × 날짜별 등급(VVIP·VIP·Special·동행·내부) 참석 인원, 대상 포함
