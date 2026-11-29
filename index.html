@@ -2455,7 +2455,7 @@ function rsCoverTable(rows, staff) {
     RS_DAYS.forEach((day, k) => { if (day.scols.some((c) => rsTrue(s[c]))) addAll(Rs, k, 4); });
   }
   const list = [...TOP.flatMap((R, gi) => (gi === GRP_ETC && !R.tg ? [] : [R, ...KID[gi]])), TOT];
-  const W0 = 13333, W1 = 3300, WC = 1750, NG = RS_CV_G.length + 1;  // 13333 + 3300 + 18×1750 = 48133
+  const W0 = 17050, W1 = 3700, WC = 2894, NG = RS_CV_G.length + 1;  // 가로 A4: 17050 + 3700 + 18×2894 = 72842
   const cell = (tpl, o) => {
     let tc = tpl.replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${o.w}"`).replace(/colAddr="\d+"/, `colAddr="${o.c}"`)
       .replace(/<hp:cellSpan colSpan="\d+" rowSpan="\d+"\/>/, `<hp:cellSpan colSpan="${o.cs || 1}" rowSpan="${o.rs || 1}"/>`)
@@ -2464,14 +2464,14 @@ function rsCoverTable(rows, staff) {
     return tc;
   };
   const dayNm = ["15일 갈라디너", "16일 (1일차)", "17일 (2일차)"], trs = [];
-  const WN = 1700, WL = W0 - WN;
-  let r0 = cell(H, { w: W0, c: 0, r: 0, rs: 2, cs: 2, bf: "10", text: "그룹", cp: "44", h: 2900 }) + cell(H, { w: W1, c: 2, r: 0, rs: 2, bf: "10", text: "대상", cp: "44", h: 2900 });
-  RS_DAYS.forEach((d, k) => { r0 += cell(H, { w: WC * NG, c: 3 + k * NG, r: 0, cs: NG, bf: "10", text: `${dayNm[k]}  ${TOT.tot[k]}명`, cp: "44", h: 1500 }); });
+  const WN = 2400, WL = W0 - WN;
+  let r0 = cell(H, { w: W0, c: 0, r: 0, rs: 2, cs: 2, bf: "10", text: "그룹", cp: "44", h: 2600 }) + cell(H, { w: W1, c: 2, r: 0, rs: 2, bf: "10", text: "대상", cp: "44", h: 2600 });
+  RS_DAYS.forEach((d, k) => { r0 += cell(H, { w: WC * NG, c: 3 + k * NG, r: 0, cs: NG, bf: "10", text: `${dayNm[k]}  ${TOT.tot[k]}명`, cp: "44", h: 1350 }); });
   trs.push(r0);
-  let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 3 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1400 }); }); });
+  let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 3 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1250 }); }); });
   trs.push(r1);
   list.forEach((R, i) => {
-    const row = i + 2, tot = R === TOT, h = 1400, bf = tot ? "10" : "12";
+    const row = i + 2, tot = R === TOT, h = 1100, bf = tot ? "10" : "12";
     const gm = !R.sub && !tot ? /^(\d+)그룹\s*(.*)$/.exec(R.label) : null;
     let tr = (tot ? cell(Lc, { w: W0, c: 0, r: row, cs: 2, bf, text: R.label, cp: "44", fit: true, h })
         : cell(Lc, { w: WN, c: 0, r: row, bf, text: gm ? gm[1] : "", cp: "44", h })
@@ -2483,15 +2483,16 @@ function rsCoverTable(rows, staff) {
     });
     trs.push(tr);
   });
-  const height = 2900 + list.length * 1400;
+  const height = 2600 + list.length * 1100;
   const open = part.tblopen.replace(/ id="\d+"/, ' id="1244854390"').replace(/rowCnt="\d+"/, `rowCnt="${list.length + 2}"`).replace(/colCnt="\d+"/, 'colCnt="21"').replace(/repeatHeader="1"/, 'repeatHeader="0"')
     .replace(/(<hp:sz width=")\d+(" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${W0 + W1 + WC * NG * 3}$2${height}"`);
   return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after;
 }
 async function buildRosterHwpx(rows, staff, stamp) {
   let sec = RS_PARTS.cover.replace("@@STAMP@@", rsX(`(${stamp} 기준)`));
-  { const blank = '<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="37"/></hp:p>'; for (let i = 0; i < 4; i++) sec = sec.replace(blank, ""); sec += blank; }
+  { const blank = '<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="37"/></hp:p>'; for (let i = 0; i < 6; i++) sec = sec.replace(blank, ""); sec += blank; }
   try { sec += rsCoverTable(rows, staff); } catch (e) { console.warn("표지 요약표 생략", e); }
+  const cut = sec.length;  // 여기까지 첫 구역(가로), 뒤는 둘째 구역(세로)
   RS_DAYS.forEach((day, k) => {
     const part = RS_PARTS.days[k];
     const t = rsDayTable(rows, staff, day, part);
@@ -2501,10 +2502,18 @@ async function buildRosterHwpx(rows, staff, stamp) {
       + t.xml + part.after;
   });
   sec += "</hs:sec>";
+  // 첫 쪽(표지·요약표)은 가로, 둘째 쪽부터 세로: 구역을 둘로 나눔
+  const head = sec.slice(0, sec.indexOf(">", sec.indexOf("<hs:sec")) + 1), firstP = (sec.match(/<hp:p [^>]*><hp:run [^>]*><hp:secPr[\s\S]*?<\/hp:p>/) || [""])[0];
+  const sec0 = sec.slice(0, cut).replace(/<hp:pagePr landscape="\w+"/, '<hp:pagePr landscape="NARROWLY"').replace(/(<hp:pagePr landscape="NARROWLY"[^>]*>)<hp:margin [^>]*\/>/, '$1<hp:margin header="1134" footer="1134" gutter="0" left="5669" right="5669" top="1417" bottom="1417"/>') + "</hs:sec>";
+  const sec1 = head + firstP + sec.slice(cut).replace('pageBreak="1"', 'pageBreak="0"');
   const src = await JSZip.loadAsync(b64ToBytes(RS_TPL)), out = new JSZip();
   for (const name of Object.keys(src.files)) {
     const f = src.files[name]; if (f.dir) continue;
-    if (name === "Contents/section0.xml") out.file(name, sec);
+    if (name === "Contents/section0.xml") { out.file(name, sec0); out.file("Contents/section1.xml", sec1); }
+    else if (name === "Contents/content.hpf") out.file(name, (await f.async("string"))
+      .replace('<opf:item id="section0" href="Contents/section0.xml" media-type="application/xml"/>', '$&<opf:item id="section1" href="Contents/section1.xml" media-type="application/xml"/>')
+      .replace('<opf:itemref idref="section0" linear="yes"/>', '$&<opf:itemref idref="section1" linear="yes"/>'));
+    else if (name === "Contents/header.xml") out.file(name, (await f.async("string")).replace(/secCnt="1"/, 'secCnt="2"'));
     else out.file(name, await f.async("uint8array"), name === "mimetype" ? { compression: "STORE" } : {});
   }
   return out.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/hwp+zip" });
