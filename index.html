@@ -2444,7 +2444,7 @@ function rsCoverTable(rows, staff) {
   // 미리 정해 둔 분야 말고 다른 분야 줄이 여럿이면 같은 이름끼리 합침
   const Fm = []; F.forEach((R) => { const e = Fm.find((x) => x.label === R.label); if (!e) Fm.push(R); else { e.tg += R.tg; R.tot.forEach((v, k) => { e.tot[k] += v; R.n[k].forEach((w, j) => (e.n[k][j] += w)); }); } });
   const list = [...Fm, SW, IN, SUBS[0], ...KIDS, ...SUBS.slice(1), TOT];
-  const W0 = 8900, W1 = 3413, WC = 1990, NG = RS_CV_G.length + 1;  // 8900 + 3413 + 18×1990 = 48133
+  const W0 = 10340, W1 = 3413, WC = 1910, NG = RS_CV_G.length + 1;  // 10340 + 3413 + 18×1910 = 48133
   const cell = (tpl, o) => {
     let tc = tpl.replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${o.w}"`).replace(/colAddr="\d+"/, `colAddr="${o.c}"`)
       .replace(/<hp:cellSpan colSpan="\d+" rowSpan="\d+"\/>/, `<hp:cellSpan colSpan="${o.cs || 1}" rowSpan="${o.rs || 1}"/>`)
