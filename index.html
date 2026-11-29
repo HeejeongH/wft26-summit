@@ -1802,7 +1802,7 @@ function renderReport() {
         return `<tr${all.some(inG("G" + gi)) ? "" : ' class="e"'}><td><b>${esc(k)}</b></td>${tgc(TG && TG["G" + gi])}${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${tgc(TG && TG["G" + gi + "/" + l])}${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("")}
       <tr class="tot"><td>합계</td>${tgc(TG && R.total.all)}${cells(() => true)}</tr></tbody></table></div>`;
     const lists = Ds.map((D) => D.xs.length ? `<details class="nfold"><summary>${esc(D.d)} 명단 ${D.xs.length}명 · 펼치기</summary>${flow(D.xs)}</details>` : "").join("");
-    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 겹치면 WFT 회원 → 국회·정부·지자체 → 대한상공회의소 → 분야(6그룹~) 순으로 앞 그룹에 넣었어요.</div>${lists}</div>
+    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 실무위원회는 3그룹, 국회·정부·지자체는 회원 여부와 상관없이 4그룹, 대한상의는 5그룹이에요. 나머지는 회원기관 표시가 있으면 3그룹, 없으면 6그룹이에요.</div>${lists}</div>
     ${DS.none.length ? `<div class="dnone">일자 미정 ${DS.none.length}명 · <span class="pns">${repSortKo(DS.none).map(chip).join("")}</span> <span class="z">(S~Y열 날짜 미입력)</span></div>` : ""}`;
   })();
   const todF = repGroup(R.today).map(([f, xs]) => `${f} ${xs.length}`).join(" · ");
@@ -2415,23 +2415,22 @@ const RS_CV_G = ["VVIP", "VIP", "Special", "동행", "내부"];
 // 내부 인원 아래 그룹 (교수님 기준 11.29): 1그룹 연구원·밥스누·재학생 / 2그룹 졸업생 / 3그룹 WFT 회원 / 4그룹 국회·정부·지자체 / 5그룹 대한상공회의소
 // 3~5그룹은 분야 줄에도 들어 있는 사람을 한 번 더 보여주는 줄(*), 합계에는 한 번만 셈
 const GRP1 = [["서울대 연구실", ["서울대 연구실(학생)", "서울대 연구실(선생님)", "서울대 연구실"]], ["과천센터", ["과천", "과천센터"]], ["밥스누", ["밥스누"]], ["푸드테크학과", ["푸드테크학과(3기)", "푸드테크학과"]], ["블루푸드테크학과", ["블루푸드테크학과(1기)", "블루푸드테크학과"]], ["최고책임자과정", ["최고책임자과정(하루)", "최고책임자과정"]]];
-const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 6그룹~ : 분야별
-const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", ...GRP_F.map((f, i) => (i + 6) + "그룹 " + ({ "국제기구･주한 외교대사": "국제기구·외교대사" }[f] || REP_LABEL[f] || f)), (GRP_F.length + 6) + "그룹 기타"];
+const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 3그룹(회원)·6그룹(비회원) 아래 분야 줄
+const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", "6그룹 WFT 비회원", "기타"];
 const GRP_ETC = GRPS.length - 1;
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
-// 한 사람 → [그룹 번호, 하위 줄 이름]. 겹치면 앞 그룹 우선 (WFT 회원 > 국회·정부 > 대한상의 > 분야)
+// 한 사람 → [그룹 번호, 하위 줄 이름]. 실무위원회 → 3그룹 / 국회·정부·지자체 → 4그룹 / 대한상의 → 5그룹 / 나머지는 회원기관 표시로 3그룹·6그룹
 function grpPath(o) {
   if (o.staff != null) { const sg = String(o.staff).trim(), sg2 = sg.replace(/\(.*\)$/, "").trim(); const ki = GRP1.findIndex(([l, gs]) => l === sg || l === sg2 || gs.includes(sg) || (sg2 === "과천" && l === "과천센터"));
     return ki >= 0 ? [0, GRP1[ki][0]] : /졸업생/.test(sg) ? [1, ""] : [GRP_ETC, "기타 내부"]; }
-  const f = String(o.field || "").trim(), sw = String(o.grade || "").trim() === "실무위원회";
-  if (sw) return [2, "실무위원회"];
-  if (String(o.note || "").includes("[WFT 회원기관]")) return [2, "기업"];
+  const f = String(o.field || "").trim();
+  if (String(o.grade || "").trim() === "실무위원회") return [2, "실무위원회"];
   if (f === "국회" || f === "정부·지자체") return [3, f];
   if (/대한상공회의소|대한상의/.test(String(o.org || ""))) return [4, ""];
-  const fi = GRP_F.findIndex((x) => fKey(x) === fKey(f));
-  return fi >= 0 ? [5 + fi, ""] : [GRP_ETC, f || "(분야 미입력)"];
+  const fi = GRP_F.findIndex((x) => fKey(x) === fKey(f)), kn = fi >= 0 ? GRP_F[fi] : f || "(분야 미입력)";
+  return [String(o.note || "").includes("[WFT 회원기관]") ? 2 : 5, kn];
 }
-const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 2 ? ["기업", "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : []);
+const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? [...GRP_F] : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
   const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "" }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
