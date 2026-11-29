@@ -2486,8 +2486,9 @@ function rsCoverTable(rows, staff) {
   trs.push(r0);
   let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 3 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1150 }); }); });
   trs.push(r1);
+  const gOfR = new Map(); TOP.forEach((R, gi) => { gOfR.set(R, gi); KID[gi].forEach((k) => gOfR.set(k, gi)); });
   list.forEach((R, i) => {
-    const row = i + 2, tot = R === TOT, h = 900, bf = tot ? "10" : "12";
+    const row = i + 2, tot = R === TOT, h = 900, gix = gOfR.get(R), bf = tot ? "10" : gix <= 2 ? "29" : gix <= 5 ? "30" : "12";  // 29 운영(1~3그룹) 30 초청·참여예정(4~6그룹)
     const gm = !R.sub && !tot ? /^(\d+)그룹\s*(.*)$/.exec(R.label) : null;
     let tr = (tot ? cell(Lc, { w: W0, c: 0, r: row, cs: 2, bf, text: R.label, cp: "44", fit: true, h })
         : cell(Lc, { w: WN, c: 0, r: row, bf, text: gm ? gm[1] : "", cp: "44", h })
@@ -2502,11 +2503,12 @@ function rsCoverTable(rows, staff) {
   const height = 2400 + list.length * 900;
   const open = part.tblopen.replace(/ id="\d+"/, ' id="1244854390"').replace(/rowCnt="\d+"/, `rowCnt="${list.length + 2}"`).replace(/colCnt="\d+"/, `colCnt="${3 + NG * 3}"`).replace(/repeatHeader="1"/, 'repeatHeader="0"')
     .replace(/(<hp:sz width=")\d+(" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${W0 + W1 + WC * NG * 3}$2${height}"`);
-  return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after;
+  return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after
+    + `<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="60"><hp:t>${rsX("※ 표 바탕색 — 파랑: 운영 (1~3그룹) / 주황: 초청·참여 예정 (4~6그룹)")}</hp:t></hp:run></hp:p>`;
 }
 async function buildRosterHwpx(rows, staff, stamp) {
   let sec = RS_PARTS.cover.replace(/<hp:p [^>]*>(?:(?!<\/hp:p>)[\s\S])*@@STAMP@@[\s\S]*?<\/hp:p>/, "");  // 기준 시각 줄 없음
-  { const blank = '<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="37"/></hp:p>'; for (let i = 0; i < 6; i++) sec = sec.replace(blank, ""); sec += blank; }
+  { const blank = '<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="37"/></hp:p>'; for (let i = 0; i < 6; i++) sec = sec.replace(blank, ""); }  // 제목 바로 아래 표
   try { sec += rsCoverTable(rows, staff); } catch (e) { console.warn("표지 요약표 생략", e); }
   const cut = sec.length;  // 여기까지 첫 구역(가로), 뒤는 둘째 구역(세로)
   RS_DAYS.forEach((day, k) => {
@@ -2529,7 +2531,11 @@ async function buildRosterHwpx(rows, staff, stamp) {
     else if (name === "Contents/content.hpf") out.file(name, (await f.async("string"))
       .replace('<opf:item id="section0" href="Contents/section0.xml" media-type="application/xml"/>', '$&<opf:item id="section1" href="Contents/section1.xml" media-type="application/xml"/>')
       .replace('<opf:itemref idref="section0" linear="yes"/>', '$&<opf:itemref idref="section1" linear="yes"/>'));
-    else if (name === "Contents/header.xml") out.file(name, (await f.async("string")).replace(/secCnt="1"/, 'secCnt="2"'));
+    else if (name === "Contents/header.xml") {  // 표지 요약표 바탕색 29(운영)·30(초청) 추가
+      const bfx = (id, c) => `<hh:borderFill id="${id}" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="SOLID" width="0.2 mm" color="#808080"/><hh:rightBorder type="SOLID" width="0.2 mm" color="#808080"/><hh:topBorder type="SOLID" width="0.2 mm" color="#808080"/><hh:bottomBorder type="SOLID" width="0.2 mm" color="#808080"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/><hc:fillBrush><hc:winBrush faceColor="${c}" hatchColor="#000000" alpha="0"/></hc:fillBrush></hh:borderFill>`;
+      out.file(name, (await f.async("string")).replace(/secCnt="1"/, 'secCnt="2"').replace(/<hh:borderFills itemCnt="(\d+)">/, (m, n) => `<hh:borderFills itemCnt="${+n + 2}">`)
+        .replace("</hh:borderFills>", bfx(29, "#E6EFFA") + bfx(30, "#FCEEDC") + "</hh:borderFills>"));
+    }
     else out.file(name, await f.async("uint8array"), name === "mimetype" ? { compression: "STORE" } : {});
   }
   return out.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/hwp+zip" });
