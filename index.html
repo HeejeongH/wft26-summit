@@ -1794,14 +1794,15 @@ function renderReport() {
     const td = (n, b, first) => `<td class="${b ? "b" : ""}${first ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
     const cells = (pick) => Ds.map((D) => { const xs = D.xs.filter(pick); return gs.map((g, i) => td(xs.filter((x) => cg(x) === g).length, 0, i === 0)).join("") + td(xs.length, 1); }).join("");
     const TG = R.tg, tgc = (n) => (TG ? `<td class="mut">${n || '<span class="z">·</span>'}</td>` : "");
-    const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${162 + (TG ? 44 : 0) + Ds.length * (gs.length + 1) * 34}px"><colgroup><col style="width:162px">${TG ? '<col style="width:44px">' : ""}${Ds.map(() => gs.map(() => "<col>").join("") + "<col>").join("")}</colgroup><thead>
+    const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${190 + (TG ? 44 : 0) + Ds.length * (gs.length + 1) * 34}px"><colgroup><col style="width:190px">${TG ? '<col style="width:44px">' : ""}${Ds.map(() => gs.map(() => "<col>").join("") + "<col>").join("")}</colgroup><thead>
       <tr><th rowspan="2">그룹</th>${TG ? '<th rowspan="2" style="vertical-align:bottom">대상</th>' : ""}${Ds.map((D) => `<th class="dl dh" colspan="${gs.length + 1}"><b>${esc(D.d)}</b> <strong class="c-att">${D.xs.length}명</strong><div class="dsub">${D.cnt.length > 1 ? D.cnt.map(([l, n]) => `${esc(l)} ${n}`).join(" · ") : esc(D.sub)}</div></th>`).join("")}</tr>
       <tr>${Ds.map(() => gs.map((g, i) => `<th${i === 0 ? ' class="dl"' : ""}>${esc(g)}</th>`).join("") + "<th>계</th>").join("")}</tr></thead><tbody>
       ${GRPS.map((k, gi) => { const kids = [...grpKids(gi), ...[...new Set(all.map((x) => (x.gk || []).find((q) => q.startsWith("G" + gi + "/"))).filter(Boolean).map((q) => q.split("/")[1]))].filter((q) => !grpKids(gi).includes(q))];
+        if (gi === GRP_ETC && !all.some(inG("G" + gi))) return "";
         return `<tr${all.some(inG("G" + gi)) ? "" : ' class="e"'}><td><b>${esc(k)}</b></td>${tgc(TG && TG["G" + gi])}${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${tgc(TG && TG["G" + gi + "/" + l])}${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("")}
       <tr class="tot"><td>합계</td>${tgc(TG && R.total.all)}${cells(() => true)}</tr></tbody></table></div>`;
     const lists = Ds.map((D) => D.xs.length ? `<details class="nfold"><summary>${esc(D.d)} 명단 ${D.xs.length}명 · 펼치기</summary>${flow(D.xs)}</details>` : "").join("");
-    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 겹치면 WFT 회원 → 국회·정부·지자체 → 대한상공회의소 순으로 앞 그룹에 넣었어요.</div>${lists}</div>
+    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 겹치면 WFT 회원 → 국회·정부·지자체 → 대한상공회의소 → 분야(6그룹~) 순으로 앞 그룹에 넣었어요.</div>${lists}</div>
     ${DS.none.length ? `<div class="dnone">일자 미정 ${DS.none.length}명 · <span class="pns">${repSortKo(DS.none).map(chip).join("")}</span> <span class="z">(S~Y열 날짜 미입력)</span></div>` : ""}`;
   })();
   const todF = repGroup(R.today).map(([f, xs]) => `${f} ${xs.length}`).join(" · ");
@@ -2414,18 +2415,23 @@ const RS_CV_G = ["VVIP", "VIP", "Special", "동행", "내부"];
 // 내부 인원 아래 그룹 (교수님 기준 11.29): 1그룹 연구원·밥스누·재학생 / 2그룹 졸업생 / 3그룹 WFT 회원 / 4그룹 국회·정부·지자체 / 5그룹 대한상공회의소
 // 3~5그룹은 분야 줄에도 들어 있는 사람을 한 번 더 보여주는 줄(*), 합계에는 한 번만 셈
 const GRP1 = [["서울대 연구실", ["서울대 연구실(학생)", "서울대 연구실(선생님)", "서울대 연구실"]], ["과천센터", ["과천", "과천센터"]], ["밥스누", ["밥스누"]], ["푸드테크학과", ["푸드테크학과(3기)", "푸드테크학과"]], ["블루푸드테크학과", ["블루푸드테크학과(1기)", "블루푸드테크학과"]], ["최고책임자과정", ["최고책임자과정(하루)", "최고책임자과정"]]];
-const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", "그 외"];
-// 한 사람 → [그룹 번호, 하위 줄 이름]. 겹치면 앞 그룹 우선 (WFT 회원 > 국회·정부 > 대한상의)
+const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 6그룹~ : 분야별
+const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", ...GRP_F.map((f, i) => (i + 6) + "그룹 " + (REP_LABEL[f] || f)), (GRP_F.length + 6) + "그룹 기타"];
+const GRP_ETC = GRPS.length - 1;
+const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
+// 한 사람 → [그룹 번호, 하위 줄 이름]. 겹치면 앞 그룹 우선 (WFT 회원 > 국회·정부 > 대한상의 > 분야)
 function grpPath(o) {
   if (o.staff != null) { const sg = String(o.staff).trim(), sg2 = sg.replace(/\(.*\)$/, "").trim(); const ki = GRP1.findIndex(([l, gs]) => l === sg || l === sg2 || gs.includes(sg) || (sg2 === "과천" && l === "과천센터"));
-    return ki >= 0 ? [0, GRP1[ki][0]] : /졸업생/.test(sg) ? [1, ""] : [5, "기타 내부"]; }
+    return ki >= 0 ? [0, GRP1[ki][0]] : /졸업생/.test(sg) ? [1, ""] : [GRP_ETC, "기타 내부"]; }
   const f = String(o.field || "").trim(), sw = String(o.grade || "").trim() === "실무위원회";
-  if (String(o.note || "").includes("[WFT 회원기관]")) return [2, ""];
-  if (!sw && (f === "국회" || f === "정부·지자체")) return [3, f];
+  if (sw) return [2, "실무위원회"];
+  if (String(o.note || "").includes("[WFT 회원기관]")) return [2, "기업"];
+  if (f === "국회" || f === "정부·지자체") return [3, f];
   if (/대한상공회의소|대한상의/.test(String(o.org || ""))) return [4, ""];
-  return [5, sw ? "실무위원회" : f || "(분야 미입력)"];
+  const fi = GRP_F.findIndex((x) => fKey(x) === fKey(f));
+  return fi >= 0 ? [5 + fi, ""] : [GRP_ETC, f || "(분야 미입력)"];
 }
-const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? [...RS_FIELD_ORDER.filter((f) => f !== "국회" && f !== "정부·지자체"), "실무위원회"] : []);
+const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 2 ? ["기업", "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
   const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "" }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
@@ -2449,7 +2455,7 @@ function rsCoverTable(rows, staff) {
     Rs.forEach((R) => R.tg++); TOT.tg++;
     RS_DAYS.forEach((day, k) => { if (day.scols.some((c) => rsTrue(s[c]))) addAll(Rs, k, 4); });
   }
-  const list = [...TOP.flatMap((R, gi) => [R, ...KID[gi]]), TOT];
+  const list = [...TOP.flatMap((R, gi) => (gi === GRP_ETC && !R.tg ? [] : [R, ...KID[gi]])), TOT];
   const W0 = 10340, W1 = 3413, WC = 1910, NG = RS_CV_G.length + 1;  // 10340 + 3413 + 18×1910 = 48133
   const cell = (tpl, o) => {
     let tc = tpl.replace(/<hp:cellSz width="\d+"/, `<hp:cellSz width="${o.w}"`).replace(/colAddr="\d+"/, `colAddr="${o.c}"`)
