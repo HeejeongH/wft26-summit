@@ -2422,10 +2422,16 @@ const GRP_ETC = GRPS.length - 1;
 // 대상 수를 명단 줄 수 대신 정해진 인원으로 (명단에 이름이 다 없을 때) — 출처: 동문의 밤 설문 시트 「참고_명단DB」
 //  재학: 최고책임자과정 11기 33명 / 졸업: 최고책임자과정 1~10기 393명, 푸드테크학과 1~2기 37명 (학과 1기 18·2기 19)
 //  연구실 졸업생 64명 = 「식의학유전체실 재학생·졸업생 현황표(21.01.20)」 65명 중 현재 연구실 선생님(이보경) 제외
-const GRP_TARGET = { "G0/최고책임자과정": 33, "G1/서울대 연구실": 64, "G1/최고책임자과정": 393, "G1/푸드테크학과": 37 };
+//  한 사람은 한 줄만: 졸업생 안에서는 최고책임자과정 → 푸드테크학과 → 연구실 순. 겹치는 분은 앞 줄로만 셈
+//   학과 1~2기 37명 중 최고책임자과정 원우 9명(이수욱·김하섭·김태현·김주현·문동진·양준석·이정환·임요한·김정훈) 빼서 28명
+//   연구실 64명 중 최고책임자과정 원우 4명(양재식·박상훈·장우정·최승환) 빼서 60명
+const GRP_TARGET = { "G0/최고책임자과정": 33, "G1/서울대 연구실": 60, "G1/최고책임자과정": 393, "G1/푸드테크학과": 28 };
+// 지금 재학·근무 중이지만 최고책임자과정을 이미 수료한 분 → 1그룹이 아니라 2그룹 졸업생(최고책임자과정)으로
+const GRP_ALUMNI = { "구영경": 1, "김예성": 1, "김주성": 1, "이찬재": 1, "정유인": 1, "김은애": 1, "진정희": 1 };
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
 // 한 사람 → [그룹 번호, 하위 줄 이름]. 실무위원회 → 3그룹 / 국회·정부·지자체 → 4그룹 / 대한상의 → 5그룹 / 나머지는 회원기관 표시로 3그룹·6그룹
 function grpPath(o) {
+  if (o.staff != null && GRP_ALUMNI[String(o.name || "").trim()]) return [1, "최고책임자과정"];
   if (o.staff != null) { const sg = String(o.staff).trim(), sg2 = sg.replace(/\(.*\)$/, "").trim(); const ki = GRP1.findIndex(([l, gs]) => l === sg || l === sg2 || gs.includes(sg) || (sg2 === "과천" && l === "과천센터"));
     return ki >= 0 ? [0, GRP1[ki][0]] : /졸업생/.test(sg) ? [1, /연구실/.test(sg) ? "서울대 연구실" : /블루푸드/.test(sg) ? "블루푸드테크학과" : /푸드테크/.test(sg) ? "푸드테크학과" : /최고책임자|최책/.test(sg) ? "최고책임자과정" : ""] : [GRP_ETC, "기타 내부"]; }
   const f = String(o.field || "").trim();
@@ -2437,7 +2443,7 @@ function grpPath(o) {
 }
 const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? GRP_F.filter((x) => x !== "WFT 조직위") : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
-  const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "" }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
+  const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "", name: r.name }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
 }
 function rsCoverTable(rows, staff) {
@@ -2455,7 +2461,7 @@ function rsCoverTable(rows, staff) {
     RS_DAYS.forEach((day, k) => { if (rsStatus(r, day.cols).includes("참석")) addAll(Rs, k, RS_CV_G.indexOf(gOf(g))); });
   }
   for (const s of staff) {
-    if (!s[1]) continue; const [gi, kn] = grpPath({ staff: s[0] || "" }), Rs = [TOP[gi], ...(kn ? [kidOf(gi, kn)] : [])];
+    if (!s[1]) continue; const [gi, kn] = grpPath({ staff: s[0] || "", name: s[1] }), Rs = [TOP[gi], ...(kn ? [kidOf(gi, kn)] : [])];
     Rs.forEach((R) => R.tg++); TOT.tg++;
     RS_DAYS.forEach((day, k) => { if (day.scols.some((c) => rsTrue(s[c]))) addAll(Rs, k, 3); });
   }
