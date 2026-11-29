@@ -1802,7 +1802,7 @@ function renderReport() {
         return `<tr${all.some(inG("G" + gi)) ? "" : ' class="e"'}><td><b>${esc(k)}</b></td>${tgc(TG && TG["G" + gi])}${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${tgc(TG && TG["G" + gi + "/" + l])}${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("")}
       <tr class="tot"><td>합계</td>${tgc(TG && R.total.all)}${cells(() => true)}</tr></tbody></table></div>`;
     const lists = Ds.map((D) => D.xs.length ? `<details class="nfold"><summary>${esc(D.d)} 명단 ${D.xs.length}명 · 펼치기</summary>${flow(D.xs)}</details>` : "").join("");
-    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 실무위원회는 3그룹, 국회·정부·지자체는 회원 여부와 상관없이 4그룹, 대한상의는 5그룹이에요. 나머지는 회원기관 표시가 있으면 3그룹, 없으면 6그룹이에요.</div>${lists}</div>
+    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 실무위원회는 3그룹, 국회·정부·지자체는 회원 여부와 상관없이 4그룹, 대한상의는 5그룹이에요. WFT 조직위·협의회는 3그룹이고, 나머지는 회원기관 표시가 있으면 3그룹, 없으면 6그룹이에요.</div>${lists}</div>
     ${DS.none.length ? `<div class="dnone">일자 미정 ${DS.none.length}명 · <span class="pns">${repSortKo(DS.none).map(chip).join("")}</span> <span class="z">(S~Y열 날짜 미입력)</span></div>` : ""}`;
   })();
   const todF = repGroup(R.today).map(([f, xs]) => `${f} ${xs.length}`).join(" · ");
@@ -2428,9 +2428,9 @@ function grpPath(o) {
   if (f === "국회" || f === "정부·지자체") return [3, f];
   if (/대한상공회의소|대한상의/.test(String(o.org || ""))) return [4, ""];
   const fi = GRP_F.findIndex((x) => fKey(x) === fKey(f)), kn = fi >= 0 ? GRP_F[fi] : f || "(분야 미입력)";
-  return [String(o.note || "").includes("[WFT 회원기관]") ? 2 : 5, kn];
+  return [kn === "WFT 조직위" || String(o.note || "").includes("[WFT 회원기관]") ? 2 : 5, kn];
 }
-const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? [...GRP_F] : []);
+const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? GRP_F.filter((x) => x !== "WFT 조직위") : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
   const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "" }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
