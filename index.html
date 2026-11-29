@@ -2451,9 +2451,11 @@ function grpPath(o) {
   // 6그룹: 국제기구·주한 외교대사 분야는 대사관이면 주한외교대사, 아니면 국제기구 / 이름이 한글이 아닌 해외 연사·파트너는 해외파트너
   if (kn === "국제기구･주한 외교대사") return [5, /대사관|대사|참사관|공사/.test(String(o.org || "") + " " + String(o.title || "")) ? "주한외교대사" : "국제기구"];
   if (o.name && !/[가-힣]/.test(String(o.name))) return [5, "해외파트너"];
-  return ["기업·금융", "학계", "언론･문화계"].includes(kn) ? [4, kn] : [GRP_ETC, kn];
+  // 5그룹 비회원 기업·금융은 소속으로 기업 / 금융(은행·증권·보험·투자사 등) 나눔
+  if (kn === "기업·금융") return [4, /은행|금융|증권|보험|캐피탈|자산운용|저축|카드|벤처스|인베스트|투자|SBVA|Capital|Ventures|Invest|Partners/i.test(String(o.org || "")) ? "금융" : "기업"];
+  return ["학계", "언론･문화계"].includes(kn) ? [4, kn] : [GRP_ETC, kn];
 }
-const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? [...GRP_F.filter((x) => x !== "국제기구･주한 외교대사"), "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 4 ? ["대한상공회의소", "기업·금융", "학계", "언론･문화계"] : gi === 5 ? ["주한외교대사", "국제기구", "해외파트너"] : []);
+const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? [...GRP_F.filter((x) => x !== "국제기구･주한 외교대사"), "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 4 ? ["대한상공회의소", "기업", "금융", "학계", "언론･문화계"] : gi === 5 ? ["주한외교대사", "국제기구", "해외파트너"] : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
   const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "", name: r.name }) : grpPath({ field: r.field, org: r.org, title: r.title, name: r.name, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
