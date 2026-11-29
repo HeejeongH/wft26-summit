@@ -2493,7 +2493,7 @@ function rsCoverTable(rows, staff) {
   return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after;
 }
 async function buildRosterHwpx(rows, staff, stamp) {
-  let sec = RS_PARTS.cover.replace("@@STAMP@@", rsX(`(${stamp} 기준)`));
+  let sec = RS_PARTS.cover.replace(/<hp:p [^>]*>(?:(?!<\/hp:p>)[\s\S])*@@STAMP@@[\s\S]*?<\/hp:p>/, "");  // 기준 시각 줄 없음
   { const blank = '<hp:p id="0" paraPrIDRef="31" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="37"/></hp:p>'; for (let i = 0; i < 6; i++) sec = sec.replace(blank, ""); sec += blank; }
   try { sec += rsCoverTable(rows, staff); } catch (e) { console.warn("표지 요약표 생략", e); }
   const cut = sec.length;  // 여기까지 첫 구역(가로), 뒤는 둘째 구역(세로)
