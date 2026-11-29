@@ -2371,12 +2371,19 @@ function rsDayTable(rows, staff, day, part) {
     const [gi, kn] = grpPath({ staff: s[0] || "", name: s[1] });
     add(gi, kn, { gr: "내부", ot: String(s[2] || ""), nm, st, yel: false });
   }
+  // 등급별 띠(VVIP → VIP → Special → 실무 → 동행 → 내부)로 먼저 나누고, 그 안은 그룹 순서(4 → 5 → 6 → 3 → 2 → 1)·하위 줄로
+  const GBAND = { VVIP: "VVIP", VIP: "VIP", Special: "Special", 실무: "실무위원", 동행: "동행", 내부: "내부 인원" };
   const blocks = [];
-  [3, 4, 5, 2, 1, 0, GRP_ETC].forEach((gi) => {  // 명단 순서: 4국회 → 5대한상의 → 6주한 → 3회원 → 2졸업생 → 1 (표지 표는 1~6 그대로)
-    const lab = GRPS[gi], m = per[gi]; if (!m.size) return;
-    const kids = [...grpKids(gi), ...[...m.keys()].filter((k) => !grpKids(gi).includes(k))].filter((k) => m.has(k));
-    const fields = kids.map((k) => ({ name: k ? REP_LABEL[k] || k : lab.replace(/^\d+그룹\s*/, ""), items: m.get(k).map((x, i) => [x, i]).sort((a, b) => (GORD.indexOf(a[0].gr) - GORD.indexOf(b[0].gr)) || a[1] - b[1]).map(([x]) => x) }));
-    blocks.push({ label: lab, fields });
+  GORD.forEach((gr) => {
+    const fields = [];
+    [3, 4, 5, 2, 1, 0, GRP_ETC].forEach((gi) => {
+      const m = per[gi]; if (!m.size) return;
+      const kids = [...grpKids(gi), ...[...m.keys()].filter((k) => !grpKids(gi).includes(k))].filter((k) => m.has(k));
+      kids.forEach((k) => { const items = m.get(k).filter((x) => x.gr === gr); if (!items.length) return;
+        const gname = GRPS[gi].replace(/^\d+그룹\s*/, ""), num = gi === GRP_ETC ? "" : gi + 1 + "그룹 ";
+        fields.push({ name: num + (k ? REP_LABEL[k] || k : gname), items }); });
+    });
+    if (fields.length) blocks.push({ label: GBAND[gr], fields });
   });
   const gSumm = new Map(); blocks.forEach((b) => b.fields.forEach((f) => f.items.forEach((x) => { const v = gSumm.get(x.gr) || [0, 0]; v[1]++; if (x.st.includes("참석")) v[0]++; gSumm.set(x.gr, v); })));
   const out = [hdr]; let row = 1, no = 1; const summ = [];
