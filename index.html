@@ -1803,7 +1803,7 @@ function renderReport() {
         return `<tr${all.some(inG("G" + gi)) ? "" : ' class="e"'}><td><b>${esc(k)}</b></td>${tgc(TG && TG["G" + gi])}${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${tgc(TG && TG["G" + gi + "/" + l])}${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("")}
       <tr class="tot"><td>합계</td>${tgc(TG && R.total.all + (TG.__adj || 0))}${cells(() => true)}</tr></tbody></table></div>`;
     const lists = Ds.map((D) => D.xs.length ? `<details class="nfold"><summary>${esc(D.d)} 명단 ${D.xs.length}명 · 펼치기</summary>${flow(D.xs)}</details>` : "").join("");
-    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 실무위원회는 3그룹, 국회·정부·지자체는 회원 여부와 상관없이 4그룹, 대한상의는 5그룹이에요. WFT 조직위·협의회는 3그룹이고, 나머지는 회원기관 표시가 있으면 3그룹, 없으면 6그룹이에요.</div>${lists}</div>
+    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px">한 사람은 한 그룹에만 들어가요. 실무위원회·WFT 조직위·회원기관은 3그룹, 국회·정부·지자체는 4그룹이에요. 나머지는 대한상의·기업금융·학계·언론문화면 5그룹, 주한외교대사·국제기구·해외 연사면 6그룹이에요.</div>${lists}</div>
     ${DS.none.length ? `<div class="dnone">일자 미정 ${DS.none.length}명 · <span class="pns">${repSortKo(DS.none).map(chip).join("")}</span> <span class="z">(S~Y열 날짜 미입력)</span></div>` : ""}`;
   })();
   const todF = repGroup(R.today).map(([f, xs]) => `${f} ${xs.length}`).join(" · ");
@@ -2417,7 +2417,7 @@ const RS_CV_G = ["VVIP", "VIP", "Special", "기타"];  // 기타 = 동행 + 내�
 // 3~5그룹은 분야 줄에도 들어 있는 사람을 한 번 더 보여주는 줄(*), 합계에는 한 번만 셈
 const GRP1 = [["서울대 연구실", ["서울대 연구실(학생)", "서울대 연구실(선생님)", "서울대 연구실"]], ["과천센터", ["과천", "과천센터"]], ["밥스누", ["밥스누"]], ["푸드테크학과", ["푸드테크학과(3기)", "푸드테크학과"]], ["블루푸드테크학과", ["블루푸드테크학과(1기)", "블루푸드테크학과"]], ["최고책임자과정", ["최고책임자과정(하루)", "최고책임자과정"]]];
 const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 3그룹(회원)·6그룹(비회원) 아래 분야 줄
-const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상공회의소", "6그룹 WFT 비회원", "기타"];
+const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상의·금융·학계·언론문화", "6그룹 주한외교대사·국제기구·해외파트너", "기타"];
 const GRP_ETC = GRPS.length - 1;
 // 대상 수를 명단 줄 수 대신 정해진 인원으로 (명단에 이름이 다 없을 때) — 출처: 동문의 밤 설문 시트 「참고_명단DB」
 //  재학: 최고책임자과정 11기 33명 / 졸업: 최고책임자과정 1~10기 393명, 푸드테크학과 1~2기 37명 (학과 1기 18·2기 19)
@@ -2437,13 +2437,17 @@ function grpPath(o) {
   const f = String(o.field || "").trim();
   if (String(o.grade || "").trim() === "실무위원회") return [2, "실무위원회"];
   if (f === "국회" || f === "정부·지자체") return [3, f];
-  if (/대한상공회의소|대한상의/.test(String(o.org || ""))) return [4, ""];
+  if (/대한상공회의소|대한상의/.test(String(o.org || ""))) return [4, "대한상공회의소"];
   const fi = GRP_F.findIndex((x) => fKey(x) === fKey(f)), kn = fi >= 0 ? GRP_F[fi] : f || "(분야 미입력)";
-  return [kn === "WFT 조직위" || String(o.note || "").includes("[WFT 회원기관]") ? 2 : 5, kn];
+  if (kn === "WFT 조직위" || String(o.note || "").includes("[WFT 회원기관]")) return [2, kn];
+  // 6그룹: 국제기구·주한 외교대사 분야는 대사관이면 주한외교대사, 아니면 국제기구 / 이름이 한글이 아닌 해외 연사·파트너는 해외파트너
+  if (kn === "국제기구･주한 외교대사") return [5, /대사관|대사|참사관|공사/.test(String(o.org || "") + " " + String(o.title || "")) ? "주한외교대사" : "국제기구"];
+  if (o.name && !/[가-힣]/.test(String(o.name))) return [5, "해외파트너"];
+  return ["기업·금융", "학계", "언론･문화계"].includes(kn) ? [4, kn] : [GRP_ETC, kn];
 }
-const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 5 ? GRP_F.filter((x) => x !== "WFT 조직위") : []);
+const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? [...GRP_F, "실무위원회"] : gi === 3 ? ["국회", "정부·지자체"] : gi === 4 ? ["대한상공회의소", "기업·금융", "학계", "언론･문화계"] : gi === 5 ? ["주한외교대사", "국제기구", "해외파트너"] : []);
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
-  const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "", name: r.name }) : grpPath({ field: r.field, org: r.org, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
+  const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "", name: r.name }) : grpPath({ field: r.field, org: r.org, title: r.title, name: r.name, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
 }
 function rsCoverTable(rows, staff) {
@@ -2456,7 +2460,7 @@ function rsCoverTable(rows, staff) {
   const addAll = (Rs, k, gi) => { Rs.forEach((R) => { R.tot[k]++; if (gi >= 0) R.n[k][gi]++; }); TOT.tot[k]++; if (gi >= 0) TOT.n[k][gi]++; };
   for (const r of rows) {
     if (!String(r[4] || "").trim() && !String(r[5] || "").trim()) continue;
-    const g = String(r[1] || "").trim(), [gi, kn] = grpPath({ field: r[3], org: r[5], note: r[28], grade: g }), Rs = [TOP[gi], ...(kn ? [kidOf(gi, kn)] : [])];
+    const g = String(r[1] || "").trim(), [gi, kn] = grpPath({ field: r[3], org: r[5], title: r[6], name: r[4], note: r[28], grade: g }), Rs = [TOP[gi], ...(kn ? [kidOf(gi, kn)] : [])];
     Rs.forEach((R) => R.tg++); TOT.tg++;
     RS_DAYS.forEach((day, k) => { if (rsStatus(r, day.cols).includes("참석")) addAll(Rs, k, RS_CV_G.indexOf(gOf(g))); });
   }
@@ -2483,7 +2487,7 @@ function rsCoverTable(rows, staff) {
   let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 3 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1150 }); }); });
   trs.push(r1);
   list.forEach((R, i) => {
-    const row = i + 2, tot = R === TOT, h = 960, bf = tot ? "10" : "12";
+    const row = i + 2, tot = R === TOT, h = 900, bf = tot ? "10" : "12";
     const gm = !R.sub && !tot ? /^(\d+)그룹\s*(.*)$/.exec(R.label) : null;
     let tr = (tot ? cell(Lc, { w: W0, c: 0, r: row, cs: 2, bf, text: R.label, cp: "44", fit: true, h })
         : cell(Lc, { w: WN, c: 0, r: row, bf, text: gm ? gm[1] : "", cp: "44", h })
@@ -2495,7 +2499,7 @@ function rsCoverTable(rows, staff) {
     });
     trs.push(tr);
   });
-  const height = 2400 + list.length * 960;
+  const height = 2400 + list.length * 900;
   const open = part.tblopen.replace(/ id="\d+"/, ' id="1244854390"').replace(/rowCnt="\d+"/, `rowCnt="${list.length + 2}"`).replace(/colCnt="\d+"/, `colCnt="${3 + NG * 3}"`).replace(/repeatHeader="1"/, 'repeatHeader="0"')
     .replace(/(<hp:sz width=")\d+(" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${W0 + W1 + WC * NG * 3}$2${height}"`);
   return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after;
@@ -2516,7 +2520,7 @@ async function buildRosterHwpx(rows, staff, stamp) {
   sec += "</hs:sec>";
   // 첫 쪽(표지·요약표)은 가로, 둘째 쪽부터 세로: 구역을 둘로 나눔
   const head = sec.slice(0, sec.indexOf(">", sec.indexOf("<hs:sec")) + 1), firstP = (sec.match(/<hp:p [^>]*><hp:run [^>]*><hp:secPr[\s\S]*?<\/hp:p>/) || [""])[0];
-  const sec0 = sec.slice(0, cut).replace(/<hp:pagePr landscape="\w+"/, '<hp:pagePr landscape="NARROWLY"').replace(/(<hp:pagePr landscape="NARROWLY"[^>]*>)<hp:margin [^>]*\/>/, '$1<hp:margin header="1134" footer="1134" gutter="0" left="5669" right="5669" top="1417" bottom="1417"/>') + "</hs:sec>";
+  const sec0 = sec.slice(0, cut).replace(/<hp:pagePr landscape="\w+"/, '<hp:pagePr landscape="NARROWLY"').replace(/(<hp:pagePr landscape="NARROWLY"[^>]*>)<hp:margin [^>]*\/>/, '$1<hp:margin header="1134" footer="1134" gutter="0" left="5669" right="5669" top="1134" bottom="1134"/>') + "</hs:sec>";
   const sec1 = head + firstP + sec.slice(cut).replace('pageBreak="1"', 'pageBreak="0"');
   const src = await JSZip.loadAsync(b64ToBytes(RS_TPL)), out = new JSZip();
   for (const name of Object.keys(src.files)) {
