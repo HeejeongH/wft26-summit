@@ -2392,29 +2392,26 @@ function rsDayTable(rows, staff, day, part) {
     const n = b.fields.reduce((a, f) => a + f.items.length, 0);
     const att = b.fields.reduce((a, f) => a + f.items.filter((x) => x.st.includes("참석")).length, 0);
     out.push(rsGradeRow(gradeRowTpl, row++, b.label, n, att)); hSum += Math.max(...[...out[out.length - 1].matchAll(/<hp:cellSz width="\d+" height="(\d+)"/g)].map((m) => +m[1]));
-    // 그룹·분야 칸은 같은 값이 이어지는 줄끼리 셀 합치기(rowSpan)
+    // 그룹·분야 칸은 같은 값이 이어지는 줄끼리 한 칸처럼
     const R2 = [], run = []; let rid = -1;
     b.fields.forEach((f, fi) => { if (fi === 0 || b.fields[fi - 1].gi !== f.gi) rid++; run[fi] = rid;
       f.items.forEach((it, i) => {
         const first = i === 0;
-        const lines = Math.max(rsFitRuns(it.ot, "41", ws[2]).lines, rsFitRuns(it.nm, "53", ws[3], true).lines, first && f.items.length === 1 ? rsFitRuns(`${f.name}\n(${f.items.length})`, "41", ws[0]).lines : 1);
-        R2.push({ f, fi, it, i, rid, h: 2344 + Math.max(0, lines - 2) * 938 });
+        const lines = Math.max(rsFitRuns(it.ot, "41", ws[2]).lines, rsFitRuns(it.nm, "53", ws[3], true).lines, first ? rsFitRuns(`${f.name}\n(${f.items.length})`, "41", ws[0]).lines : 1);
+        const nl = it.note ? rsLines("※" + it.note.trim(), ws[0]) + (first ? 2 : 0) : 0;
+        R2.push({ f, fi, it, i, rid, h: 2344 + Math.max(0, Math.max(lines, nl) - 2) * 938 });
       }); });
-    const span = (pick) => { const xs = R2.filter(pick); return [xs.length, xs.reduce((a, y) => a + y.h, 0)]; };
-    const rsp = (x, n) => x.replace(/<hp:cellSpan colSpan="(\d+)" rowSpan="\d+"\/>/, `<hp:cellSpan colSpan="$1" rowSpan="${n}"/>`).replace(/vertAlign="\w+"/, 'vertAlign="TOP"');  // 합친 칸 글자는 맨 위에
     R2.forEach((x) => {
       const { f, it, i, h } = x, first = i === 0, last = i === f.items.length - 1, single = f.items.length === 1;
       const c0 = single ? "18" : first ? "19" : last ? "21" : "20";
       const mid = first ? "14" : last ? "15" : "12", end = first ? "16" : last ? "17" : "13";
-      let grpCell = "", fldCell = "";
-      if (first && (x.fi === 0 || run[x.fi - 1] !== x.rid)) { const [n, hh] = span((y) => y.rid === x.rid); grpCell = rsp(rsSetCell(gR, { bf: "31", text: f.gno, cp: "41", row, h: hh }), n); }
-      if (first) {
-        const [n, hh] = span((y) => y.fi === x.fi);
-        const notes = f.items.filter((y) => y.note).map((y) => "※" + y.nm + " " + y.note.trim());
-        let c = rsSetCell(tcs[0], { bf: "31", text: `${f.name}\n(${f.items.length})`, cp: "41", fit: true, row, h: hh });
-        if (notes.length) c = c.replace("</hp:p></hp:subList>", `<hp:run charPrIDRef="97"><hp:t>${notes.map((t) => "<hp:lineBreak/>" + rsX(t)).join("")}</hp:t></hp:run></hp:p></hp:subList>`);  // 공문이 잘못 나간 내역 = 분야 칸에 파란 기울임 글씨
-        fldCell = rsp(c, n);
-      }
+      // 셀 합치기처럼 보이게: 그룹·분야 칸은 이어지는 줄 사이 가로선을 지움(실제로 합치면 쪽을 넘길 때 줄이 깨지거나 통째로 밀림)
+      const gS = first && (x.fi === 0 || run[x.fi - 1] !== x.rid), gE = last && (x.fi === b.fields.length - 1 || run[x.fi + 1] !== x.rid);
+      const vb = (s0, e0) => (s0 && e0 ? "18" : s0 ? "19" : e0 ? "21" : "20");
+      const grpCell = rsSetCell(gR, { bf: vb(gS, gE), text: gS ? f.gno : "", cp: "41", row, h });
+      const note = it.note ? "※" + it.note.trim() : "";
+      let fldCell = rsSetCell(tcs[0], { bf: vb(first, last), text: first ? `${f.name}\n(${f.items.length})` : "", cp: "41", fit: true, row, h });
+      if (note) fldCell = fldCell.replace("</hp:p></hp:subList>", `<hp:run charPrIDRef="97"><hp:t>${first ? "<hp:lineBreak/>" : ""}${rsX(note)}</hp:t></hp:run></hp:p></hp:subList>`);  // 공문이 잘못 나간 내역 = 분야 칸에 파란 기울임 글씨
       const cells = tcs.map((tc, c) => {
         if (c === 0) return fldCell;
         const bfBase = c === nc - 1 ? end : mid, bf = it.yel ? RS_YB[bfBase] : bfBase;
@@ -2428,7 +2425,7 @@ function rsDayTable(rows, staff, day, part) {
   }
   GORD.forEach((g) => { if (gSumm.has(g)) summ.push([g, ...gSumm.get(g)]); });
   const height = hSum + Math.max(...[...out[0].matchAll(/<hp:cellSz width="\d+" height="(\d+)"/g)].map((m) => +m[1]));
-  const open = part.tblopen.replace(/colCnt="(\d+)"/, (m, n) => `colCnt="${+n + 2}"`).replace(/pageBreak="TABLE"/, 'pageBreak="CELL"').replace(/rowCnt="\d+"/, `rowCnt="${row}"`).replace(/(<hp:sz width="\d+" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${height}"`);
+  const open = part.tblopen.replace(/colCnt="(\d+)"/, (m, n) => `colCnt="${+n + 2}"`).replace(/rowCnt="\d+"/, `rowCnt="${row}"`).replace(/(<hp:sz width="\d+" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${height}"`);
   return { xml: open + out.join(""), total: no - 1, summ };
 }
 // 표지 쪽 요약표: 분야(＋실무위원회·내부 인원 하위 그룹) × 날짜별 등급(VVIP·VIP·Special·동행·내부) 참석 인원, 대상 포함
