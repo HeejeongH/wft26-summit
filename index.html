@@ -2349,42 +2349,40 @@ function rsDayTable(rows, staff, day, part) {
   const hdr = "<hp:tr>" + rsSetCell(gradeTc(hT[1]), { bf: "9", text: "등급", row: 0, h: hH }) + hT.map((tc, i) => { tc = shiftTc(tc, i); return i === 0 ? tc.replace(/borderFillIDRef="\d+"/, 'borderFillIDRef="10"') : tc; }).join("") + "</hp:tr>";
   const gradeRowTpl = part.grade.replace(/<hp:cellSpan colSpan="(\d+)"/, (m, n) => `<hp:cellSpan colSpan="${+n + 1}"`);
   const GL = { "실무위원": "실무", "내부 인원": "내부" };
-  const blocks = [];  // {label, fields:[{name, items:[{ot,nm,st,yel}]}]}
-  for (const [lab, gs] of RS_GRADES) {
-    const byField = new Map();
-    for (const r of rows) {
-      if (!gs.includes(String(r[1] || "").trim())) continue;
-      const st = rsStatus(r, day.cols); if (st.every((x) => x === "–")) continue;
-      const f = String(r[3] || "").trim() || "(분야 미입력)";
-      const org = String(r[5] || "").trim(), tit = String(r[6] || "").trim();
-      if (!byField.has(f)) byField.set(f, []);
-      byField.get(f).push({ ot: org + (tit && tit !== "-" ? "\n" + tit : ""), nm: String(r[4] || "").trim().replace(/\s*\n\s*(?!\()/g, " "), st, yel: false, red: String(r[28] || "").includes("[공문 확인]"), note: (String(r[28] || "").match(/\[공문 확인\]\s*([^·\n]+)/) || [])[1] });  // 공문이 잘못 나간 것 같은 사람 = 소속·성명 빨간 글씨
-    }
-    const order = [...byField.keys()].sort((a, b) => { const ia = RS_FIELD_ORDER.indexOf(a), ib = RS_FIELD_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
-    if (byField.size) blocks.push({ label: lab, fields: order.map((f) => ({ name: f, items: byField.get(f) })) });
+  // 표지 요약표와 같은 그룹(1~6그룹)으로 묶음: 띠 줄 = 그룹, 분야 칸 = 하위 줄, 등급 칸 = 사람마다 등급
+  const GORD = ["VVIP", "VIP", "Special", "실무", "동행", "내부"], gShort = (g) => (/^Special/.test(g) ? "Special" : g === "실무위원회" ? "실무" : g);
+  const per = GRPS.map(() => new Map());  // gi → (하위 줄 → items)
+  const add = (gi, kn, it) => { const m = per[gi], k = kn || ""; if (!m.has(k)) m.set(k, []); m.get(k).push(it); };
+  const okG = new Set(RS_GRADES.flatMap(([, gs]) => gs));
+  for (const r of rows) {
+    const g = String(r[1] || "").trim(); if (!okG.has(g)) continue;
+    const st = rsStatus(r, day.cols); if (st.every((x) => x === "–")) continue;
+    const org = String(r[5] || "").trim(), tit = String(r[6] || "").trim();
+    const [gi, kn] = grpPath({ field: r[3], org: r[5], title: r[6], name: r[4], note: r[28], grade: g });
+    add(gi, kn, { gr: gShort(g), ot: org + (tit && tit !== "-" ? "\n" + tit : ""), nm: String(r[4] || "").trim().replace(/\s*\n\s*(?!\()/g, " "), st, yel: false, red: String(r[28] || "").includes("[공문 확인]"), note: (String(r[28] || "").match(/\[공문 확인\]\s*([^·\n]+)/) || [])[1] });  // 공문이 잘못 나간 것 같은
   }
-  if (day.scols.length) {
-    const fields = [];
-    for (const [lab, gs] of RS_SGRP) {
-      const items = [];
-      for (const s of staff) {
-        if (!gs.includes(String(s[0] || "").trim()) || !s[1]) continue;
-        let st; const chk = day.scols.map((c) => rsTrue(s[c]));
-        if (String(s[0]).startsWith("최고책임자")) st = day.cols.map(() => "미정");
-        else if (chk.some(Boolean)) st = chk.map((x) => (x ? "참석" : "–"));
-        else continue;
-        let nm = String(s[1]).replace("(이마트)", ""); if (nm.startsWith("(")) nm = "(예정)";
-        items.push({ ot: String(s[2] || ""), nm, st, yel: false });
-      }
-      if (items.length) fields.push({ name: lab, items });
-    }
-    if (fields.length) blocks.push({ label: "내부 인원", fields, internal: true });
+  if (day.scols.length) for (const s of staff) {
+    if (!s[1] || !String(s[0] || "").trim()) continue;
+    let st; const chk = day.scols.map((c) => rsTrue(s[c]));
+    if (String(s[0]).startsWith("최고책임자")) st = day.cols.map(() => "미정");
+    else if (chk.some(Boolean)) st = chk.map((x) => (x ? "참석" : "–"));
+    else continue;
+    let nm = String(s[1]).replace("(이마트)", ""); if (nm.startsWith("(")) nm = "(예정)";
+    const [gi, kn] = grpPath({ staff: s[0] || "", name: s[1] });
+    add(gi, kn, { gr: "내부", ot: String(s[2] || ""), nm, st, yel: false });
   }
+  const blocks = [];
+  GRPS.forEach((lab, gi) => {
+    const m = per[gi]; if (!m.size) return;
+    const kids = [...grpKids(gi), ...[...m.keys()].filter((k) => !grpKids(gi).includes(k))].filter((k) => m.has(k));
+    const fields = kids.map((k) => ({ name: k ? REP_LABEL[k] || k : lab.replace(/^\d+그룹\s*/, ""), items: m.get(k).map((x, i) => [x, i]).sort((a, b) => (GORD.indexOf(a[0].gr) - GORD.indexOf(b[0].gr)) || a[1] - b[1]).map(([x]) => x) }));
+    blocks.push({ label: lab, fields });
+  });
+  const gSumm = new Map(); blocks.forEach((b) => b.fields.forEach((f) => f.items.forEach((x) => { const v = gSumm.get(x.gr) || [0, 0]; v[1]++; if (x.st.includes("참석")) v[0]++; gSumm.set(x.gr, v); })));
   const out = [hdr]; let row = 1, no = 1; const summ = [];
   for (const b of blocks) {
     const n = b.fields.reduce((a, f) => a + f.items.length, 0);
     const att = b.fields.reduce((a, f) => a + f.items.filter((x) => x.st.includes("참석")).length, 0);
-    summ.push([b.label === "내부 인원" ? "내부" : b.label, att, n]);
     out.push(rsGradeRow(gradeRowTpl, row++, b.label, n, att));
     for (const f of b.fields) {
       f.items.forEach((it, i) => {
@@ -2404,10 +2402,11 @@ function rsDayTable(rows, staff, day, part) {
           if (c === 3) return rsSetCell(tc, { bf, text: it.nm, cp: it.red ? "55" : "53", fit: true, row, h, small: true });
           const st = it.st[c - 4]; return rsSetCell(tc, { bf, text: st, cp: RS_ST_CP[st], row, h });
         });
-        out.push("<hp:tr>" + rsSetCell(gT, { bf: c0, text: GL[b.label] || b.label, cp: "60", fit: true, row, h }) + cells.join("") + "</hp:tr>"); row++; no++;
+        out.push("<hp:tr>" + rsSetCell(gT, { bf: c0, text: it.gr, cp: "60", fit: true, row, h }) + cells.join("") + "</hp:tr>"); row++; no++;
       });
     }
   }
+  GORD.forEach((g) => { if (gSumm.has(g)) summ.push([g, ...gSumm.get(g)]); });
   const height = out.reduce((a, tr) => a + Math.max(...[...tr.matchAll(/<hp:cellSz width="\d+" height="(\d+)"/g)].map((m) => +m[1])), 0);
   const open = part.tblopen.replace(/colCnt="(\d+)"/, (m, n) => `colCnt="${+n + 1}"`).replace(/rowCnt="\d+"/, `rowCnt="${row}"`).replace(/(<hp:sz width="\d+" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${height}"`);
   return { xml: open + out.join(""), total: no - 1, summ };
@@ -2482,7 +2481,7 @@ function rsCoverTable(rows, staff) {
     return tc;
   };
   const dayNm = ["15일 갈라디너", "16일 (1일차)", "17일 (2일차)"], trs = [];
-  const WN = 2400, WL = W0 - WN;
+  const WN = 1200, WL = W0 - WN;
   let r0 = cell(H, { w: W0, c: 0, r: 0, rs: 2, cs: 2, bf: "10", text: "그룹", cp: "44", h: 2400 }) + cell(H, { w: W1, c: 2, r: 0, rs: 2, bf: "10", text: "대상", cp: "44", h: 2400 });
   RS_DAYS.forEach((d, k) => { r0 += cell(H, { w: WC * NG, c: 3 + k * NG, r: 0, cs: NG, bf: "10", text: `${dayNm[k]}  ${TOT.tot[k]}명`, cp: "44", h: 1250 }); });
   trs.push(r0);
