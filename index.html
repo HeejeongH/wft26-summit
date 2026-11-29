@@ -2464,23 +2464,27 @@ function rsCoverTable(rows, staff) {
     return tc;
   };
   const dayNm = ["15일 갈라디너", "16일 (1일차)", "17일 (2일차)"], trs = [];
-  let r0 = cell(H, { w: W0, c: 0, r: 0, rs: 2, bf: "10", text: "그룹", cp: "44", h: 2900 }) + cell(H, { w: W1, c: 1, r: 0, rs: 2, bf: "10", text: "대상", cp: "44", h: 2900 });
-  RS_DAYS.forEach((d, k) => { r0 += cell(H, { w: WC * NG, c: 2 + k * NG, r: 0, cs: NG, bf: "10", text: `${dayNm[k]}  ${TOT.tot[k]}명`, cp: "44", h: 1500 }); });
+  const WN = 1700, WL = W0 - WN;
+  let r0 = cell(H, { w: W0, c: 0, r: 0, rs: 2, cs: 2, bf: "10", text: "그룹", cp: "44", h: 2900 }) + cell(H, { w: W1, c: 2, r: 0, rs: 2, bf: "10", text: "대상", cp: "44", h: 2900 });
+  RS_DAYS.forEach((d, k) => { r0 += cell(H, { w: WC * NG, c: 3 + k * NG, r: 0, cs: NG, bf: "10", text: `${dayNm[k]}  ${TOT.tot[k]}명`, cp: "44", h: 1500 }); });
   trs.push(r0);
-  let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 2 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1400 }); }); });
+  let r1 = ""; RS_DAYS.forEach((d, k) => { [...RS_CV_G, "계"].forEach((g, j) => { r1 += cell(H, { w: WC, c: 3 + k * NG + j, r: 1, bf: "10", text: g, cp: "60", fit: true, h: 1400 }); }); });
   trs.push(r1);
   list.forEach((R, i) => {
     const row = i + 2, tot = R === TOT, h = 1400, bf = tot ? "10" : "12";
-    let tr = cell(Lc, { w: W0, c: 0, r: row, bf, text: (R.sub ? "   └ " + R.label.replace(/^· /, "") : R.label), cp: tot || !R.sub ? "44" : "60", fit: true, h })
-      + cell(B, { w: W1, c: 1, r: row, bf, text: R.tg || "·", cp: tot ? "44" : "56", fit: true, h });
+    const gm = !R.sub && !tot ? /^(\d+)그룹\s*(.*)$/.exec(R.label) : null;
+    let tr = (tot ? cell(Lc, { w: W0, c: 0, r: row, cs: 2, bf, text: R.label, cp: "44", fit: true, h })
+        : cell(Lc, { w: WN, c: 0, r: row, bf, text: gm ? gm[1] : "", cp: "44", h })
+          + cell(Lc, { w: WL, c: 1, r: row, bf, text: R.sub ? "   └ " + R.label.replace(/^· /, "") : gm ? gm[2] : R.label, cp: R.sub ? "60" : "44", fit: true, h }))
+      + cell(B, { w: W1, c: 2, r: row, bf, text: R.tg || "·", cp: tot ? "44" : "56", fit: true, h });
     RS_DAYS.forEach((d, k) => {
-      R.n[k].forEach((v, j) => { tr += cell(B, { w: WC, c: 2 + k * NG + j, r: row, bf, text: v || "·", cp: v ? (tot ? "44" : "41") : "57", h }); });
-      tr += cell(B, { w: WC, c: 2 + k * NG + RS_CV_G.length, r: row, bf, text: R.tot[k] || "·", cp: R.tot[k] ? "44" : "57", fit: true, h });
+      R.n[k].forEach((v, j) => { tr += cell(B, { w: WC, c: 3 + k * NG + j, r: row, bf, text: v || "·", cp: v ? (tot ? "44" : "41") : "57", h }); });
+      tr += cell(B, { w: WC, c: 3 + k * NG + RS_CV_G.length, r: row, bf, text: R.tot[k] || "·", cp: R.tot[k] ? "44" : "57", fit: true, h });
     });
     trs.push(tr);
   });
   const height = 2900 + list.length * 1400;
-  const open = part.tblopen.replace(/ id="\d+"/, ' id="1244854390"').replace(/rowCnt="\d+"/, `rowCnt="${list.length + 2}"`).replace(/colCnt="\d+"/, 'colCnt="20"').replace(/repeatHeader="1"/, 'repeatHeader="0"')
+  const open = part.tblopen.replace(/ id="\d+"/, ' id="1244854390"').replace(/rowCnt="\d+"/, `rowCnt="${list.length + 2}"`).replace(/colCnt="\d+"/, 'colCnt="21"').replace(/repeatHeader="1"/, 'repeatHeader="0"')
     .replace(/(<hp:sz width=")\d+(" widthRelTo="ABSOLUTE" height=")\d+"/, `$1${W0 + W1 + WC * NG * 3}$2${height}"`);
   return `<hp:p id="2147483648" paraPrIDRef="34" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="44">` + open + trs.map((t) => "<hp:tr>" + t + "</hp:tr>").join("") + part.after;
 }
