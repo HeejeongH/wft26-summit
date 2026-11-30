@@ -1741,10 +1741,6 @@ function repText(R) {
     L.push("", `■ ${G.label || G.g} (총 ${G.total.all}명 중 공문 발송 ${G.total.inv}명)`);
     G.fields.filter((x) => x.inv || x.att || x.dec).forEach((x) => L.push(`  - ${repLab(x.f)}: 총 ${x.all}명 중 공문발송 ${x.inv}명${x.tod ? `(금일 ${x.tod})` : ""}, 이중 참석 ${x.att}명, 불참 ${x.dec}명, 미응답 ${x.none}명`));
   });
-  L.push("", `■ 참석 확정 ${R.att.length}명 (일자별)`);
-  const DS = repDaySplit(R.att);
-  DS.days.forEach((D) => { L.push(`  ▶ ${D.d} ${D.xs.length}명` + (D.cnt.length > 1 ? ` (${D.cnt.map(([l, n]) => l + " " + n).join(" · ")})` : "")); repGroup(D.xs).forEach(([f, xs]) => L.push(`    - ${f}: ${repNamesTxt(xs)}`)); });
-  if (DS.none.length) { L.push(`  ▶ 일자 미정 ${DS.none.length}명`); repGroup(DS.none).forEach(([f, xs]) => L.push(`    - ${f}: ${repNamesTxt(xs)}`)); }
   L.push("", `■ 불참 ${R.dec.length}명`);
   repGroup(R.dec).forEach(([f, xs]) => L.push(`  - ${f}: ${repNamesTxt(xs, true)}`));
 
@@ -1917,8 +1913,7 @@ function renderReport() {
     
     <section class="rs att"><div class="rs-h"><span class="no">★</span>취합 명단 <b class="c-att">${((S.live && S.live.ag) || []).length}명</b><small>실제 오는 사람 전체 · 시트 「취합 명단」 탭</small></div>${agHtml(S.live && S.live.ag)}</section>
     <section class="rs"><div class="rs-h"><span class="no">1</span>초청 현황<small>공문 발송 기준</small></div>${matrix}</section>
-    <section class="rs att"><div class="rs-h"><span class="no">2</span>참석 확정 <b class="c-att">${R.att.length}명</b><small>일자별 · 여러 날 참석하면 날짜마다 표시</small></div>${days}</section>
-    <section class="rs dec"><div class="rs-h"><span class="no">3</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
+    <section class="rs dec"><div class="rs-h"><span class="no">2</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
     ${R.today.length ? `<details class="fold today"><summary>금일 공문 발송 <b>${R.today.length}명</b> <span class="meta">(${esc(todF)}) · 눌러서 명단 보기</span></summary>${flow(R.today)}</details>` : ""}`;
   const rb = $("repRefresh"); if (rb) rb.onclick = () => refreshReport(false);
   const ib = $("repImg"); if (ib) ib.onclick = () => repCopyImage(R);
