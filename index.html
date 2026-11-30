@@ -1819,8 +1819,10 @@ function agHtml(ag) {
   const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
   const names = (ys) => `<tr class="agx" style="display:none"><td colspan="${ncol}" style="background:#fff;padding:6px 10px 10px 16px;white-space:normal;text-align:left">${ys.map(({ r, gr }) => `<span style="display:inline-block;margin:2px 10px 2px 0;font-size:12.5px"><b>${esc(r[1])}</b> <span class="z">${esc(r[2])}${gr !== "기타" ? " · " + esc(r[3].replace(/^Special_/, "Sp·")) : /^동행/.test(r[3]) ? " · " + esc(r[3]) : ""}</span> <span style="color:#047857">${dd(r)}</span></span>`).join("")}</td></tr>`;
   const line = (lab, pick, k, bg, sub) => { const ys = xs.filter(pick); return `<tr data-agx="1"${sub ? ' class="sub"' : ""} style="cursor:pointer${bg ? ";background:" + bg : ""}"><td${sub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${sub ? "└ " + esc(repLab(lab)) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(pick, k)}</tr>` + names(ys); };
-  const rows = GRPS.map((k, gi) => { if (!xs.some(inG("G" + gi))) return "";
-    const kids = [...grpKids(gi), ...[...new Set(xs.map((x) => x.gk.find((q) => q.startsWith("G" + gi + "/"))).filter(Boolean).map((q) => q.split("/")[1]))].filter((q) => !grpKids(gi).includes(q))].filter((l) => xs.some(inG("G" + gi + "/" + l)));
+  const keep = (q) => (TG && TG[q] > 0) || xs.some(inG(q));  // 대상이 있거나 오는 사람이 있으면 줄을 둠 (대상·인원 모두 0이면 뺌)
+  const rows = GRPS.map((k, gi) => { if (!keep("G" + gi)) return "";
+    const tk = TG ? Object.keys(TG).filter((q) => q.startsWith("G" + gi + "/")).map((q) => q.split("/")[1]) : [];
+    const kids = [...new Set([...grpKids(gi), ...tk, ...xs.map((x) => x.gk.find((q) => q.startsWith("G" + gi + "/"))).filter(Boolean).map((q) => q.split("/")[1])])].filter((l) => keep("G" + gi + "/" + l));
     const bg = gi <= 2 ? "#E6EFFA" : gi <= 5 ? "#FCEEDC" : "";
     return line(k, inG("G" + gi), "G" + gi, bg, false) + kids.map((l) => line(l, inG("G" + gi + "/" + l), "G" + gi + "/" + l, bg, true)).join(""); }).join("");
   const sesN = (k) => ag.filter((r) => agOn(r, k)).length;
