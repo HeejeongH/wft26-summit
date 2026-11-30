@@ -859,6 +859,49 @@ details.lv-d summary::-webkit-details-marker{display:none}
   var _now = Date.now; // 스냅샷이 너무 오래됐다고 다시 불러오지 않도록 시간은 그대로 둠
 })();
 </script>
+<script>/* 11.30 「초청 명단」 B열에 「그룹」 열이 들어감 → 예전 열 위치(B 이후 +1) 그대로 쓰도록 맞춤 */
+(function () {
+  var TAB = "초청 명단";
+  function cn(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n; }
+  function cl(n) { var s = ""; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function mapRange(r) {
+    var i = r.lastIndexOf("!"); if (i < 0) return null;
+    var tab = r.slice(0, i).replace(/^'(.*)'$/, "$1"); if (tab !== TAB) return null;
+    var a = r.slice(i + 1), m = a.match(/^([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/); if (!m) return null;
+    var c1 = cn(m[1]), c2 = m[3] ? cn(m[3]) : c1, sh = function (c) { return c >= 2 ? c + 1 : c; };
+    return { range: r.slice(0, i + 1) + cl(sh(c1)) + m[2] + (m[3] ? ":" + cl(sh(c2)) + m[4] : ""), drop: c1 === 1 && c2 >= 2 };
+  }
+  function vals(res) {
+    if (res && res.structuredContent && Array.isArray(res.structuredContent.values)) return res.structuredContent.values;
+    try { var t = res && res.content && res.content[0] && res.content[0].text; var j = t ? JSON.parse(t) : null; if (j && Array.isArray(j.values)) return j.values; } catch (e) {}
+    return null;
+  }
+  function wrap(m) {
+    if (!m || m.__grp) return m;
+    var orig = m.callTool.bind(m);
+    var w = Object.create(m); w.__grp = true;
+    w.callTool = function (server, tool, args, opt) {
+      var mr = args && args.range ? mapRange(args.range) : null;
+      if (!mr) return orig(server, tool, args, opt);
+      var a2 = Object.assign({}, args, { range: mr.range });
+      if (tool !== "get_values") return orig(server, tool, a2, opt);
+      return orig(server, tool, a2, opt).then(function (res) {
+        var v = vals(res); if (!v) return res;
+        if (mr.drop) v = v.map(function (row) { row = (row || []).slice(); if (row.length > 1) row.splice(1, 1); return row; });
+        return { structuredContent: { values: v } };
+      });
+    };
+    return w;
+  }
+  function hook() {
+    var c = window.claude; if (!c || !c.use || c.__grpHooked) return !!(c && c.__grpHooked);
+    var u = c.use.bind(c);
+    try { c.use = function (k) { return Promise.resolve(u(k)).then(function (x) { return k === "mcp" ? wrap(x) : x; }); }; c.__grpHooked = true; } catch (e) {}
+    return true;
+  }
+  if (!hook()) { var t = 0, iv = setInterval(function () { if (hook() || ++t > 200) clearInterval(iv); }, 25); }
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
