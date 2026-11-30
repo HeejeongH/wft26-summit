@@ -1815,10 +1815,11 @@ function agPay(r) {
   const x = ip.find((y) => String(y[2] || y[3] || "").replace(/㈜|\(주\)|주식회사|\s/g, "").includes(k)) || (ip.length === 1 ? ip[0] : null);
   return x ? x[13] || "입금 여부 미입력" : "";
 }
-const AG_PAYS = [["all", "참석 확인 전체"], ["paid", "└ 결제 완료"], ["att", "└ 결제 전"]];  // 결제 전 = 입금확인 필요·무료·입금 명단에 없음
+const AG_PAYS = [["all", "참석 확인 전체"], ["paid", "└ 결제 완료"]];
 const agPayOk = (r, m) => m === "all" || (m === "paid" ? agPay(r) === "입금완료" : agPay(r) !== "입금완료");
 function agBlock(agAll) {
   if (!agAll || !agAll.length) return "";
+  if (S.agPay === "att") S.agPay = "all";
   const pm = S.agPay || "all", vm = S.agMode || "grp";
   const btn = (attr, v, lab, on, n) => `<button ${attr}="${v}" style="border:0;background:${on ? "#1e3a8a" : "#f1f3f8"};color:${on ? "#fff" : "#374151"};border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer">${lab}${n != null ? ` <span style="opacity:.7;font-weight:500">${n}</span>` : ""}</button>`;
   const ag = agAll.filter((r) => agPayOk(r, pm));
