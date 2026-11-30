@@ -1795,33 +1795,48 @@ async function repCopyImage(R) {
 }
 /* 취합 명단 (시트 「취합 명단」 탭) — 교수님 보고 맨 위에 그대로 표시 */
 const AG_SES = [["15일", "갈라디너"], ["16일", "개막식"], ["16일", "개막 오찬"], ["16일", "일반세션 1-2"], ["17일", "특별세션"], ["17일", "2일차 오찬"], ["17일", "일반세션 3-4"]];
-const AG_ORD = ["VVIP", "VIP", "Special", "동행", "1그룹 (운영)", "2그룹 (운영)", "3그룹 (운영)", "입금 명단", "참가등록·설문"];
-function agCat(r) {
-  const a = r[0] || "", d = r[3] || "";
-  if (/^초청 명단/.test(a)) { if (/^동행/.test(d)) return "동행"; if (/^Special/.test(d)) return "Special"; return d === "VVIP" || d === "VIP" ? d : "VIP"; }
-  const g = d.match(/^([123])그룹/); if (g) return g[1] + "그룹 (운영)";
-  if (/입금 명단/.test(a)) return "입금 명단";
-  return "참가등록·설문";
+const AG_DAYS = [["15일", "갈라디너", [0]], ["16일", "개막식·오찬·일반세션", [1, 2, 3]], ["17일", "특별세션·오찬·일반세션", [4, 5, 6]]];
+const AG_G = ["VVIP", "VIP", "Special", "기타"];  // 등급(초청 기준) — 그룹(1~6그룹)과는 별개 축
+// 취합 명단 한 줄 → 그룹 [번호, 하위 줄] (보고의 「참석 확정」 표와 같은 grpPath 기준)
+function agGrp(r) {
+  const a = r[0] || "", d = r[3] || "", nm = r[1];
+  const g = d.match(/^[123]그룹·(.+?)(?:·(?:운영|입금) 명단.*)?$/); if (g) return grpPath({ staff: g[1], name: nm });
+  const rr = (S.live && S.live.rr) || [];
+  const hit = (xs) => xs.find((x) => String(r[2] || "").startsWith(String(x[5] || "").trim())) || xs[0];
+  const inv = rr.filter((x) => String(x[4] || "").trim() === nm);
+  if (inv.length) { const x = hit(inv); return grpPath({ field: x[3], org: x[5], title: x[6], name: x[4], note: x[28], grade: String(x[1] || "").trim() }); }
+  const st = ((S.live && S.live.st) || []).filter((x) => String(x[1] || "").trim() === nm);
+  if (st.length) return grpPath({ staff: st[0][0], name: nm });
+  return [GRP_ETC, /입금 명단/.test(a) ? "입금 명단 (명단 밖)" : "참가등록·설문 (명단 밖)"];
 }
+const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
+const agOn = (r, k) => r[4 + k] === "●";
+const agDay = (r, D) => D[2].some((k) => agOn(r, k));
 function agHtml(ag) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
-  const on = (r, k) => r[4 + k] === "●";
-  const cats = [...AG_ORD, ...[...new Set(ag.map(agCat))].filter((c) => !AG_ORD.includes(c))].filter((c) => ag.some((r) => agCat(r) === c));
-  const td = (n, b) => `<td${b ? ' class="b"' : ""}>${n ? n : '<span class="z">·</span>'}</td>`;
-  const row = (lab, xs, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${esc(lab)}</td>${AG_SES.map((_, k) => td(xs.filter((r) => on(r, k)).length)).join("")}${td(xs.length, 1)}</tr>`;
-  const table = `<div style="overflow-x:auto"><table class="dtab" style="min-width:560px"><thead><tr><th>구분</th>${AG_SES.map(([d, l]) => `<th>${d}<br><small style="font-weight:500">${esc(l)}</small></th>`).join("")}<th>인원</th></tr></thead><tbody>
-    ${cats.map((c) => row(c, ag.filter((r) => agCat(r) === c))).join("")}${row("합계", ag, "tot")}</tbody></table></div>`;
-  const dot = (r, k) => `<td style="text-align:center;color:#047857">${on(r, k) ? "●" : ""}</td>`;
-  const list = cats.map((c) => { const xs = ag.filter((r) => agCat(r) === c); return `<details class="nfold"><summary>${esc(c)} ${xs.length}명 · 펼치기</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px"><tr style="background:#f3f5f9"><th style="text-align:left;padding:4px 6px">성명</th><th style="text-align:left;padding:4px 6px">소속·직책</th>${AG_SES.map(([d, l]) => `<th style="padding:4px 3px;font-size:11px">${d}<br>${esc(l)}</th>`).join("")}</tr>` +
-    xs.map((r) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap">${esc(r[1])}</td><td style="padding:4px 6px">${esc(r[2])}${c === "동행" ? ` <small class="z">(${esc(r[3].replace(/^동행 · /, ""))} 동행)</small>` : /입금 명단/.test(r[0]) ? ` <small class="z">(${esc((r[0].match(/입금 명단·(.+)$/) || [])[1] || "")})</small>` : ""}</td>${AG_SES.map((_, k) => dot(r, k)).join("")}</tr>`).join("") + `</table></div></details>`; }).join("");
-  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">시트 「취합 명단」 탭 그대로 · 초청 명단(참석) + 운영 명단 + 입금 명단 + 참가등록·설문을 합치고 같은 사람은 한 번만 · 숫자 = 티켓 현황과 같음</div>` + list;
+  const xs = ag.map((r) => { const p = agGrp(r); return { r, gk: ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])], gr: agGrade(r) }; });
+  const td = (n, b, first) => `<td class="${b ? "b" : ""}${first ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
+  const cells = (pick) => AG_DAYS.map((D) => { const ys = xs.filter((x) => pick(x) && agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("") + td(xs.filter(pick).length, 1, 1);
+  const inG = (q) => (x) => x.gk.includes(q);
+  const rows = GRPS.map((k, gi) => { if (!xs.some(inG("G" + gi))) return "";
+    const kids = [...grpKids(gi), ...[...new Set(xs.map((x) => x.gk.find((q) => q.startsWith("G" + gi + "/"))).filter(Boolean).map((q) => q.split("/")[1]))].filter((q) => !grpKids(gi).includes(q))].filter((l) => xs.some(inG("G" + gi + "/" + l)));
+    const bg = gi <= 2 ? "#E6EFFA" : gi <= 5 ? "#FCEEDC" : "", st = bg ? ` style="background:${bg}"` : "";
+    return `<tr${st}><td><b>${esc(k)}</b></td>${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"${st}><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("");
+  const sesN = (k) => ag.filter((r) => agOn(r, k)).length;
+  const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${190 + AG_DAYS.length * (AG_G.length + 1) * 34 + 50}px"><colgroup><col style="width:190px">${AG_DAYS.map(() => AG_G.map(() => "<col>").join("") + "<col>").join("")}<col style="width:50px"></colgroup><thead>
+    <tr><th rowspan="2">그룹</th>${AG_DAYS.map((D) => `<th class="dl dh" colspan="${AG_G.length + 1}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong><div class="dsub">${D[2].map((k) => `${esc(AG_SES[k][1])} ${sesN(k)}`).join(" · ")}</div></th>`).join("")}<th rowspan="2" class="dl" style="vertical-align:bottom">인원</th></tr>
+    <tr>${AG_DAYS.map(() => AG_G.map((g, i) => `<th${i === 0 ? ' class="dl"' : ""}>${g}</th>`).join("") + "<th>계</th>").join("")}</tr></thead><tbody>
+    ${rows}<tr class="tot"><td>합계</td>${cells(() => true)}</tr></tbody></table></div>`;
+  const dot = (r, k) => `<td style="text-align:center;color:#047857">${agOn(r, k) ? "●" : ""}</td>`;
+  const list = GRPS.map((k, gi) => { const ys = xs.filter(inG("G" + gi)); if (!ys.length) return ""; return `<details class="nfold"><summary>${esc(k)} ${ys.length}명 · 펼치기</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:600px"><tr style="background:#f3f5f9"><th style="text-align:left;padding:4px 6px">성명</th><th style="text-align:left;padding:4px 6px">소속·직책</th><th style="padding:4px 6px">등급</th>${AG_SES.map(([d, l]) => `<th style="padding:4px 3px;font-size:11px">${d}<br>${esc(l)}</th>`).join("")}</tr>` +
+    ys.map(({ r, gr }) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap">${esc(r[1])}</td><td style="padding:4px 6px">${esc(r[2])}${/^동행/.test(r[3]) ? ` <small class="z">(${esc(r[3].replace(/^동행 · /, ""))} 동행)</small>` : ""}</td><td style="padding:4px 6px;text-align:center;font-size:11.5px">${esc(gr === "기타" ? (/^동행/.test(r[3]) ? "동행" : "") : r[3].replace(/^Special_/, "Sp·"))}</td>${AG_SES.map((_, k) => dot(r, k)).join("")}</tr>`).join("") + `</table></div></details>`; }).join("");
+  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>` + list;
 }
 function agText(ag) {
   if (!ag || !ag.length) return [];
-  const on = (r, k) => r[4 + k] === "●";
-  const cats = AG_ORD.concat([...new Set(ag.map(agCat))].filter((c) => !AG_ORD.includes(c))).filter((c) => ag.some((r) => agCat(r) === c));
-  return [`■ 취합 명단 ${ag.length}명 (시트 「취합 명단」 기준)`, "  " + AG_SES.map(([d, l], k) => `${d} ${l} ${ag.filter((r) => on(r, k)).length}`).join(" · "),
-    "  " + cats.map((c) => `${c} ${ag.filter((r) => agCat(r) === c).length}`).join(" · "), ""];
+  const L = [`■ 취합 명단 ${ag.length}명 (시트 「취합 명단」 기준)`, "  " + AG_DAYS.map((D) => `${D[0]} ${ag.filter((r) => agDay(r, D)).length}명`).join(" · ")];
+  GRPS.forEach((k, gi) => { const n = ag.filter((r) => agGrp(r)[0] === gi).length; if (n) L.push(`  - ${k} ${n}명`); });
+  return [...L, ""];
 }
 function renderReport() {
   try { renderDash(); } catch (e) {}
