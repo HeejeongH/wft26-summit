@@ -1672,7 +1672,7 @@ function repStaffRows(st) {
   return (st || []).filter((s) => String(s[1] || "").trim() && String(s[0] || "").trim()).map((s) => {
     const grp = String(s[0]).replace(/\(.*\)$/, "").trim(), bits = [3, 4, 5, 6, 7, 8, 9].map((c) => (T(s[c]) ? "1" : "-")).join("");
     const nm = String(s[1]).trim();
-    return { name: nm.startsWith("(") ? grp + " (예정)" : nm.replace("(이마트)", ""), org: String(s[2] || grp).trim(), title: "", field: "내부 인원", grade: "내부", gfull: "내부", sub: grp === "과천" ? "과천센터" : grp,
+    return { name: nm.startsWith("(") ? grp + " (예정)" : nm.replace("(이마트)", ""), org: String(s[2] || grp).trim(), title: "", field: "내부 인원", grade: "내부", gfull: "내부", sub: /졸업/.test(String(s[0])) ? String(s[0]).trim() : grp === "과천" ? "과천센터" : grp,
       sent: "", sentDate: "", attend: /1/.test(bits) ? "참석확정" : "미정", days: bits, check: "", src: "staff" };
   });
 }
@@ -2419,7 +2419,7 @@ function rsDayTable(rows, staff, day, part) {
   if (day.scols.length) for (const s of staff) {
     if (!s[1] || !String(s[0] || "").trim()) continue;
     let st; const chk = day.scols.map((c) => rsTrue(s[c]));
-    if (String(s[0]).startsWith("최고책임자")) st = day.cols.map(() => "미정");
+    if (String(s[0]).startsWith("최고책임자") && !/졸업/.test(String(s[0]))) st = day.cols.map(() => "미정");
     else if (chk.some(Boolean)) st = chk.map((x) => (x ? "참석" : "–"));
     else continue;
     let nm = String(s[1]).replace("(이마트)", ""); if (nm.startsWith("(")) nm = "(예정)";
@@ -2497,13 +2497,14 @@ const GRP_ETC = GRPS.length - 1;
 //  한 사람은 한 줄만: 졸업생 안에서는 최고책임자과정 → 푸드테크학과 → 연구실 순. 겹치는 분은 앞 줄로만 셈
 //   학과 1~2기 37명 중 최고책임자과정 원우 9명(이수욱·김하섭·김태현·김주현·문동진·양준석·이정환·임요한·김정훈) 빼서 28명
 //   연구실 64명 중 최고책임자과정 원우 4명(양재식·박상훈·장우정·최승환) 빼서 60명
-const GRP_TARGET = { "G0/최고책임자과정": 33, "G1/서울대 연구실": 60, "G1/최고책임자과정": 393, "G1/푸드테크학과": 28 };
+const GRP_TARGET = { "G0/최고책임자과정": 33 };  // 11.30: 2그룹 졸업생은 「운영 명단」에 실제 명단이 들어가 그 줄 수로 셈
 // 지금 재학·근무 중이지만 최고책임자과정을 이미 수료한 분 → 1그룹이 아니라 2그룹 졸업생(최고책임자과정)으로
-const GRP_ALUMNI = { "구영경": 1, "김예성": 1, "김주성": 1, "이찬재": 1, "정유인": 1, "김은애": 1, "진정희": 1 };
+const GRP_ALUMNI = {};  // 11.30: 7명은 푸드테크학과 3기·과천센터(1그룹)로 확인됨
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
 // 한 사람 → [그룹 번호, 하위 줄 이름]. 실무위원회 → 3그룹 / 국회·정부·지자체 → 4그룹 / 대한상의 → 5그룹 / 나머지는 회원기관 표시로 3그룹·6그룹
 function grpPath(o) {
   if (o.staff != null && GRP_ALUMNI[String(o.name || "").trim()]) return [1, "최고책임자과정"];
+  if (o.staff != null && /졸업/.test(String(o.staff))) { const sg = String(o.staff); return [1, /연구실/.test(sg) ? "서울대 연구실" : /블루푸드/.test(sg) ? "블루푸드테크학과" : /푸드테크/.test(sg) ? "푸드테크학과" : /최고책임자|최책/.test(sg) ? "최고책임자과정" : "기타"]; }
   if (o.staff != null) { const sg = String(o.staff).trim(), sg2 = sg.replace(/\(.*\)$/, "").trim(); const ki = GRP1.findIndex(([l, gs]) => l === sg || l === sg2 || gs.includes(sg) || (sg2 === "과천" && l === "과천센터"));
     return ki >= 0 ? [0, GRP1[ki][0]] : /졸업생/.test(sg) ? [1, /연구실/.test(sg) ? "서울대 연구실" : /블루푸드/.test(sg) ? "블루푸드테크학과" : /푸드테크/.test(sg) ? "푸드테크학과" : /최고책임자|최책/.test(sg) ? "최고책임자과정" : ""] : [GRP_ETC, "기타 내부"]; }
   const f = String(o.field || "").trim();
@@ -2621,7 +2622,7 @@ async function downloadRoster(){
   try{
     const mcp=await claude.use("mcp");
     const [a,b]=await Promise.all([mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"초청 명단!A9:AC1200"},{cache:false}),
-      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A4:M300"},{cache:false}).catch(()=>null)]);
+      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A4:M2000"},{cache:false}).catch(()=>null)]);
     const rows=(valuesOf(a)||[]).filter(r=>String(r[4]||"").trim());
     const staff=(b?(valuesOf(b)||[]):[]).filter(x=>/^[12]그룹/.test(String((x||[])[0]||""))&&String(x[2]||"").trim()).map(x=>[x[1],x[2],[x[3],x[4]].map(v=>String(v||"").trim()).filter(Boolean).join(" "),x[6],x[7],x[8],x[9],x[10],x[11],x[12]]);
     if(!rows.length)throw new Error("초청 명단을 읽지 못했어요");
@@ -4360,7 +4361,7 @@ async function liveLoad(silent) {
       (stop >= 0 ? yr.slice(0, stop) : yr).map((x) => (x || []).slice(1)).forEach((r) => { const n = lvS(r[0]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         const host = lvS(r[2]);
         vrs.push([n, host ? host + " 동행" : "직접 입력", lvS(r[1]), [3, 4, 5, 6, 7, 8, 9].map((k) => b01(T(k))).join(""), host ? "동행" : "직접 입력"]); }); } catch {}
-    try { const rr = await call("운영 명단!A4:M300");   // 운영 명단(1~3그룹) — 티켓 집계
+    try { const rr = await call("운영 명단!A4:M2000");   // 운영 명단(1~3그룹) — 티켓 집계
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
     let vex = [];
@@ -4370,7 +4371,7 @@ async function liveLoad(silent) {
     const me = await myId();
     S.live = liveParse(va[0], va.slice(1), vb, vc, Date.now(), window.__STATIC ? "" : me);
     try { S.live.rr = (valuesOf(a) || []).slice(1).filter((r) => String((r || [])[4] || "").trim()); { // 내부 인원 = 「운영 명단」 탭 1·2그룹 → [세부, 성명, 소속·직책, 15일…17일 오후]
-      const op = valuesOf(await call("운영 명단!A4:M300")) || [];
+      const op = valuesOf(await call("운영 명단!A4:M2000")) || [];
       S.live.st = op.filter((x) => /^[12]그룹/.test(String((x || [])[0] || "")) && String(x[2] || "").trim())
         .map((x) => [x[1], x[2], [lvS(x[3]), lvS(x[4])].filter(Boolean).join(" "), x[6], x[7], x[8], x[9], x[10], x[11], x[12]]); } } catch { S.live.st = S.live.st || []; }
     S.live.tk = vtk; S.live.rs = vrs; S.live.ex = vex; S.live.pr = vpr.map((r) => (r || []).map(lvS)); S.live.seat = seatFromGrid(vst.map((r) => (r || []).map(lvS)), S.live); renderPrep(); renderSeat();
