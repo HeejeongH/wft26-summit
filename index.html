@@ -4304,11 +4304,9 @@ async function liveLoad(silent) {
         vrs.push([n || "(이름 미정 #" + (i + 4) + ")", host ? host + " 동행" : "동행", lvS(r[3]), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), "동행", host, T(5)]); }); } catch {}
     try { const rr = await call("전체 명단!B4:M133");   // 시트에서 직접 입력한 사람(동행인 등)
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[0]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
-        if (!T(11)) return;                                   // 테이블(티켓) 집계 체크를 끈 사람
         const host = lvS(r[2]);
         vrs.push([n, host ? host + " 동행" : "직접 입력", lvS(r[1]), [3, 4, 5, 6, 7, 8, 9].map((k) => b01(T(k))).join(""), host ? "동행" : "직접 입력"]); }); } catch {}
     let vex = [];
-    try { const rr = await call("전체 명단!O4:O283"); vex = (valuesOf(rr) || []).map((r) => lvS(r[0])).filter(Boolean); } catch {}
     const vtk = ((tk && valuesOf(tk)) || []).map((r) => [lvS(r[0]), lvS(r[1]), Number(lvS(r[2])) || 0, lvS(r[3])]).filter((r) => r[0] && r[2]);
     const va = valuesOf(a) ? masterFix(valuesOf(a).map((r) => (r || []).slice(0, 29))) : null, vb = valuesOf(a) ? hwpFromMaster(valuesOf(a).slice(1), 9, valuesOf(a)[0]).map((r) => r.slice(0, 11)) : null, vc = valuesOf(c) || [];
     if (!va || !vb) throw { message: "시트 내용을 읽지 못했어요." };
@@ -4561,7 +4559,6 @@ async function tkAdd() {
       if (i >= 130) { toast("전체 참석 명단 직접 입력 줄(4~133행)이 다 찼어요."); return; }
       const r = 4 + i;
       await call("update_values", { range: `전체 명단!B${r}:K${r}`, values: [[n, [o, t].filter(Boolean).join(" "), g("tkNewH"), ...S.tkNew.split("").map((b) => b === "1")]] });
-      await call("update_values", { range: `전체 명단!M${r}`, values: [[true]] });
       try { await logAct(`티켓 배정 추가: ${n} (${TK_SHORT.filter((_, k) => S.tkNew[k] === "1").join("·")})`); } catch {}
       S.tkNew = "0000000";
     }
