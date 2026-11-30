@@ -4299,9 +4299,7 @@ async function liveLoad(silent) {
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[1]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         const a16 = T(10), p16 = T(11), a17 = T(12), p17 = T(13), ph = /OOO/.test(n);
         vrs.push([ph ? n + " #" + lvS(r[0]) : n, ph ? lvS(r[7]) + " 단체등록" : lvS(r[2]), ph ? "" : lvS(r[3]), "0" + b01(a16) + b01(a16 || p16) + b01(p16) + b01(a17) + b01(a17 || p17) + b01(p17), "참가 등록"]); }); } catch {}
-    try { const rr = await call("동행인 입력!A4:N303");
-      (valuesOf(rr) || []).forEach((r, i) => { const host = lvS(r[0]), n = lvS(r[2]); if (!host && !n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
-        vrs.push([n || "(이름 미정 #" + (i + 4) + ")", host ? host + " 동행" : "동행", lvS(r[3]), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), "동행", host, T(5)]); }); } catch {}
+    // 「동행인 입력」 탭은 11.30부터 안 씀 — 동행인은 「전체 명단」 노란 줄에서 읽음
     try { const rr = await call("전체 명단!A4:M400");   // 시트에서 직접 입력한 사람(동행인 등) — 「▼ 아래는 자동…」 줄 앞까지
       const yr = valuesOf(rr) || [], stop = yr.findIndex((x) => /^▼/.test(lvS((x || [])[0])));
       (stop >= 0 ? yr.slice(0, stop) : yr).map((x) => (x || []).slice(1)).forEach((r) => { const n = lvS(r[0]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
