@@ -785,17 +785,37 @@ details.lv-d summary::-webkit-details-marker{display:none}
     if (f !== "" || row.length) { row.push(f); rows.push(row); }
     return rows;
   }
-  var CACHE = {};
+  var CACHE = {}, LSP = "wftpub1:", upT = 0;
+  function lsR(k) { try { var v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsW(k, rows) { try { localStorage.setItem(LSP + k, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {} }
+  function pubUpdated() { clearTimeout(upT); upT = setTimeout(function () { try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {} }, 400); }
+  function fetchTab(sid, g, k, stale) {
+    var p = PUB[sid];
+    var url = "https://docs.google.com/spreadsheets/d/e/" + p.key + "/pub?gid=" + g + "&single=true&output=csv&_=" + Date.now();
+    var pr = fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw { code: "fetch", message: "시트를 읽지 못했어요 (" + r.status + ")" }; return r.text(); }).then(parseCSV);
+    pr.then(function (rows) {
+      CACHE[k] = { t: Date.now(), p: Promise.resolve(rows) }; lsW(k, rows);
+      if (stale && JSON.stringify(stale.rows) !== JSON.stringify(rows)) pubUpdated();
+    }, function () { if (!stale) delete CACHE[k]; });
+    return pr;
+  }
+  // 빠르게: ① 같은 탭(gid)은 한 번만 받음 ② 마지막으로 받은 내용(브라우저 저장)을 바로 보여 주고 뒤에서 새로 받아 바뀌면 다시 그림 ③ 처음 열 때 모든 탭을 한꺼번에 미리 받음
   function grid(sid, tab) {
     var p = PUB[sid], g = p && p.gid[tab];
     if (g === undefined) return Promise.reject({ code: "not_found", message: "게시되지 않은 시트: " + tab });
-    var k = sid + "|" + tab, hit = CACHE[k];
+    var k = sid + "|" + g, hit = CACHE[k];
     if (hit && Date.now() - hit.t < 20000) return hit.p;
-    var url = "https://docs.google.com/spreadsheets/d/e/" + p.key + "/pub?gid=" + g + "&single=true&output=csv&_=" + Date.now();
-    var pr = fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw { code: "fetch", message: "시트를 읽지 못했어요 (" + r.status + ")" }; return r.text(); }).then(parseCSV);
-    CACHE[k] = { t: Date.now(), p: pr }; pr.catch(function () { delete CACHE[k]; });
+    var stale = !hit && lsR(k);
+    if (stale && Date.now() - stale.t < 3 * 864e5) {
+      CACHE[k] = { t: Date.now(), p: Promise.resolve(stale.rows) };
+      fetchTab(sid, g, k, stale).catch(function () {});
+      return CACHE[k].p;
+    }
+    var pr = fetchTab(sid, g, k, null);
+    CACHE[k] = { t: Date.now(), p: pr };
     return pr;
   }
+  (function prefetch() { Object.keys(PUB).forEach(function (sid) { var seen = {}; Object.keys(PUB[sid].gid).forEach(function (tab) { var g = PUB[sid].gid[tab]; if (seen[g]) return; seen[g] = 1; grid(sid, tab).catch(function () {}); }); }); })();
   function colNum(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n; }
   function slice(rowsAll, a1) {
     var m = a1.match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/);
@@ -1735,7 +1755,6 @@ const repMergeVip = (grades) => {
 };
 function repText(R) {
   const L = [`[WFT26 Summit 초청 현황] ${R.date.slice(5).replace("-", "/")} 기준`, ""];
-  L.push(...agText(S.live && S.live.ag));
   L.push(`■ 전체: 공문 발송 ${R.total.inv}명 (금일 ${R.total.tod}명) / 참석 ${R.total.att} · 불참 ${R.total.dec} · 미응답 ${R.total.none}`);
   repMergeVip(R.grades).map((G) => R.sp && (G.g === "VVIP" || G.g === "VIP") ? { ...G, label: `${G.g} (Special_${G.g} 포함)` } : G).filter((G) => G.total.inv || G.total.att || G.total.dec).forEach((G) => {
     L.push("", `■ ${G.label || G.g} (총 ${G.total.all}명 중 공문 발송 ${G.total.inv}명)`);
@@ -1966,7 +1985,6 @@ function renderReport() {
       <span id="repBtns" style="margin-left:auto;display:flex;gap:6px"><button class="btn small" id="repRefresh">지금 새로고침</button><button class="btn small" id="repImg">이미지로 복사</button><button class="btn small" id="repCopy">카톡용 텍스트 복사</button></span></h3>
     <div class="kpi"><div><span>공문 발송</span><b>${T.inv}</b><small>/ ${T.all}명</small></div><div><span>오늘 발송</span><b class="c-tod">${T.tod}</b></div><div><span>참석 확정</span><b class="c-att">${T.att}</b></div><div><span>불참</span><b class="c-dec">${T.dec}</b></div><div><span>미응답</span><b>${T.none}</b></div></div>
     
-    ${((S.live && S.live.ag) || []).length ? `<section class="rs att"><div class="rs-h"><span class="no">★</span>취합 명단 <b class="c-att">${S.live.ag.length}명</b><small>${AG_DAYS.map((D) => `${D[0]} ${S.live.ag.filter((r) => agDay(r, D)).length}명`).join(" · ")} · 결제 완료 ${S.live.ag.filter((r) => agPay(r) === "입금완료").length}명 · 자세한 표는 「티켓 현황」</small></div></section>` : ""}
     <section class="rs"><div class="rs-h"><span class="no">1</span>초청 현황<small>공문 발송 기준</small></div>${matrix}</section>
     <section class="rs dec"><div class="rs-h"><span class="no">2</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
     ${R.today.length ? `<details class="fold today"><summary>금일 공문 발송 <b>${R.today.length}명</b> <span class="meta">(${esc(todF)}) · 눌러서 명단 보기</span></summary>${flow(R.today)}</details>` : ""}`;
@@ -4452,6 +4470,7 @@ function liveFromSnap(d) {
   if (LV_VIEWS[S.view]) renderLive();
 }
 
+window.addEventListener("pub-updated", function again() { if (document.hidden) return; if (S.liveBusy) { setTimeout(again, 1500); return; } try { liveLoad(true); } catch {} });  // 뒤에서 새로 받은 시트가 달라졌으면 다시 그림
 async function liveLoad(silent) {
   const btn = $("lvReload");
   const mcp = await claude.use("mcp");
