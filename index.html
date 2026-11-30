@@ -2621,9 +2621,9 @@ async function downloadRoster(){
   try{
     const mcp=await claude.use("mcp");
     const [a,b]=await Promise.all([mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"초청 명단!A9:AC1200"},{cache:false}),
-      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A4:L300"},{cache:false}).catch(()=>null)]);
+      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A4:M300"},{cache:false}).catch(()=>null)]);
     const rows=(valuesOf(a)||[]).filter(r=>String(r[4]||"").trim());
-    const staff=(b?(valuesOf(b)||[]):[]).filter(x=>/^[12]그룹/.test(String((x||[])[0]||""))&&String(x[2]||"").trim()).map(x=>[x[1],x[2],x[3],x[5],x[6],x[7],x[8],x[9],x[10],x[11]]);
+    const staff=(b?(valuesOf(b)||[]):[]).filter(x=>/^[12]그룹/.test(String((x||[])[0]||""))&&String(x[2]||"").trim()).map(x=>[x[1],x[2],[x[3],x[4]].map(v=>String(v||"").trim()).filter(Boolean).join(" "),x[6],x[7],x[8],x[9],x[10],x[11],x[12]]);
     if(!rows.length)throw new Error("초청 명단을 읽지 못했어요");
     const d=new Date(),p=n=>String(n).padStart(2,"0");
     const stamp=`${p(d.getMonth()+1)}.${p(d.getDate())}. ${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -4360,9 +4360,9 @@ async function liveLoad(silent) {
       (stop >= 0 ? yr.slice(0, stop) : yr).map((x) => (x || []).slice(1)).forEach((r) => { const n = lvS(r[0]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         const host = lvS(r[2]);
         vrs.push([n, host ? host + " 동행" : "직접 입력", lvS(r[1]), [3, 4, 5, 6, 7, 8, 9].map((k) => b01(T(k))).join(""), host ? "동행" : "직접 입력"]); }); } catch {}
-    try { const rr = await call("운영 명단!A4:L300");   // 운영 명단(1~3그룹) — 티켓 집계
+    try { const rr = await call("운영 명단!A4:M300");   // 운영 명단(1~3그룹) — 티켓 집계
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
-        vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), lvS(r[3]), [5, 6, 7, 8, 9, 10, 11].map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
+        vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
     let vex = [];
     const vtk = ((tk && valuesOf(tk)) || []).map((r) => [lvS(r[0]), lvS(r[1]), Number(lvS(r[2])) || 0, lvS(r[3])]).filter((r) => r[0] && r[2]);
     const va = valuesOf(a) ? masterFix(valuesOf(a).map((r) => (r || []).slice(0, 29))) : null, vb = valuesOf(a) ? hwpFromMaster(valuesOf(a).slice(1), 9, valuesOf(a)[0]).map((r) => r.slice(0, 11)) : null, vc = valuesOf(c) || [];
@@ -4370,9 +4370,9 @@ async function liveLoad(silent) {
     const me = await myId();
     S.live = liveParse(va[0], va.slice(1), vb, vc, Date.now(), window.__STATIC ? "" : me);
     try { S.live.rr = (valuesOf(a) || []).slice(1).filter((r) => String((r || [])[4] || "").trim()); { // 내부 인원 = 「운영 명단」 탭 1·2그룹 → [세부, 성명, 소속·직책, 15일…17일 오후]
-      const op = valuesOf(await call("운영 명단!A4:L300")) || [];
+      const op = valuesOf(await call("운영 명단!A4:M300")) || [];
       S.live.st = op.filter((x) => /^[12]그룹/.test(String((x || [])[0] || "")) && String(x[2] || "").trim())
-        .map((x) => [x[1], x[2], x[3], x[5], x[6], x[7], x[8], x[9], x[10], x[11]]); } } catch { S.live.st = S.live.st || []; }
+        .map((x) => [x[1], x[2], [lvS(x[3]), lvS(x[4])].filter(Boolean).join(" "), x[6], x[7], x[8], x[9], x[10], x[11], x[12]]); } } catch { S.live.st = S.live.st || []; }
     S.live.tk = vtk; S.live.rs = vrs; S.live.ex = vex; S.live.pr = vpr.map((r) => (r || []).map(lvS)); S.live.seat = seatFromGrid(vst.map((r) => (r || []).map(lvS)), S.live); renderPrep(); renderSeat();
     renderLive();
     if (S.db && !S.readOnly) { try { const tp = tkPack(S.live); await S.db.doc("ticket/latest").set({ at: tp.at, P: tp.P, tk: JSON.stringify(tp.tk) }); } catch {} }
