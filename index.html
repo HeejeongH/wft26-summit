@@ -1830,7 +1830,7 @@ const agDay = (r, D) => D[2].some((k) => agOn(r, k));
 // 펼친 명단: 사람마다 위 표와 같은 칸에 한 줄 (이름 옆에 입금 여부만), 그룹 줄을 누르면 열고 닫음
 let AG_SEQ = 0;
 const agPersonRows = (ys, id, cellsOf) => [...ys].sort((a, b) => String(a.r[1]).localeCompare(String(b.r[1]), "ko")).map((x) => { const pay = agPay(x.r);
-  return `<tr data-of="${id}" style="display:none;background:#fff"><td style="padding:3px 8px 3px 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.r[1] + " · " + (x.r[2] || ""))}"><span style="font-size:12.5px">${esc(x.r[1])}</span>${pay ? ` <small style="color:${pay === "입금완료" ? "#047857" : "#b45309"};font-size:10.5px">${esc(pay)}</small>` : ""}</td>${cellsOf(x)}</tr>`; }).join("");
+  return `<tr data-of="${id}" style="display:none;background:#fff"><td style="padding:3px 8px 3px 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.r[1] + " · " + (x.r[2] || ""))}"><span style="font-size:12.5px">${esc(x.r[1])}</span>${pay ? ` <small style="color:${pay === "입금완료" ? "#047857" : "#b45309"};font-size:10.5px">${esc(pay)}</small>` : ""}${agGrp(x.r)[0] === GRP_ETC && x.r[2] ? ` <small style="color:#8a94a6;font-size:10.5px">${esc(x.r[2])}</small>` : ""}</td>${cellsOf(x)}</tr>`; }).join("");
 const agDot = (on, dl) => `<td class="${dl ? "dl" : ""}" style="text-align:center;color:#047857;font-size:11px">${on ? "●" : ""}</td>`;
 // 결제 상태: 입금 명단 N열 (이름 + 소속 앞 2글자로 찾음)
 function agPay(r) {
