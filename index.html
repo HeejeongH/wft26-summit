@@ -1805,7 +1805,7 @@ function renderReport() {
         return `<tr${all.some(inG("G" + gi)) ? "" : ' class="e"'}${st}><td><b>${esc(k)}</b></td>${tgc(TG && TG["G" + gi])}${cells(inG("G" + gi))}</tr>` + kids.map((l) => `<tr class="sub"${st}><td style="padding-left:16px;color:var(--muted)">└ ${esc(repLab(l))}</td>${tgc(TG && TG["G" + gi + "/" + l])}${cells(inG("G" + gi + "/" + l))}</tr>`).join(""); }).join("")}
       <tr class="tot"><td>합계</td>${tgc(TG && R.total.all + (TG.__adj || 0))}${cells(() => true)}</tr></tbody></table></div>`;
     const lists = Ds.map((D) => D.xs.length ? `<details class="nfold"><summary>${esc(D.d)} 명단 ${D.xs.length}명 · 펼치기</summary>${flow(D.xs)}</details>` : "").join("");
-    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px"><span style="background:#E6EFFA;padding:0 6px;border-radius:3px">파랑</span> 운영 (1~3그룹) · <span style="background:#FCEEDC;padding:0 6px;border-radius:3px">주황</span> 초청·참여 예정 (4~6그룹)<br>한 사람은 한 그룹에만 들어가요. 실무위원회·WFT 조직위·회원기관은 3그룹, 국회·정부·지자체는 4그룹이에요. 나머지는 대한상의·기업금융·학계·언론문화면 5그룹, 주한외교대사·국제기구·해외 연사면 6그룹이에요.</div>${lists}</div>
+    return `<div class="dcol">${table}<div style="font-size:11px;color:var(--muted);margin:2px 0 6px"><span style="background:#E6EFFA;padding:0 6px;border-radius:3px">파랑</span> 운영 (1~3그룹) · <span style="background:#FCEEDC;padding:0 6px;border-radius:3px">주황</span> 초청·참여 예정 (4~6그룹)</div>${lists}</div>
     ${DS.none.length ? `<div class="dnone">일자 미정 ${DS.none.length}명 · <span class="pns">${repSortKo(DS.none).map(chip).join("")}</span> <span class="z">(S~Y열 날짜 미입력)</span></div>` : ""}`;
   })();
   const todF = repGroup(R.today).map(([f, xs]) => `${f} ${xs.length}`).join(" · ");
