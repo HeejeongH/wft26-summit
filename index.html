@@ -1697,7 +1697,7 @@ function buildReport(rows, mode, by) {
     const ks = list.filter(isKey); if (ks.length) grades.unshift({ g: "KEY", total: agg(ks), fields: byField(ks) }); }
   return {
     v: 3, sp: 1, date: today, at: Date.now(), mode: mode || "manual", by: by || null,
-    grades, fields: byField(list), total: agg(list),
+    grades, fields: byField(list), total: { ...agg(list), all: list.filter((r) => r.g !== "동행" && r.g !== "내부").length },  // 공문 대상 수에서 동행·내부(운영 명단) 제외
     tg: (() => { const m = {}; list.forEach((r) => { const k = r.g === "실무위원회" ? "실무위원회" : r.field; m[k] = (m[k] || 0) + 1; if (r.g === "내부") { const q = "내부 인원/" + (r.sub || "기타"); m[q] = (m[q] || 0) + 1; } grpKeys(r).forEach((q) => (m[q] = (m[q] || 0) + 1)); }); m.__adj = 0;
       Object.entries(GRP_TARGET).forEach(([q, n]) => { const d = n - (m[q] || 0); m[q] = n; const t = q.split("/")[0]; m[t] = (m[t] || 0) + d; m.__adj += d; }); return m; })(),
     inner: (() => { const O = ["WFT 회원기관", "최고책임자과정", "졸업생", "블루푸드테크학과", "푸드테크학과", "과천센터", "밥스누", "서울대 연구실"], rs = list.filter((r) => r.g === "내부");
