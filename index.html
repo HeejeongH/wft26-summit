@@ -1824,8 +1824,8 @@ function agBlock(agAll) {
   const ag = agAll.filter((r) => agPayOk(r, pm));
   return `<div class="card rep" style="margin-bottom:14px"><h3 style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">취합 명단 <span class="meta">실제 오는 사람 · 시트 「취합 명단」 탭</span></h3>
     <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;margin:6px 0 10px"><div style="display:flex;gap:6px;flex-wrap:wrap">${AG_PAYS.map(([v, l]) => btn("data-agp", v, l, pm === v, agAll.filter((r) => agPayOk(r, v)).length)).join("")}</div>
-    <div style="display:flex;gap:6px">${btn("data-agm", "grp", "그룹별 보기", vm === "grp")}${btn("data-agm", "grade", "등급별 보기", vm === "grade")}</div></div>
-    ${vm === "grade" ? agGradeHtml(ag) : agHtml(ag)}</div>`;
+</div>
+    ${agHtml(ag)}</div>`;
 }
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-agp],[data-agm]"); if (!b) return; if (b.dataset.agp) S.agPay = b.dataset.agp; if (b.dataset.agm) S.agMode = b.dataset.agm; try { renderLive(); } catch (er) {} });
 // 등급별: 줄 = 등급(초청 기준) / 동행 / 운영 명단 / 명단 밖, 칸 = 세션 7개 + 날짜 계
@@ -4566,11 +4566,15 @@ document.addEventListener("click", (e) => { const b = e.target.closest && e.targ
 const tkGB = (g) => { g = String(g || "").trim(); if (/실무진$/.test(g)) return "실무진"; if (g === "VVIP") return "VVIP"; if (g === "VIP") return "VIP"; if (/Special/.test(g)) return "Special"; if (/실무/.test(g)) return "실무위원회"; return "기타"; };
 S.tkGF = S.tkGF || "전체";
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkg]"); if (b) { S.tkGF = b.dataset.tkg; renderLive(); } });
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkv]"); if (b) { S.tkView = b.dataset.tkv; S.tkGF = "전체"; renderLive(); } });
 function lvRenderTicket(L) {
   const TK = [["12/15", "갈라디너", 50, "VVIP"], ["12/16", "개막식", 250, "VVIP·VIP"], ["12/16", "개막 오찬", 250, ""], ["12/16", "일반세션 1-2", 250, "VVIP·VIP·Special·실무진"], ["12/17", "특별세션 Special", 250, "VVIP·VIP·Special"], ["12/17", "2일차 오찬", 250, ""], ["12/17", "일반세션 3-4", 250, "VVIP·VIP·Special·실무진"]];
   const GC = { VVIP: "#b45309", VIP: "#1e3a8a", Special: "#047857", 실무위원회: "#6b7280", 실무진: "#7c3aed", 기타: "#9ca3af" };
   const on = (m, k) => m.d[k] === "1";
-  const ALL = (L.P || []).map((m) => (m.ex ? { ...m, g: m.g ? m.g + " · 실무진" : "실무진" } : m));
+  // 취합 명단이 있으면 그걸로 (위 표·티켓 현황 시트와 같은 숫자), 위의 결제 필터도 같이 적용
+  const AGL = S.live && S.live.ag && S.live.ag.length ? S.live.ag.filter((r) => agPayOk(r, S.agPay || "all")).map((r) => ({ n: r[1], o: r[2], t: "", d: [4, 5, 6, 7, 8, 9, 10].map((k) => (r[k] === "●" ? "1" : "0")).join(""), g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r })) : null;
+  const ALL = AGL || (L.P || []).map((m) => (m.ex ? { ...m, g: m.g ? m.g + " · 실무진" : "실무진" } : m));
+  const GV = !!AGL && S.tkView === "grp", KEYS = GV ? GRPS : TK_GB, KEYF = (m) => (GV ? GRPS[agGrp(m.r)[0]] : tkGB(m.g));
   const staff = ALL.filter((m) => m.ex);
   const PP = S.tkStaff === "포함" ? ALL : ALL.filter((m) => !m.ex);
   const use = TK.map((_, k) => PP.filter((m) => on(m, k)).length);
@@ -4579,8 +4583,8 @@ function lvRenderTicket(L) {
   const people = PP.map((m) => ({ m, n: TK.filter((_, k) => on(m, k)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
   const seg = (k, t) => `<button data-tks="${k}" style="padding:6px 12px;border:0;background:${S.tkStaff === k ? "#1e3a8a" : "transparent"};color:${S.tkStaff === k ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`;
-  const gbs = ["전체", ...TK_GB.filter((g) => g !== "실무진" || S.tkStaff === "포함")];
-  const cnt = (g) => (g === "전체" ? people.length : people.filter(({ m }) => tkGB(m.g) === g).length);
+  const gbs = ["전체", ...KEYS.filter((g) => (g !== "실무진" || S.tkStaff === "포함") && (!AGL || g === "VVIP" || g === "VIP" || g === "Special" || g === "기타" || GV))].filter((g) => g === "전체" || cnt(g));
+  function cnt(g) { return g === "전체" ? people.length : people.filter(({ m }) => KEYF(m) === g).length; }
   const chip = (g) => { const a = S.tkGF === g; return `<button data-tkg="${g}" style="border:0;background:${a ? "#1e3a8a" : "#f1f3f8"};color:${a ? "#fff" : "#374151"};border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer">${g} <span style="opacity:.65;font-weight:500">${cnt(g)}</span></button>`; };
   const card = (r, k) => `<div style="background:#fff;border:1px solid #e6e9f0;border-radius:10px;padding:10px 12px">
       <div style="font-size:11.5px;color:#6b7280">${r[0]}</div>
@@ -4592,9 +4596,9 @@ function lvRenderTicket(L) {
       <div style="font-size:13px;font-weight:600;color:#0b1733">${esc(m.n)}</div>
       <div style="font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([m.o, m.t].filter(Boolean).join(" "))}</div></div>`;
   const col = (r, k) => {
-    const xs = people.filter(({ m }) => on(m, k) && (S.tkGF === "전체" || tkGB(m.g) === S.tkGF));
+    const xs = people.filter(({ m }) => on(m, k) && (S.tkGF === "전체" || KEYF(m) === S.tkGF));
     const body = !xs.length ? `<div style="padding:14px 10px;color:#9ca3af;font-size:12px;text-align:center">없어요</div>`
-      : S.tkGF === "전체" ? TK_GB.map((g) => { const ys = xs.filter(({ m }) => tkGB(m.g) === g); return ys.length ? `<div style="padding:8px 10px 2px;font-size:11px;font-weight:700;color:${GC[g]}">${g} ${ys.length}</div>` + ys.map(row).join("") : ""; }).join("")
+      : S.tkGF === "전체" ? KEYS.map((g) => { const ys = xs.filter(({ m }) => KEYF(m) === g); return ys.length ? `<div style="padding:8px 10px 2px;font-size:11px;font-weight:700;color:${GC[g] || "#1e3a8a"}">${esc(g)} ${ys.length}</div>` + ys.map(row).join("") : ""; }).join("")
       : xs.map(row).join("");
     return `<div style="background:#fff;border:1px solid #e6e9f0;border-radius:10px;overflow:hidden">
       <div style="padding:10px 10px 9px;border-bottom:2px solid #1e3a8a">
@@ -4604,11 +4608,11 @@ function lvRenderTicket(L) {
         <div style="height:4px;background:#eef0f5;border-radius:4px;margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:${pct(use[k], r[2])}%;background:#1e3a8a"></i></div></div>${body}</div>`;
   };
   return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-    <div style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${seg("제외", "실무진 제외")}${seg("포함", `실무진 포함 +${staff.length}`)}</div>
+    ${AGL ? `<div style="font-size:12.5px;color:#6b7280">아래 세션별 명단 = 「취합 명단」 기준${(S.agPay || "all") !== "all" ? " · " + AG_PAYS.find((x) => x[0] === S.agPay)[1] + "만" : ""}</div>` : `<div style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${seg("제외", "실무진 제외")}${seg("포함", `실무진 포함 +${staff.length}`)}</div>`}
     <div style="font-size:13px;color:#4b5563">배정 <b style="color:#0b1733;font-size:16px">${used.toLocaleString()}</b> / ${cap.toLocaleString()}장 · ${people.length + open.length}명</div>
   </div>
   ${S.live ? tkEditHtml() : ""}
-  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">${gbs.map(chip).join("")}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;align-items:center">${AGL ? `<span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px;margin-right:6px">${[["grade", "등급별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span>` : ""}${gbs.map(chip).join("")}</div>
   <div style="overflow-x:auto;padding-bottom:4px"><div style="display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:8px;min-width:1100px;align-items:start">${TK.map(col).join("")}</div></div>
   ${open.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#4b5563">일정 미정 ${open.length}명 · ${openN}장</summary>
     <div class="lv-tbl" style="margin-top:8px"><table><thead><tr><th>성명</th><th>소속·직책</th><th>매수</th><th>메모</th></tr></thead><tbody>${open.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><b>${r[2]}</b></td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`;
