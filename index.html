@@ -1808,6 +1808,13 @@ function agGrp(r) {
 const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
 const agOn = (r, k) => r[4 + k] === "●";
 const agDay = (r, D) => D[2].some((k) => agOn(r, k));
+// 펼친 명단: 한 사람 한 줄 표 (성명 | 소속·직책 | 등급·입금 | 15 | 16 | 17), 길면 표 안에서 스크롤
+const agNameTable = (ys, ncol) => `<tr class="agx" style="display:none"><td colspan="${ncol}" style="background:#fff;padding:6px 8px 10px 16px;text-align:left;white-space:normal">
+  <div style="max-height:360px;overflow:auto;border:1px solid #eef0f4;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto">
+  <tr style="background:#f6f7fa"><th style="text-align:left;padding:5px 8px;position:static">성명</th><th style="text-align:left;padding:5px 8px;position:static">소속·직책</th><th style="text-align:left;padding:5px 8px;position:static">구분</th>${AG_DAYS.map((D) => `<th style="padding:5px 8px;width:44px;position:static">${D[0]}</th>`).join("")}</tr>
+  ${[...ys].sort((a, b) => String(a.r[1]).localeCompare(String(b.r[1]), "ko")).map(({ r }) => { const g = /^초청 명단/.test(r[0] || "") ? String(r[3] || "").replace(/^Special_/, "Sp·") : /^동행/.test(r[3] || "") ? r[3] : ""; const pay = agPay(r);
+    return `<tr style="border-top:1px solid #f1f3f8"><td style="padding:4px 8px;white-space:nowrap;font-weight:600">${esc(r[1])}</td><td style="padding:4px 8px;color:#6b7280">${esc(r[2])}</td><td style="padding:4px 8px;color:#6b7280;white-space:nowrap">${esc([g, pay].filter(Boolean).join(" · "))}</td>${AG_DAYS.map((D) => `<td style="text-align:center;color:#047857">${agDay(r, D) ? "●" : ""}</td>`).join("")}</tr>`; }).join("")}
+  </table></div></td></tr>`;
 // 결제 상태: 입금 명단 N열 (이름 + 소속 앞 2글자로 찾음)
 function agPay(r) {
   const ip = (S.ipRows || []).filter((x) => x[1] === r[1]); if (!ip.length) return "";
@@ -1840,7 +1847,7 @@ function agGradeHtml(ag) {
   const ncol = 3 + 7 + 3;
   const cells = (ys, tg) => `<td class="mut">${tg || '<span class="z">·</span>'}</td>` + td(ys.length, 1) + AG_DAYS.map((D) => D[2].map((k, i) => td(ys.filter((x) => agOn(x.r, k)).length, 0, i === 0)).join("") + (D[2].length > 1 ? td(ys.filter((x) => agDay(x.r, D)).length, 1) : "")).join("");
   const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
-  const names = (ys) => `<tr class="agx" style="display:none"><td colspan="${ncol}" style="background:#fff;padding:6px 10px 10px 16px;white-space:normal;text-align:left">${ys.map(({ r }) => `<span style="display:inline-block;margin:2px 10px 2px 0;font-size:12.5px"><b>${esc(r[1])}</b> <span class="z">${esc(r[2])}${agPay(r) ? " · " + esc(agPay(r)) : ""}</span> <span style="color:#047857">${dd(r)}</span></span>`).join("")}</td></tr>`;
+  const names = (ys) => agNameTable(ys, ncol);
   const line = (lab, ys, tg, isSub) => `<tr data-agx="1"${isSub ? ' class="sub"' : ""} style="cursor:pointer"><td${isSub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${isSub ? "└ " + esc(lab) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(ys, tg)}</tr>` + names(ys);
   const rows = K.filter(([k, tg]) => tg || xs.some((x) => x.k === k)).map(([k, tg]) => { const ys = xs.filter((x) => x.k === k), subs = [...new Set(ys.map((x) => x.s).filter(Boolean))].sort();
     return line(k, ys, tg, false) + subs.map((sn) => line(sn, ys.filter((x) => x.s === sn), 0, true)).join(""); }).join("");
@@ -1860,7 +1867,7 @@ function agHtml(ag, withTg) {
   const inG = (q) => (x) => x.gk.includes(q);
   const ncol = 1 + (TG ? 1 : 0) + 1 + AG_DAYS.length * (AG_G.length + 1);
   const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
-  const names = (ys) => `<tr class="agx" style="display:none"><td colspan="${ncol}" style="background:#fff;padding:6px 10px 10px 16px;white-space:normal;text-align:left">${ys.map(({ r, gr }) => `<span style="display:inline-block;margin:2px 10px 2px 0;font-size:12.5px"><b>${esc(r[1])}</b> <span class="z">${esc(r[2])}${gr !== "기타" ? " · " + esc(r[3].replace(/^Special_/, "Sp·")) : /^동행/.test(r[3]) ? " · " + esc(r[3]) : ""}</span> <span style="color:#047857">${dd(r)}</span></span>`).join("")}</td></tr>`;
+  const names = (ys) => agNameTable(ys, ncol);
   const line = (lab, pick, k, bg, sub) => { const ys = xs.filter(pick); return `<tr data-agx="1"${sub ? ' class="sub"' : ""} style="cursor:pointer${bg ? ";background:" + bg : ""}"><td${sub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${sub ? "└ " + esc(repLab(lab)) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(pick, k)}</tr>` + names(ys); };
   const keep = (q) => (TG && TG[q] > 0) || xs.some(inG(q));  // 대상이 있거나 오는 사람이 있으면 줄을 둠 (대상·인원 모두 0이면 뺌)
   const rows = GRPS.map((k, gi) => { if (!keep("G" + gi)) return "";
