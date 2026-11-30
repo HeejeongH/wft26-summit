@@ -1860,7 +1860,7 @@ function agHtml(ag, withTg) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
   const xs = ag.map((r) => { const p = agGrp(r); return { r, gk: ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])], gr: agGrade(r) }; });
   const td = (n, b, first) => `<td class="${b ? "b" : ""}${first ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
-  const TG = withTg === false ? null : (S.report && S.report.tg) || null, tgc = (k) => (TG ? `<td class="mut">${TG[k] || '<span class="z">·</span>'}</td>` : "");
+  const TG = withTg === false ? null : (S.report && S.report.tg) || null; if (TG) S.agTgAt = S.report.at; const _tg = 0, tgc = (k) => (TG ? `<td class="mut">${TG[k] || '<span class="z">·</span>'}</td>` : "");
   const cells = (pick, k) => tgc(k) + td(xs.filter(pick).length, 1) + AG_DAYS.map((D) => { const ys = xs.filter((x) => pick(x) && agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("");
   const inG = (q) => (x) => x.gk.includes(q);
   const ncol = 1 + (TG ? 1 : 0) + 1 + AG_DAYS.length * (AG_G.length + 1);
@@ -1888,6 +1888,8 @@ function agText(ag) {
 }
 document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("tr[data-agx]"); if (!t) return; const rs = t.parentNode.querySelectorAll(`tr[data-of="${t.dataset.agx}"]`); const hide = rs.length && rs[0].style.display !== "none"; rs.forEach((r) => (r.style.display = hide ? "none" : "")); });
 function renderReport() {
+  // 티켓 현황 표의 「대상」은 보고 집계(S.report)가 만들어진 뒤에 채워짐 → 그때 한 번 다시 그림
+  try { if (S.liveTab === "tk" && S.live && S.report && S.report.tg && S.agTgAt !== S.report.at) renderLive(); } catch (e) {}
   try { renderDash(); } catch (e) {}
   const el = $("dailyReport"); if (!el) return;
   const R = S.report;
