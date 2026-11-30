@@ -1808,11 +1808,53 @@ function agGrp(r) {
 const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
 const agOn = (r, k) => r[4 + k] === "●";
 const agDay = (r, D) => D[2].some((k) => agOn(r, k));
-function agHtml(ag) {
+// 결제 상태: 입금 명단 N열 (이름 + 소속 앞 2글자로 찾음)
+function agPay(r) {
+  const ip = (S.ipRows || []).filter((x) => x[1] === r[1]); if (!ip.length) return "";
+  const k = String(r[2] || "").replace(/㈜|\(주\)|주식회사|\s/g, "").slice(0, 2);
+  const x = ip.find((y) => String(y[2] || y[3] || "").replace(/㈜|\(주\)|주식회사|\s/g, "").includes(k)) || (ip.length === 1 ? ip[0] : null);
+  return x ? x[13] || "입금 여부 미입력" : "";
+}
+const AG_PAYS = [["all", "전체"], ["paid", "결제 완료"], ["att", "참석 확인만"]];
+const agPayOk = (r, m) => m === "all" || (m === "paid" ? agPay(r) === "입금완료" : agPay(r) !== "입금완료");
+function agBlock(agAll) {
+  if (!agAll || !agAll.length) return "";
+  const pm = S.agPay || "all", vm = S.agMode || "grp";
+  const btn = (attr, v, lab, on, n) => `<button ${attr}="${v}" style="border:0;background:${on ? "#1e3a8a" : "#f1f3f8"};color:${on ? "#fff" : "#374151"};border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer">${lab}${n != null ? ` <span style="opacity:.7;font-weight:500">${n}</span>` : ""}</button>`;
+  const ag = agAll.filter((r) => agPayOk(r, pm));
+  return `<div class="card rep" style="margin-bottom:14px"><h3 style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">취합 명단 <span class="meta">실제 오는 사람 · 시트 「취합 명단」 탭</span></h3>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;margin:6px 0 10px"><div style="display:flex;gap:6px;flex-wrap:wrap">${AG_PAYS.map(([v, l]) => btn("data-agp", v, l, pm === v, agAll.filter((r) => agPayOk(r, v)).length)).join("")}</div>
+    <div style="display:flex;gap:6px">${btn("data-agm", "grp", "그룹별 보기", vm === "grp")}${btn("data-agm", "grade", "등급별 보기", vm === "grade")}</div></div>
+    ${vm === "grade" ? agGradeHtml(ag) : agHtml(ag)}</div>`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-agp],[data-agm]"); if (!b) return; if (b.dataset.agp) S.agPay = b.dataset.agp; if (b.dataset.agm) S.agMode = b.dataset.agm; try { renderLive(); } catch (er) {} });
+// 등급별: 줄 = 등급(초청 기준) / 동행 / 운영 명단 / 명단 밖, 칸 = 세션 7개 + 날짜 계
+function agGradeHtml(ag) {
+  const R = S.report, gt = (g) => { const G = R && (R.grades || []).find((x) => x.g === g); return G ? G.total.all : 0; };
+  const kind = (r) => { const g = agGrade(r); if (g !== "기타") return g; if (/^동행/.test(r[3] || "")) return "동행"; const m = (r[3] || "").match(/^([123])그룹/); if (m) return "운영 명단"; return "명단 밖"; };
+  const sub = (r) => { const k = kind(r); if (k === "Special") return (r[3] || "").replace(/^Special_/, "Special · "); if (k === "운영 명단") return (r[3] || "").match(/^([123]그룹)/)[1]; if (k === "명단 밖") return /입금 명단/.test(r[0] || "") ? "입금 명단" : "참가등록·설문"; return ""; };
+  const K = [["VVIP", gt("VVIP")], ["VIP", gt("VIP")], ["Special", gt("Special")], ["동행", gt("동행")], ["운영 명단", 0], ["명단 밖", 0]];
+  const xs = ag.map((r) => ({ r, k: kind(r), s: sub(r) }));
+  const td = (n, b, dl) => `<td class="${b ? "b" : ""}${dl ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
+  const ncol = 3 + 7 + 3;
+  const cells = (ys, tg) => `<td class="mut">${tg || '<span class="z">·</span>'}</td>` + td(ys.length, 1) + AG_DAYS.map((D) => D[2].map((k, i) => td(ys.filter((x) => agOn(x.r, k)).length, 0, i === 0)).join("") + (D[2].length > 1 ? td(ys.filter((x) => agDay(x.r, D)).length, 1) : "")).join("");
+  const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
+  const names = (ys) => `<tr class="agx" style="display:none"><td colspan="${ncol}" style="background:#fff;padding:6px 10px 10px 16px;white-space:normal;text-align:left">${ys.map(({ r }) => `<span style="display:inline-block;margin:2px 10px 2px 0;font-size:12.5px"><b>${esc(r[1])}</b> <span class="z">${esc(r[2])}${agPay(r) ? " · " + esc(agPay(r)) : ""}</span> <span style="color:#047857">${dd(r)}</span></span>`).join("")}</td></tr>`;
+  const line = (lab, ys, tg, isSub) => `<tr data-agx="1"${isSub ? ' class="sub"' : ""} style="cursor:pointer"><td${isSub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${isSub ? "└ " + esc(lab) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(ys, tg)}</tr>` + names(ys);
+  const rows = K.filter(([k, tg]) => tg || xs.some((x) => x.k === k)).map(([k, tg]) => { const ys = xs.filter((x) => x.k === k), subs = [...new Set(ys.map((x) => x.s).filter(Boolean))].sort();
+    return line(k, ys, tg, false) + subs.map((sn) => line(sn, ys.filter((x) => x.s === sn), 0, true)).join(""); }).join("");
+  const head = AG_DAYS.map((D) => `<th class="dl dh" colspan="${D[2].length + (D[2].length > 1 ? 1 : 0)}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong></th>`).join("");
+  const head2 = AG_DAYS.map((D) => D[2].map((k, i) => `<th${i === 0 ? ' class="dl"' : ""}>${esc(AG_SES[k][1])}</th>`).join("") + (D[2].length > 1 ? "<th>계</th>" : "")).join("");
+  return `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:980px"><colgroup><col style="width:170px"><col style="width:46px"><col style="width:50px">${"<col>".repeat(9)}</colgroup><thead>
+    <tr><th rowspan="2">등급</th><th rowspan="2" style="vertical-align:bottom">대상</th><th rowspan="2" style="vertical-align:bottom">인원</th>${head}</tr><tr>${head2}</tr></thead><tbody>
+    ${rows}<tr class="tot"><td>합계</td>${cells(xs, R && R.total ? R.total.all : 0)}</tr></tbody></table></div>
+    <div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">등급 = 초청 명단 기준 · 대상 = 초청 명단 인원 · 인원 = 실제 오는 사람(한 번만) · 칸 = 세션별 좌석 · 줄을 누르면 명단이 펼쳐짐</div>`;
+}
+function agHtml(ag, withTg) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
   const xs = ag.map((r) => { const p = agGrp(r); return { r, gk: ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])], gr: agGrade(r) }; });
   const td = (n, b, first) => `<td class="${b ? "b" : ""}${first ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
-  const TG = (S.report && S.report.tg) || null, tgc = (k) => (TG ? `<td class="mut">${TG[k] || '<span class="z">·</span>'}</td>` : "");
+  const TG = withTg === false ? null : (S.report && S.report.tg) || null, tgc = (k) => (TG ? `<td class="mut">${TG[k] || '<span class="z">·</span>'}</td>` : "");
   const cells = (pick, k) => tgc(k) + td(xs.filter(pick).length, 1) + AG_DAYS.map((D) => { const ys = xs.filter((x) => pick(x) && agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("");
   const inG = (q) => (x) => x.gk.includes(q);
   const ncol = 1 + (TG ? 1 : 0) + 1 + AG_DAYS.length * (AG_G.length + 1);
@@ -1916,7 +1958,7 @@ function renderReport() {
       <span id="repBtns" style="margin-left:auto;display:flex;gap:6px"><button class="btn small" id="repRefresh">지금 새로고침</button><button class="btn small" id="repImg">이미지로 복사</button><button class="btn small" id="repCopy">카톡용 텍스트 복사</button></span></h3>
     <div class="kpi"><div><span>공문 발송</span><b>${T.inv}</b><small>/ ${T.all}명</small></div><div><span>오늘 발송</span><b class="c-tod">${T.tod}</b></div><div><span>참석 확정</span><b class="c-att">${T.att}</b></div><div><span>불참</span><b class="c-dec">${T.dec}</b></div><div><span>미응답</span><b>${T.none}</b></div></div>
     
-    <section class="rs att"><div class="rs-h"><span class="no">★</span>취합 명단 <b class="c-att">${((S.live && S.live.ag) || []).length}명</b><small>실제 오는 사람 전체 · 시트 「취합 명단」 탭</small></div>${agHtml(S.live && S.live.ag)}</section>
+    ${((S.live && S.live.ag) || []).length ? `<section class="rs att"><div class="rs-h"><span class="no">★</span>취합 명단 <b class="c-att">${S.live.ag.length}명</b><small>${AG_DAYS.map((D) => `${D[0]} ${S.live.ag.filter((r) => agDay(r, D)).length}명`).join(" · ")} · 결제 완료 ${S.live.ag.filter((r) => agPay(r) === "입금완료").length}명 · 자세한 표는 「티켓 현황」</small></div></section>` : ""}
     <section class="rs"><div class="rs-h"><span class="no">1</span>초청 현황<small>공문 발송 기준</small></div>${matrix}</section>
     <section class="rs dec"><div class="rs-h"><span class="no">2</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
     ${R.today.length ? `<details class="fold today"><summary>금일 공문 발송 <b>${R.today.length}명</b> <span class="meta">(${esc(todF)}) · 눌러서 명단 보기</span></summary>${flow(R.today)}</details>` : ""}`;
@@ -4423,7 +4465,7 @@ async function liveLoad(silent) {
         const a16 = T(10), p16 = T(11), a17 = T(12), p17 = T(13), ph = /OOO/.test(n);
         vrs.push([ph ? n + " #" + lvS(r[0]) : n, ph ? lvS(r[7]) + " 단체등록" : lvS(r[2]), ph ? "" : lvS(r[3]), "0" + b01(a16) + b01(a16 || p16) + b01(p16) + b01(a17) + b01(a17 || p17) + b01(p17), "참가 등록"]); }); } catch {}
     // 「입금 명단」 탭(11.30~): 입금 담당이 넣는 사람 — 이름은 목록에서 검색, 소속(C)·어느 명단(E)은 자동
-    try { const rr = await call("입금 명단!A4:O1600");
+    try { const rr = await call("입금 명단!A4:O1600"); S.ipRows = (valuesOf(rr) || []).map((r) => (r || []).map(lvS)).filter((r) => r[1]);
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[1]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         vrs.push([n, "입금 명단 · " + (lvS(r[13]) || "입금 여부 미입력"), lvS(r[2]) || lvS(r[3]), [5, 6, 7, 8, 9, 10, 11].map((k) => b01(T(k))).join(""), "입금 명단"]); }); } catch {}
     // 「취합 명단」 탭 = 초청·운영·입금 명단·참가등록·설문을 시트가 자동으로 합친 최종 참석 명단 (교수님 보고에 그대로 표시)
@@ -4724,7 +4766,7 @@ function renderLive() {
     TK_NEW_IDS.forEach((id) => { const x = $(id); if (x) nv[id] = x.value; });
     const op = $("tkRes") && $("tkRes").closest("div") && document.querySelector("#lvBody details") && document.querySelector("#lvBody details").open;
     if (L) lvInfoRender(); const D = L ? tkPack(L) : S.ticket;
-    body.innerHTML = (L ? "" : `<div class="empty" style="margin-bottom:10px">${new Date(D.at).toLocaleString("ko-KR")}에 팀원이 불러온 내용이에요.</div>`) + lvRenderTicket(D);
+    body.innerHTML = (L ? "" : `<div class="empty" style="margin-bottom:10px">${new Date(D.at).toLocaleString("ko-KR")}에 팀원이 불러온 내용이에요.</div>`) + (L ? agBlock(L.ag) : "") + lvRenderTicket(D);
     Object.entries(nv).forEach(([id, v]) => { const x = $(id); if (x) x.value = v; });
     if (op) { const dt = document.querySelector("#lvBody details"); if (dt) dt.open = true; }
     if (fid && /^tk/.test(fid) && $(fid)) { const x = $(fid); x.focus(); try { x.setSelectionRange(x.value.length, x.value.length); } catch {} }
