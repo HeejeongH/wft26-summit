@@ -859,18 +859,21 @@ details.lv-d summary::-webkit-details-marker{display:none}
   var _now = Date.now; // 스냅샷이 너무 오래됐다고 다시 불러오지 않도록 시간은 그대로 둠
 })();
 </script>
-<script>/* 11.30 「초청 명단」 B열에 「그룹」 열이 들어감 → 예전 열 위치(B 이후 +1) 그대로 쓰도록 맞춤 */
+<script>/* 11.30 「초청 명단」 열 순서 변경: 연번·그룹·소속분야·구분·초청역할·성명… → 예전 열 위치(A 연번, B 구분, C 초청역할, D 소속분야, E 성명…) 그대로 쓰도록 맞춤 */
 (function () {
   var TAB = "초청 명단";
   function cn(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n; }
   function cl(n) { var s = ""; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-  function mapRange(r) {
+  function mp(c) { return c === 1 ? 1 : c === 2 ? 4 : c === 3 ? 5 : c === 4 ? 3 : c + 1; }
+  function parse(r) {
     var i = r.lastIndexOf("!"); if (i < 0) return null;
     var tab = r.slice(0, i).replace(/^'(.*)'$/, "$1"); if (tab !== TAB) return null;
-    var a = r.slice(i + 1), m = a.match(/^([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/); if (!m) return null;
-    var c1 = cn(m[1]), c2 = m[3] ? cn(m[3]) : c1, sh = function (c) { return c >= 2 ? c + 1 : c; };
-    return { range: r.slice(0, i + 1) + cl(sh(c1)) + m[2] + (m[3] ? ":" + cl(sh(c2)) + m[4] : ""), drop: c1 === 1 && c2 >= 2 };
+    var m = r.slice(i + 1).match(/^([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/); if (!m) return null;
+    var c1 = cn(m[1]), c2 = m[3] ? cn(m[3]) : c1, cols = [];
+    for (var c = c1; c <= c2; c++) cols.push(mp(c));
+    return { pre: r.slice(0, i + 1), r1: m[2], r2: m[3] ? m[4] : m[2], cols: cols };
   }
+  function rng(P, a, b) { return P.pre + cl(a) + P.r1 + ":" + cl(b) + P.r2; }
   function vals(res) {
     if (res && res.structuredContent && Array.isArray(res.structuredContent.values)) return res.structuredContent.values;
     try { var t = res && res.content && res.content[0] && res.content[0].text; var j = t ? JSON.parse(t) : null; if (j && Array.isArray(j.values)) return j.values; } catch (e) {}
@@ -881,15 +884,23 @@ details.lv-d summary::-webkit-details-marker{display:none}
     var orig = m.callTool.bind(m);
     var w = Object.create(m); w.__grp = true;
     w.callTool = function (server, tool, args, opt) {
-      var mr = args && args.range ? mapRange(args.range) : null;
-      if (!mr) return orig(server, tool, args, opt);
-      var a2 = Object.assign({}, args, { range: mr.range });
-      if (tool !== "get_values") return orig(server, tool, a2, opt);
-      return orig(server, tool, a2, opt).then(function (res) {
-        var v = vals(res); if (!v) return res;
-        if (mr.drop) v = v.map(function (row) { row = (row || []).slice(); if (row.length > 1) row.splice(1, 1); return row; });
-        return { structuredContent: { values: v } };
+      var P = args && args.range ? parse(args.range) : null;
+      if (!P) return orig(server, tool, args, opt);
+      var lo = Math.min.apply(null, P.cols), hi = Math.max.apply(null, P.cols);
+      var contig = P.cols.every(function (c, k) { return c === P.cols[0] + k; });
+      if (tool === "get_values") {
+        return orig(server, tool, Object.assign({}, args, { range: rng(P, lo, hi) }), opt).then(function (res) {
+          var v = vals(res); if (!v) return res;
+          v = v.map(function (row) { row = row || []; var o = P.cols.map(function (c) { var x = row[c - lo]; return x === undefined ? "" : x; }); while (o.length && o[o.length - 1] === "") o.pop(); return o; });
+          return { structuredContent: { values: v } };
+        });
+      }
+      if (contig || tool !== "update_values") return orig(server, tool, Object.assign({}, args, { range: rng(P, P.cols[0], P.cols[P.cols.length - 1]) }), opt);
+      var vv = args.values || [], chain = Promise.resolve(), last;
+      P.cols.forEach(function (c, k) {
+        chain = chain.then(function () { return orig(server, tool, Object.assign({}, args, { range: rng(P, c, c), values: vv.map(function (row) { return [(row || [])[k] === undefined ? "" : row[k]]; }) }), opt); }).then(function (r) { last = r; });
       });
+      return chain.then(function () { return last; });
     };
     return w;
   }
