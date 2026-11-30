@@ -861,16 +861,16 @@ details.lv-d summary::-webkit-details-marker{display:none}
 </script>
 <script>/* 11.30 「초청 명단」 열 순서 변경: 연번·그룹·소속분야·구분·초청역할·성명… → 예전 열 위치(A 연번, B 구분, C 초청역할, D 소속분야, E 성명…) 그대로 쓰도록 맞춤 */
 (function () {
-  var TAB = "초청 명단";
+  var TAB = "초청 명단", OPS = "운영 명단";  // 운영 명단: 11.30 A열에 연번 추가 → 모든 열 +1
   function cn(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n; }
   function cl(n) { var s = ""; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
   function mp(c) { return c === 1 ? 1 : c === 2 ? 4 : c === 3 ? 5 : c === 4 ? 3 : c + 1; }
   function parse(r) {
     var i = r.lastIndexOf("!"); if (i < 0) return null;
-    var tab = r.slice(0, i).replace(/^'(.*)'$/, "$1"); if (tab !== TAB) return null;
+    var tab = r.slice(0, i).replace(/^'(.*)'$/, "$1"); if (tab !== TAB && tab !== OPS) return null;
     var m = r.slice(i + 1).match(/^([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/); if (!m) return null;
     var c1 = cn(m[1]), c2 = m[3] ? cn(m[3]) : c1, cols = [];
-    for (var c = c1; c <= c2; c++) cols.push(mp(c));
+    for (var c = c1; c <= c2; c++) cols.push(tab === OPS ? c + 1 : mp(c));
     return { pre: r.slice(0, i + 1), r1: m[2], r2: m[3] ? m[4] : m[2], cols: cols };
   }
   function rng(P, a, b) { return P.pre + cl(a) + P.r1 + ":" + cl(b) + P.r2; }
