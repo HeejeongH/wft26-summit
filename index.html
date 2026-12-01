@@ -1474,7 +1474,7 @@ $("v-home").addEventListener("click", (e) => { const b = e.target.closest("[data
 /* ---------- 행사 준비 현황판 ---------- */
 
 /* ---------- 자리배치 (시트 「자리배치」 탭) ---------- */
-const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, grid: [["1", "2"], ["3", "4", "5"], ["6", "7", "8"]] }, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }];
+const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, gala: 1, grid: [["5", "3", "1", "2", "4", "6"]] }  /* 12.01 무대 앞 한 줄 6테이블(48명) */, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }];
 // 시트 「자리배치」는 행사장 모양 그대로 표가 놓인 격자: 행사 제목 행(base), 무대(base+1), 테이블 줄 r의 머리 행 = base+2+10r, 좌석 1~8 = 그 아래 8행, 표 하나 = 4열(성명·소속·직책·여백)
 function seatFromGrid(V, L) {
   const cell = (r, c) => String(((V[r - 1] || [])[c]) ?? "").trim();
@@ -1492,7 +1492,7 @@ S.seatEv = S.seatEv || 0; S.seatSel = S.seatSel || 0;
 const seatKey = (t) => (/^H(\d+)$/.test(t) ? 1 + RegExp.$1 / 10 : +t);
 function seatTables(ev) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
-    ts.forEach(([t, c]) => out.push({ t, x: Math.round(320 + (c - (n - 1) / 2) * gap), y: 210 + r * 128 })); });
+    ts.forEach(([t, c]) => out.push({ t, x: Math.round(320 + (c - (n - 1) / 2) * (ev.gala ? 98 : gap)), y: ev.gala ? 300 + (c === 0 || c === n - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
 function renderSeat() {
@@ -1509,7 +1509,14 @@ function renderSeat() {
   const need = Math.ceil(att.length / 8);
   const tabs = seatTables(ev), order = tabs.map((x) => x.t).sort((p, q) => seatKey(p) - seatKey(q));
   const sel = S.seatSel;
-  let svg = `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+  let svg = ev.gala ? `<svg viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <rect x="20" y="16" width="600" height="388" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
+    <rect x="130" y="30" width="380" height="46" rx="3" fill="#1d2bbf"/><text x="320" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">LED · WFT26</text>
+    <path d="M150 84 L490 84 L490 150 L378 150 L378 186 L262 186 L262 150 L150 150 Z" fill="#e5e7ee" stroke="#b8bfce" stroke-width="1.5"/><text x="210" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#16224a">STAGE</text>
+    <ellipse cx="350" cy="116" rx="26" ry="15" fill="#16224a"/><text x="350" y="120" text-anchor="middle" font-size="9" fill="#fff">피아노</text>
+    <rect x="462" y="128" width="20" height="14" fill="#94a3b8"/><text x="472" y="164" text-anchor="middle" font-size="9" fill="#6b7389">연단</text>
+    <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
+    <text x="320" y="394" text-anchor="middle" font-size="11" fill="#6b7389">▲ 입구</text>` : `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <path d="M40 120 L40 70 Q320 18 600 70 L600 120 L620 120 L620 790 L20 790 L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="215" y="62" width="210" height="52" rx="4" fill="#16224a"/><text x="320" y="93" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">STAGE</text>
     <rect x="120" y="70" width="70" height="10" fill="#94a3b8"/><text x="155" y="98" text-anchor="middle" font-size="10" fill="#6b7389">SCREEN</text>
