@@ -787,13 +787,20 @@ details.lv-d summary::-webkit-details-marker{display:none}
     return rows;
   }
   var CACHE = {}, LSP = "wftpub1:", upT = 0;
+  var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000" };
   function lsR(k) { try { var v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsW(k, rows) { try { localStorage.setItem(LSP + k, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {} }
   function pubUpdated() { clearTimeout(upT); upT = setTimeout(function () { try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {} }, 400); }
   function fetchTab(sid, g, k, stale) {
     var p = PUB[sid];
     var url = "https://docs.google.com/spreadsheets/d/e/" + p.key + "/pub?gid=" + g + "&single=true&output=csv&_=" + Date.now();
-    var pr = fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw { code: "fetch", message: "시트를 읽지 못했어요 (" + r.status + ")" }; return r.text(); }).then(parseCSV);
+    var pub = function () { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw { code: "fetch", message: "시트를 읽지 못했어요 (" + r.status + ")" }; return r.text(); }).then(parseCSV); };
+    // 12.01: 「웹에 게시」 사본은 구글이 늦게(때로 1시간 넘게) 갱신 → 숫자가 중요한 탭은 시트를 실시간으로 읽음(링크 공개 시트). 실패하면 게시 사본으로
+    var lv = LIVE[sid + "|" + g];
+    var pr = !lv ? pub() : fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + g + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || String(rows[0][0] || "").indexOf(lv === "A1:L1500" ? "취합" : "입금") < 0) throw 0; return rows; })
+      .catch(function () { return pub(); });
     pr.then(function (rows) {
       CACHE[k] = { t: Date.now(), p: Promise.resolve(rows) }; lsW(k, rows);
       if (stale && JSON.stringify(stale.rows) !== JSON.stringify(rows)) pubUpdated();
