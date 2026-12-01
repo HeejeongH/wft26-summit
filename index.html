@@ -1907,6 +1907,20 @@ function agText(ag) {
   return [...L, ""];
 }
 document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("tr[data-agx]"); if (!t) return; const rs = t.parentNode.querySelectorAll(`tr[data-of="${t.dataset.agx}"]`); const hide = rs.length && rs[0].style.display !== "none"; rs.forEach((r) => (r.style.display = hide ? "none" : "")); });
+// 참석 확정 VVIP·VIP 명단 — 날짜별 ○ (Special_VVIP는 VVIP, Special_VIP는 VIP 칸에 Special 표시로 함께)
+function repVipAtt(att) {
+  const DK = REP_DAYS.map((D) => [D.d, D.s.map(([, k]) => k)]);
+  const on = (x, ks) => ks.some((k) => (x.d || "")[k] === "1");
+  const grp = (x) => /VVIP$/.test(x.g || "") ? "VVIP" : /VIP$/.test(x.g || "") ? "VIP" : "";
+  const xs = (att || []).filter((x) => grp(x));
+  const tb = (g) => { const ys = xs.filter((x) => grp(x) === g); if (!ys.length) return "";
+    const cnt = DK.map(([d, ks]) => `${d} ${ys.filter((x) => on(x, ks)).length}`).join(" · ");
+    return `<div style="margin:8px 0 4px;font-weight:700">${g} <span class="c-att">${ys.length}명</span> <span class="meta" style="font-weight:400">${cnt}</span></div>
+    <div style="overflow-x:auto"><table class="dtab" style="min-width:420px"><thead><tr><th style="text-align:left">이름</th><th style="text-align:left">소속·직책</th>${DK.map(([d]) => `<th style="width:44px">${d}</th>`).join("")}</tr></thead><tbody>
+    ${ys.map((x) => `<tr><td style="text-align:left;white-space:nowrap">${esc(nmSp(x.n))}${/^Special/.test(x.g || "") ? ' <small style="color:#8a94a6;font-size:10.5px">Special</small>' : ""}</td><td style="text-align:left">${esc([x.o, x.t].filter(Boolean).join(" "))}</td>${DK.map(([, ks]) => `<td style="text-align:center;color:#047857">${on(x, ks) ? "○" : ""}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`; };
+  return `<section class="rs att"><div class="rs-h"><span class="no">2</span>참석 확정 VVIP·VIP <b class="c-att">${xs.length}명</b><small>날짜별 ○ = 그날 세션 하나 이상 참석</small></div>${tb("VVIP")}${tb("VIP")}${xs.length ? "" : '<div class="zero" style="font-size:12px">아직 없어요</div>'}</section>`;
+}
 function renderReport() {
   // 티켓 현황 표의 「대상」은 보고 집계(S.report)가 만들어진 뒤에 채워짐 → 그때 한 번 다시 그림
   try { if (S.liveTab === "tk" && S.live && S.report && S.report.tg && S.agTgAt !== S.report.at) renderLive(); } catch (e) {}
@@ -1987,7 +2001,8 @@ function renderReport() {
     <div class="kpi"><div><span>공문 발송</span><b>${T.inv}</b><small>/ ${T.all}명</small></div><div><span>오늘 발송</span><b class="c-tod">${T.tod}</b></div><div><span>참석 확정</span><b class="c-att">${T.att}</b></div><div><span>불참</span><b class="c-dec">${T.dec}</b></div><div><span>미응답</span><b>${T.none}</b></div></div>
     
     <section class="rs"><div class="rs-h"><span class="no">1</span>초청 현황<small>공문 발송 기준</small></div>${matrix}</section>
-    <section class="rs dec"><div class="rs-h"><span class="no">2</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
+    ${repVipAtt(R.att)}
+    <section class="rs dec"><div class="rs-h"><span class="no">3</span>불참 <b class="c-dec">${R.dec.length}명</b></div><div class="decbox">${colBody(R.dec)}</div></section>
     ${R.today.length ? `<details class="fold today"><summary>금일 공문 발송 <b>${R.today.length}명</b> <span class="meta">(${esc(todF)}) · 눌러서 명단 보기</span></summary>${flow(R.today)}</details>` : ""}`;
   const rb = $("repRefresh"); if (rb) rb.onclick = () => refreshReport(false);
   const ib = $("repImg"); if (ib) ib.onclick = () => repCopyImage(R);
