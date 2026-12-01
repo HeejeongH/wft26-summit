@@ -4651,9 +4651,9 @@ function lvRenderTicket(L) {
       <div style="margin-top:6px;font-size:18px;font-weight:800;color:#0b1733">${use[k]}<span style="font-size:12px;font-weight:500;color:#9ca3af"> / ${r[2]}</span></div>
       <div style="height:4px;background:#eef0f5;border-radius:4px;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pct(use[k], r[2])}%;background:#1e3a8a"></i></div>
     </div>`;
-  const gTag = (m) => { if (GV) return ""; const g = gOf(m); if (!g) return ""; const lab = g[0] === GRP_ETC ? "기타" : (g[0] + 1) + "그룹"; return `<div style="font-size:10px;font-weight:600;color:${g[0] <= 2 ? "#2563eb" : g[0] <= 5 ? "#c2410c" : "#9ca3af"};line-height:1.2">${lab}${g[1] ? " · " + esc(repLab(g[1])) : ""}</div>`; };
-  const row = ({ m }) => `<div style="padding:6px 10px;border-top:1px solid #f1f3f8">${gTag(m)}
-      <div style="font-size:13px;font-weight:600;color:#0b1733">${esc(m.n)}</div>
+  const gTag = (m) => { if (GV) return ""; const g = gOf(m); if (!g) return ""; const etc = g[0] === GRP_ETC, c = g[0] <= 2 ? "#2563eb" : g[0] <= 5 ? "#c2410c" : "#9ca3af"; return `<span title="${esc(GRPS[g[0]] + (g[1] ? " · " + repLab(g[1]) : ""))}" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid ${c};color:${c};font-size:9.5px;font-weight:700;margin-right:5px;vertical-align:1px;flex:none">${etc ? "·" : g[0] + 1}</span>`; };
+  const row = ({ m }) => `<div style="padding:6px 10px;border-top:1px solid #f1f3f8">
+      <div style="font-size:13px;font-weight:600;color:#0b1733">${gTag(m)}${esc(m.n)}</div>
       <div style="font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([m.o, m.t].filter(Boolean).join(" "))}</div></div>`;
   const col = (r, k) => {
     const xs = people.filter(({ m }) => on(m, k) && (S.tkGF === "전체" || KEYF(m) === S.tkGF));
