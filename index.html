@@ -1447,7 +1447,7 @@ function renderHome() {
   const gc = (f) => gl.filter(f).length;
   const grev = ((S.sheet && S.sheet.rows) || []).filter((r) => reviewOpen(r)).length;
   $("stats").innerHTML = [
-    { n: gl.length, l: "초청 명단 (구글 시트)", s: S.sheet ? `발송 ${gc((r) => r.sent === "발송완료")} · 참석확정 ${gc((r) => r.attend === "참석확정")} · <span style="color:var(--red)">검토 필요 ${grev}</span>` : "아직 불러오지 않음" },
+    { n: gl.length, l: "초청 명단 (구글 시트)", s: S.sheet ? `발송 ${gc((r) => r.sent === "발송완료")} · 참석 ${gc((r) => r.attend === "참석확정")} · <span style="color:var(--red)">검토 필요 ${grev}</span>` : "아직 불러오지 않음" },
     { n: S.notes.length, l: "메모·회의록", s: S.notes[0] ? "최근: " + esc(S.notes[0].title).slice(0, 18) : "아직 없음" },
   ].map((x) => `<div class="card stat"><div class="l">${x.l}</div><div class="n">${x.n}</div><div class="s">${x.s}</div></div>`).join("");
 
@@ -2329,7 +2329,7 @@ function buildGuestRows(master, hwp) {
       no: String(r[0] || ""), grade: gradeOf(r[1]), gfull: String(r[1] || "").trim(), role: String(r[2] || "").trim(), field: fNorm(r[3]),
       name, org, title: String(r[6] || "").trim(),
       sent: String(r[9] || "").trim(), sentDate: String(r[10] || "").replace(/^-$/, "").trim(),
-      attend: String(r[16] || "").trim() || "미정",
+      attend: ((v) => (v === "참석" ? "참석확정" : v))(String(r[16] || "").trim()) || "미정",  // 12.01 시트 표기 「참석확정」→「참석」 (안에서는 그대로 참석확정)
       note: String(r[28] || "").replace(/\s+/g, " ").trim().slice(0, 140),
       check: String(r[29] || "").trim(),
       days: [17, 18, 19, 20, 21, 22, 23].map((k) => { const v = String(r[k] || "").trim(); return v === "참석" ? "1" : v === "불참" ? "0" : v === "해당없음" ? "x" : "-"; }).join(""),
@@ -2810,7 +2810,7 @@ function renderGuests() {
   $("guestStats").innerHTML = sh ? [
     ...["VVIP", "VIP", "Special"].map((g) => `<span class="chip ${GRADE_CHIP[g]}">${g} ${cnt((r) => r.grade === g)}</span>`),
     `<span class="chip">공문 발송완료 ${cnt((r) => r.sent === "발송완료")}</span>`,
-    `<span class="chip green">참석확정 ${cnt((r) => r.attend === "참석확정")}</span>`,
+    `<span class="chip green">참석 ${cnt((r) => r.attend === "참석확정")}</span>`,
     `<span class="chip red">불참 ${cnt((r) => r.attend === "불참")}</span>`,
   ].join("") : "";
   const revRows = rows.filter((r) => r.reasons && r.reasons.length);
@@ -2834,7 +2834,7 @@ function renderGuests() {
       <td>${esc(r.org)}<span class="sub">${esc(r.title)}</span></td>
       <td style="font-size:12px">${esc(r.role)}</td>
       <td style="font-size:12px">${r.sent === "발송완료" ? `<span class="chip green">발송</span>` : `<span class="chip">${esc(r.sent || "-")}</span>`}<span class="sub">${esc(r.sentDate)}</span></td>
-      <td><span class="chip ${r.attend === "참석확정" ? "green" : r.attend === "불참" ? "red" : ""}">${esc(r.attend)}</span></td>
+      <td><span class="chip ${r.attend === "참석확정" ? "green" : r.attend === "불참" ? "red" : ""}">${esc(r.attend === "참석확정" ? "참석" : r.attend)}</span></td>
       <td>${r.reasons.length ? `<span class="chip ${reviewOpen(r) ? "red" : "green"}">${reviewOpen(r) ? "검토 필요" : "처리됨"}</span>` : ""}</td>
     </tr>`).join("") : `<tr><td colspan="8" class="empty">${sh ? "해당하는 사람이 없어요." : "구글 시트에서 불러오면 여기에 명단이 보여요."}</td></tr>`;
   } else {
@@ -4469,7 +4469,7 @@ function liveParse(mh, mRows, hRows, cRows, at, by) {
     const v = Array.from({ length: 29 }, (_, k) => lvS(r[k]));
     if (!v[4] && !v[5]) return;
     M.push({ row: 9 + i, no: v[0], grade: gBase(v[1]), gfull: v[1], role: v[2], field: fNorm(v[3]), name: v[4], org: v[5], title: v[6], tel: v[7], email: v[8],
-      sent: v[9], sentDate: v[10].replace(/^-$/, ""), rName: v[11], rOrg: v[12], rTitle: v[13], rTel: v[14], rEmail: v[15], attend: v[16],
+      sent: v[9], sentDate: v[10].replace(/^-$/, ""), rName: v[11], rOrg: v[12], rTitle: v[13], rTel: v[14], rEmail: v[15], attend: String(v[16] || "").trim() === "참석" ? "참석확정" : v[16],
       days: [17, 18, 19, 20, 21, 22, 23].map((k) => ({ h: head[k] || "", v: v[k] })), withYn: v[24], withN: v[25], withWho: v[26], withTel: v[27], note: v[28] });
   });
   (hRows || []).forEach((r, i) => {
@@ -4916,7 +4916,7 @@ function lvRenderMaster(L) {
       <div class="o">${esc(m.org)}${m.field ? " · " + esc(m.field) : ""}${m.role ? " · " + esc(m.role) : ""} <span style="opacity:.6">(${m.row}행)</span></div>
       ${m.tel || m.email ? `<div class="ct">${m.tel ? telLink(m.tel) : ""}${m.email ? mailLink(m.email) : ""}</div>` : ""}
       <div class="st">${m.sent === "발송완료" ? `<span class="chip green">공문 발송 ${esc(m.sentDate)}</span>` : `<span class="chip">공문 ${esc(m.sent || "미발송")}</span>`}
-        <span class="chip ${m.attend === "참석확정" ? "green" : m.attend === "불참" ? "red" : ""}">${esc(m.attend || "참석 미정")}</span>${days}</div>
+        <span class="chip ${m.attend === "참석확정" ? "green" : m.attend === "불참" ? "red" : ""}">${esc(m.attend === "참석확정" ? "참석" : m.attend || "참석 미정")}</span>${days}</div>
       ${m.rName || m.rTel || m.rEmail ? `<div class="rc">수신: ${esc([m.rName, m.rTitle, m.rOrg].filter(Boolean).join(" · "))}${m.rTel ? "<br>" + telLink(m.rTel) : ""}${m.rEmail ? "<br>" + mailLink(m.rEmail) : ""}</div>` : ""}
       ${m.withWho || m.withN ? `<div class="rc">동행: ${esc([m.withYn, m.withN && m.withN + "명", m.withWho, m.withTel].filter(Boolean).join(" · "))}</div>` : ""}
       ${m.note ? `<div class="nt">${esc(m.note.slice(0, 200))}</div>` : ""}
@@ -5119,7 +5119,7 @@ function snapshotForAgent() {
     const c = (f) => live.filter(f).length;
     L.push(`\n## 초청 명단 요약 (구글 시트 「초청명단_통합관리」 기준, ${new Date(S.sheet.syncedAt).toLocaleString("ko-KR")} 불러옴)`);
     L.push(`전체 ${live.length}명 · VVIP ${c((r) => r.grade === "VVIP")} · VIP ${c((r) => r.grade === "VIP")} · Special ${c((r) => r.grade === "Special")} · 공문 발송완료 ${c((r) => r.sent === "발송완료")} · 참석확정 ${c((r) => r.attend === "참석확정")} · 불참 ${c((r) => r.attend === "불참")}`);
-    L.push("참석확정: " + live.filter((r) => r.attend === "참석확정").map((r) => `${r.name}(${r.org})`).join(", "));
+    L.push("참석: " + live.filter((r) => r.attend === "참석확정").map((r) => `${r.name}(${r.org})`).join(", "));
     L.push("불참: " + live.filter((r) => r.attend === "불참").map((r) => `${r.name}(${r.org})`).join(", "));
     L.push("※ 한 사람씩 찾을 때는 search_guests 도구를 쓴다.");
     L.push("\n## 초청 명단 검토 필요 (key | 성명 | 소속 | 통합관리 등급 | 근거 등급 | 다른 점 | 처리 상태 | 메모)");
