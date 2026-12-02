@@ -1864,7 +1864,7 @@ function agGrp(r) {
   if (inv.length) { const x = hit(inv); return grpPath({ field: x[3], org: x[5], title: x[6], name: x[4], note: x[28], grade: String(x[1] || "").trim() }); }
   const st = agStaffOf(r);
   if (st.length && !/^미정/.test(String(nm || "").trim())) return grpPath({ staff: st[0][0], name: st[0][1] });  // 「미정」은 이름이 같아도 다른 사람 → 운영 명단의 미정과 묶지 않음
-  return [GRP_ETC, /입금 명단/.test(a) ? "입금 명단" : "참가등록·설문"];
+  return [GRP_ETC, "참가설문･개별입금"];  // 12.2 명단에 없는 사람(참가등록·설문 / 입금 명단)은 한 줄로
 }
 // 한 사람이 속한 모든 그룹 줄 (운영 명단 여러 줄 + 초청 명단) — 그룹별로는 각각 세고 합계는 한 번만
 function agGrpAll(r) {
