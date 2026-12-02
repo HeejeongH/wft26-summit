@@ -1746,7 +1746,14 @@ function buildReport(rows, mode, by) {
   return {
     v: 3, sp: 1, date: today, at: Date.now(), mode: mode || "manual", by: by || null,
     grades, fields: byField(list), total: { ...agg(list), all: list.filter((r) => r.g !== "동행" && r.g !== "내부").length },  // 공문 대상 수에서 동행·내부(운영 명단) 제외
-    tg: (() => { const m = {}; list.forEach((r) => { const k = r.g === "실무위원회" ? "실무위원회" : r.field; m[k] = (m[k] || 0) + 1; if (r.g === "내부") { const q = "내부 인원/" + (r.sub || "기타"); m[q] = (m[q] || 0) + 1; } grpKeys(r).forEach((q) => (m[q] = (m[q] || 0) + 1)); }); m.__adj = 0;
+    tg: (() => { const m = {}; list.forEach((r) => { const k = r.g === "실무위원회" ? "실무위원회" : r.field; m[k] = (m[k] || 0) + 1; if (r.g === "내부") { const q = "내부 인원/" + (r.sub || "기타"); m[q] = (m[q] || 0) + 1; } }); m.__adj = 0;
+      { // 12.2 그룹 대상은 사람 단위: 하위 줄은 그 줄 사람 전부, 그룹 줄·합계는 같은 사람 한 번만 (운영 명단 안에서는 이름이 같으면 같은 사람, 초청↔운영은 이름+소속이 맞을 때)
+        const inv = list.filter((r) => r.src !== "staff"), S_ = {}, P = {};
+        const idOf = (r, i) => { if (r.src !== "staff") return "I" + i; const nm = String(r.name || "").trim(); if (/^미정|\(예정\)$/.test(nm)) return "U" + i;
+          const j = inv.findIndex((x) => String(x.name || "").trim() === nm && orgSame(x.org, r.org)); return j >= 0 ? "I" + list.indexOf(inv[j]) : "S:" + nm; };
+        list.forEach((r, i) => { const id = idOf(r, i); grpKeys(r).forEach((q) => { (S_[q] = S_[q] || new Set()).add(id); if (q.includes("/")) (P[id] = P[id] || new Set()).add(q); }); });
+        const all = new Set(); Object.entries(S_).forEach(([q, st]) => { m[q] = st.size; if (!q.includes("/")) st.forEach((id) => all.add(id)); });
+        m.__uniq = all.size; m.__multi = Object.values(P).filter((x) => x.size > 1).length; }
       Object.entries(GRP_TARGET).forEach(([q, n]) => { const d = n - (m[q] || 0); m[q] = n; const t = q.split("/")[0]; m[t] = (m[t] || 0) + d; m.__adj += d; }); return m; })(),
     inner: (() => { const O = ["WFT 회원기관", "최고책임자과정", "졸업생", "블루푸드테크학과", "푸드테크학과", "과천센터", "밥스누", "서울대 연구실"], rs = list.filter((r) => r.g === "내부");
       return [...O, ...[...new Set(rs.map((r) => r.sub || "기타"))].filter((k) => !O.includes(k))].map((k) => { const x = rs.filter((r) => (r.sub || "기타") === k); return { k, all: x.length, att: x.filter((r) => r.attend === "참석확정").length }; }).filter((x) => x.all); })(),
@@ -1851,6 +1858,14 @@ function agGrp(r) {
   if (st.length && !/^미정/.test(String(nm || "").trim())) return grpPath({ staff: st[0][0], name: nm });  // 「미정」은 이름이 같아도 다른 사람 → 운영 명단의 미정과 묶지 않음
   return [GRP_ETC, /입금 명단/.test(a) ? "입금 명단 (명단 밖)" : "참가등록·설문 (명단 밖)"];
 }
+// 한 사람이 속한 모든 그룹 줄 (운영 명단 여러 줄 + 초청 명단) — 그룹별로는 각각 세고 합계는 한 번만
+function agGrpAll(r) {
+  const nm = String(r[1] || "").trim(), base = agGrp(r), out = [base];
+  if (!nm || /^미정/.test(nm)) return out;
+  const fromInv = /^초청 명단/.test(r[0] || "");
+  ((S.live && S.live.st) || []).filter((x) => String(x[1] || "").trim() === nm && (!fromInv || orgSame(String(r[2] || ""), x[2]))).forEach((x) => out.push(grpPath({ staff: x[0], name: nm })));
+  const seen = new Set(); return out.filter((p) => { const k = p[0] + "/" + (p[1] || ""); if (seen.has(k)) return false; seen.add(k); return true; });
+}
 const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
 const agOn = (r, k) => r[4 + k] === "●";
 const agDay = (r, D) => D[2].some((k) => agOn(r, k));
@@ -1904,7 +1919,7 @@ function agGradeHtml(ag) {
 }
 function agHtml(ag, withTg) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
-  const xs = ag.map((r) => { const p = agGrp(r); return { r, gk: ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])], gr: agGrade(r) }; });
+  const xs = ag.map((r) => { const ps = agGrpAll(r); return { r, gk: [...new Set(ps.flatMap((p) => ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])]))], gr: agGrade(r) }; });
   const td = (n, b, first) => `<td class="${b ? "b" : ""}${first ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
   const TG = withTg === false ? null : (S.report && S.report.tg) || null; if (TG) S.agTgAt = S.report.at; const _tg = 0, tgc = (k) => (TG ? `<td class="mut">${TG[k] || '<span class="z">·</span>'}</td>` : "");
   const cells = (pick, k) => tgc(k) + td(xs.filter(pick).length, 1) + AG_DAYS.map((D) => { const ys = xs.filter((x) => pick(x) && agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("");
@@ -1923,8 +1938,8 @@ function agHtml(ag, withTg) {
   const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${190 + (TG ? 46 : 0) + 50 + AG_DAYS.length * (AG_G.length + 1) * 34}px"><colgroup><col style="width:190px">${TG ? '<col style="width:46px">' : ""}<col style="width:50px">${AG_DAYS.map(() => AG_G.map(() => "<col>").join("") + "<col>").join("")}</colgroup><thead>
     <tr><th rowspan="2">그룹</th>${TG ? '<th rowspan="2" style="vertical-align:bottom">대상</th>' : ""}<th rowspan="2" style="vertical-align:bottom">인원</th>${AG_DAYS.map((D) => `<th class="dl dh" colspan="${AG_G.length + 1}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong><div class="dsub">${D[2].map((k) => `${esc(AG_SES[k][1])} ${sesN(k)}`).join(" · ")}</div></th>`).join("")}</tr>
     <tr>${AG_DAYS.map(() => AG_G.map((g, i) => `<th${i === 0 ? ' class="dl"' : ""}>${g}</th>`).join("") + "<th>계</th>").join("")}</tr></thead><tbody>
-    ${rows}<tr class="tot"><td>합계</td>${TG ? `<td class="mut">${(S.report.total.all || 0) + (TG.__adj || 0)}</td>` : ""}${td(xs.length, 1)}${AG_DAYS.map((D) => { const ys = xs.filter((x) => agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("")}</tr></tbody></table></div>`;
-  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 인원 = 취합 명단(실제 오는 사람, 한 번만) · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
+    ${rows}<tr class="tot"><td>합계</td>${TG ? `<td class="mut">${TG.__uniq != null ? TG.__uniq : (S.report.total.all || 0) + (TG.__adj || 0)}</td>` : ""}${td(xs.length, 1)}${AG_DAYS.map((D) => { const ys = xs.filter((x) => agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("")}</tr></tbody></table></div>`;
+  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 여러 줄에 해당하는 사람은 줄마다 세고 그룹 줄·합계에서는 한 번만 셈${TG && TG.__multi ? `(대상 기준 ${TG.__multi}명)` : ""} · 인원 = 취합 명단(실제 오는 사람, 한 번만) · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
 }
 function agText(ag) {
   if (!ag || !ag.length) return [];
@@ -2693,6 +2708,8 @@ function grpPath(o) {
   return ["학계", "언론･문화계"].includes(kn) ? [4, kn] : [GRP_ETC, kn];
 }
 const grpKids = (gi) => (gi === 0 ? GRP1.map(([l]) => l) : gi === 1 ? ["서울대 연구실", "푸드테크학과", "최고책임자과정"] : gi === 2 ? ["실무위원회", "WFT 조직위", "기업", "학계", "언론･문화계"]  /* 회원 금융은 생기면 자동으로 줄 추가 */ : gi === 3 ? ["국회", "정부·지자체"] : gi === 4 ? ["대한상공회의소", "기업", "금융", "학계", "언론･문화계"] : gi === 5 ? ["주한외교대사", "국제기구", "해외파트너"] : []);
+const orgNorm = (v) => String(v || "").replace(/㈜|\(주\)|주식회사|\s/g, "");
+function orgSame(a, b) { const x = orgNorm(a), y = orgNorm(b); return !!x && !!y && (y.startsWith(x.slice(0, 3)) || x.startsWith(y.slice(0, 3)) || x.includes(y.slice(0, 3)) && y.length >= 3); }
 function grpKeys(r) {  // 보고 화면용: 그룹 키 ["G3", "G3/국회"]
   const pth = r.src === "staff" || r.grade === "내부" ? grpPath({ staff: r.sub || "", name: r.name }) : grpPath({ field: r.field, org: r.org, title: r.title, name: r.name, note: r.w ? "[WFT 회원기관]" : "", grade: r.g });
   return ["G" + pth[0], ...(pth[1] ? ["G" + pth[0] + "/" + pth[1]] : [])];
