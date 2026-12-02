@@ -1925,6 +1925,22 @@ function agGradeHtml(ag) {
     ${rows}<tr class="tot"><td>합계</td>${cells(xs, R && R.total ? R.total.all : 0)}</tr></tbody></table></div>
     <div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">등급 = 초청 명단 기준 · 대상 = 초청 명단 인원 · 등록 인원 = 실제 오는 사람(한 번만) · 등록 티켓 = 참석 일수 합(3일 오면 3장) · 초록 (괄호) = 그중 「입금완료」 · 칸 = 세션별 좌석 · 줄을 누르면 명단이 펼쳐짐</div>`;
 }
+// 표 캡처 버튼: 지금 보이는 그대로(펼친 줄 포함) 표 전체를 PNG로 저장, 가능하면 클립보드에도 복사
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-agcap]"); if (!b) return;
+  const wrap = b.parentElement.nextElementSibling, tbl = wrap && wrap.querySelector("table"); if (!tbl) return;
+  const old = b.textContent; b.disabled = true; b.textContent = "캡처하는 중…";
+  try {
+    if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("캡처 도구를 불러오지 못했어요")); document.head.appendChild(sc); });
+    const cv = await window.html2canvas(tbl, { scale: 2, backgroundColor: "#ffffff", windowWidth: tbl.scrollWidth + 40 });
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    const d = new Date(), p2 = (n) => String(n).padStart(2, "0"), fn = `WFT26_그룹별현황_${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.png`;
+    let copied = false; try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } } catch (er) {}
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    try { toast(copied ? "표를 이미지로 저장하고 클립보드에도 복사했어요" : "표를 이미지로 저장했어요"); } catch (er) {}
+  } catch (er) { try { toast("캡처하지 못했어요: " + (er && er.message || er)); } catch (e2) { alert("캡처하지 못했어요"); } }
+  b.disabled = false; b.textContent = old;
+});
 function agHtml(ag, withTg) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
   const xs = ag.map((r) => { const ps = agGrpAll(r); return { r, gk: [...new Set(ps.flatMap((p) => ["G" + p[0], ...(p[1] ? ["G" + p[0] + "/" + p[1]] : [])]))], gr: agGrade(r) }; });
@@ -1954,7 +1970,8 @@ function agHtml(ag, withTg) {
     <tr><th rowspan="2">그룹</th>${TG ? '<th rowspan="2" style="vertical-align:bottom;text-align:right;padding-right:10px;white-space:nowrap">대상<span style="display:inline-block;width:50px"></span></th>' : ""}<th rowspan="2" style="vertical-align:bottom;white-space:nowrap;text-align:right;padding-right:10px">등록 인원<small style="display:inline-block;width:34px;text-align:left;padding-left:4px;font-weight:400;color:#047857">(입금)</small><span style="display:inline-block;width:50px"></span></th><th rowspan="2" style="vertical-align:bottom;white-space:nowrap;text-align:right;padding-right:10px">등록 티켓</th>${AG_DAYS.map((D) => `<th class="dl dh" colspan="${AG_G.length + 1}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong></th>`).join("")}</tr>
     <tr>${AG_DAYS.map(() => AG_G.map((g, i) => `<th${i === 0 ? ' class="dl"' : ""}>${g}</th>`).join("") + "<th>계</th>").join("")}</tr></thead><tbody>
     ${rows}<tr class="tot"><td>합계</td>${TG ? `<td class="mut" style="text-align:right;padding-right:10px;white-space:nowrap">${TG.__uniq != null ? TG.__uniq : (S.report.total.all || 0) + (TG.__adj || 0)}${dupS(0)}</td>` : ""}<td class="b" style="text-align:right;padding-right:10px;white-space:nowrap">${xs.length}${paidS(xs)}${dupS(0)}</td>${tkTd(xs)}${AG_DAYS.map((D) => { const ys = xs.filter((x) => agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("")}</tr></tbody></table></div>`;
-  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 여러 줄에 해당하는 사람은 줄마다 세고 그룹 줄·합계에서는 한 번만 셈 · <span style="color:#b45309">(중복N)</span> = 중복 인원(그 줄 사람 중 다른 줄에도 있는 사람 수) · 등록 인원 = 취합 명단(실제 오는 사람, 한 번만) · 등록 티켓 = 사람별 참석 일수 합(3일 오면 3장) · 초록 (괄호) = 그중 입금 명단에 「입금완료」인 사람 · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
+  const capBtn = `<div style="text-align:right;margin:0 0 6px"><button type="button" data-agcap style="border:1px solid #c9d2e3;background:#fff;border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer">📷 표 캡처 (이미지 저장)</button></div>`;
+  return capBtn + table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 여러 줄에 해당하는 사람은 줄마다 세고 그룹 줄·합계에서는 한 번만 셈 · <span style="color:#b45309">(중복N)</span> = 중복 인원(그 줄 사람 중 다른 줄에도 있는 사람 수) · 등록 인원 = 취합 명단(실제 오는 사람, 한 번만) · 등록 티켓 = 사람별 참석 일수 합(3일 오면 3장) · 초록 (괄호) = 그중 입금 명단에 「입금완료」인 사람 · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
 }
 function agText(ag) {
   if (!ag || !ag.length) return [];
