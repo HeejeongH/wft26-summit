@@ -4966,7 +4966,10 @@ function lvMasterCells(m, idx) {
 }
 // 전체 명단 상태: 참석상태(참석·불참)가 먼저, 그 외에는 공문 발송완료면 미정, 아니면 공문 발송 전
 const LV_ST = [["in", "참석", "#e8f6ee"], ["out", "불참", "#fdecec"], ["tbd", "미정", "#fff7dc"], ["pre", "공문 발송 전", "#eef0f4"]];
-function lvHStatus(m) {
+// 날짜를 고르면 그 날짜 칸(15일 갈라디너=0, 16일 개막식=1, 17일 특별세션=4)의 참석·불참으로 상태를 나눔
+const LV_DAYS = [["", "전체 일정"], ["0", "15일 갈라디너"], ["1", "16일 개막식"], ["4", "17일 특별세션"]];
+function lvHStatus(m, dk) {
+  if (dk) { const v = m && m.days[+dk] && m.days[+dk].v; if (v === "참석") return "in"; if (v === "불참") return "out"; return m && m.sent === "발송완료" ? "tbd" : "pre"; }
   if (m && m.attend === "참석확정") return "in";
   if (m && m.attend === "불참") return "out";
   if (m && m.sent === "발송완료") return "tbd";
@@ -4974,17 +4977,18 @@ function lvHStatus(m) {
 }
 function lvRenderHwp(L) {
   const q = S.liveQ.h || {};
-  const base = lvApply("h", L.H).map((h) => { const m = lvFindM(L, h); return { h, m, st: lvHStatus(m) }; });
+  const base = lvApply("h", L.H).map((h) => { const m = lvFindM(L, h); return { h, m, st: lvHStatus(m, q.d) }; });
   const cnt = {}; base.forEach((x) => { cnt[x.st] = (cnt[x.st] || 0) + 1; });
   const rows = q.st ? base.filter((x) => x.st === q.st) : base;
   const list = rows.map((x) => x.h);
-  const legend = `<div class="lv-stlg"><button data-lst="" class="${q.st ? "" : "on"}">전체 ${base.length}</button>${LV_ST.map(([k, l, c]) => `<button data-lst="${k}" class="${q.st === k ? "on" : ""}"><i style="background:${c}"></i>${l} ${cnt[k] || 0}</button>`).join("")}</div>`;
+  const dayBar = `<div class="lv-stlg">${LV_DAYS.map(([k, l]) => `<button data-ldy="${k}" class="${(q.d || "") === k ? "on" : ""}">📅 ${l}</button>`).join("")}</div>`;
+  const legend = dayBar + `<div class="lv-stlg"><button data-lst="" class="${q.st ? "" : "on"}">전체 ${base.length}</button>${LV_ST.map(([k, l, c]) => `<button data-lst="${k}" class="${q.st === k ? "on" : ""}"><i style="background:${c}"></i>${l} ${cnt[k] || 0}</button>`).join("")}</div>`;
   const shown = list.slice(0, S.liveLimit);
   const stOf = new Map(rows.map((x) => [x.h, x.st])), mOf = new Map(rows.map((x) => [x.h, x.m]));
   const ex = !!S.lvExtra, nCol = ex ? 11 : 9;
   const tog = `<button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center">${list.length}명${tog}</div>
-  <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th><th>15일<br><small>갈라디너</small></th><th>16일<br><small>개막식</small></th><th>17일<br><small>특별세션</small></th>${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
+  <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${q.d === k ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
   ${shown.map((h) => { const mc = lvMasterCells(mOf.get(h), L.H.indexOf(h)); return `<tr class="st-${stOf.get(h)}">
     <td class="${h.grade ? "g-" + esc(h.grade) : ""}" style="font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${h.manual ? `<div style="font-size:10.5px;font-weight:500;color:var(--red)">자동판정 ${esc(h.manual)}</div>` : ""}</td>
     <td>${esc(h.field)}</td>
@@ -5038,6 +5042,7 @@ function lvBind() {
     toast(`${h.name || h.org} 공문을 채웠어요.`);
   });
   body.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { S.sumTab = b.dataset.st; renderLive(); });
+  body.querySelectorAll("[data-ldy]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; S.liveQ.h.d = b.dataset.ldy; renderLive(); });
   body.querySelectorAll("[data-lvx]").forEach((b) => b.onclick = () => { S.lvExtra = !S.lvExtra; lsSet("wft26-lv-extra", S.lvExtra); renderLive(); });
   body.querySelectorAll("[data-lst]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; S.liveQ.h.st = b.dataset.lst; renderLive(); });
   body.querySelectorAll("[data-crit-sp]").forEach((b) => b.onclick = () => { S.critSp = !S.critSp; renderLive(); });
