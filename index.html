@@ -796,7 +796,8 @@ details.lv-d summary::-webkit-details-marker{display:none}
     return rows;
   }
   var CACHE = {}, LSP = "wftpub1:", upT = 0;
-  var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000" };
+  var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113001": "A1:P2000" };
+  var LIVE_KEY = { "A1:L1500": "취합", "A1:O1000": "입금", "A1:P2000": "성명" };  // 실시간으로 읽은 내용이 그 탭이 맞는지 확인하는 글자(앞 5줄 안)
   function lsR(k) { try { var v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsW(k, rows) { try { localStorage.setItem(LSP + k, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {} }
   function pubUpdated() { clearTimeout(upT); upT = setTimeout(function () { try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {} }, 400); }
@@ -808,7 +809,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
     var lv = LIVE[sid + "|" + g];
     var pr = !lv ? pub() : fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + g + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || String(rows[0][0] || "").indexOf(lv === "A1:L1500" ? "취합" : "입금") < 0) throw 0; return rows; })
+      .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || rows.slice(0, 5).map(function (r) { return (r || []).join(" "); }).join(" ").indexOf(LIVE_KEY[lv]) < 0) throw 0; return rows; })
       .catch(function () { return pub(); });
     pr.then(function (rows) {
       CACHE[k] = { t: Date.now(), p: Promise.resolve(rows) }; lsW(k, rows);
@@ -4556,7 +4557,8 @@ async function liveLoad(silent) {
     const me = await myId();
     S.live = liveParse(va[0], va.slice(1), vb, vc, Date.now(), window.__STATIC ? "" : me);
     try { S.live.rr = (valuesOf(a) || []).slice(1).filter((r) => String((r || [])[4] || "").trim()); { // 내부 인원 = 「운영 명단」 탭 1·2그룹 → [세부, 성명, 소속·직책, 15일…17일 오후]
-      const op = valuesOf(await call("운영 명단!A4:M2000")) || [];
+      let op = []; try { op = valuesOf(await call("운영 명단!A4:M2000")) || []; } catch (e) {}
+      if (!op.some((x) => /^[123]그룹/.test(String((x || [])[0] || ""))) && window.__opLast) op = window.__opLast; else if (op.length) window.__opLast = op;  // 운영 명단을 못 읽으면 바로 전에 읽은 것을 씀(대상이 0으로 꺼지지 않게)
       S.live.st = op.filter((x) => /^[123]그룹/.test(String((x || [])[0] || "")) && String(x[2] || "").trim())
         .map((x) => [x[1], x[2], [lvS(x[3]), lvS(x[4])].filter(Boolean).join(" "), x[6], x[7], x[8], x[9], x[10], x[11], x[12]]); } } catch { S.live.st = S.live.st || []; }
     S.live.tk = vtk; S.live.rs = vrs; S.live.ag = S.agRows || []; S.live.ex = vex; S.live.pr = vpr.map((r) => (r || []).map(lvS)); S.live.seat = seatFromGrid(vst.map((r) => (r || []).map(lvS)), S.live); renderPrep(); renderSeat();
