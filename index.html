@@ -1905,19 +1905,19 @@ function agGradeHtml(ag) {
   const K = [["VVIP", gt("VVIP")], ["VIP", gt("VIP")], ["Special", gt("Special")], ["동행", gt("동행")], ["운영 명단", 0], ["명단 밖", 0]];
   const xs = ag.map((r) => ({ r, k: kind(r), s: sub(r) }));
   const td = (n, b, dl) => `<td class="${b ? "b" : ""}${dl ? " dl" : ""}">${n ? n : '<span class="z">·</span>'}</td>`;
-  const ncol = 3 + 7 + 3;
-  const cells = (ys, tg) => `<td class="mut">${tg || '<span class="z">·</span>'}</td>` + td(ys.length, 1) + AG_DAYS.map((D) => D[2].map((k, i) => td(ys.filter((x) => agOn(x.r, k)).length, 0, i === 0)).join("") + (D[2].length > 1 ? td(ys.filter((x) => agDay(x.r, D)).length, 1) : "")).join("");
+  const ncol = 4 + 7 + 3;
+  const cells = (ys, tg) => `<td class="mut">${tg || '<span class="z">·</span>'}</td>` + td(ys.length, 1) + `<td style="color:#047857">${ys.filter((x) => agPay(x.r) === "입금완료").length || '<span class="z">·</span>'}</td>` + AG_DAYS.map((D) => D[2].map((k, i) => td(ys.filter((x) => agOn(x.r, k)).length, 0, i === 0)).join("") + (D[2].length > 1 ? td(ys.filter((x) => agDay(x.r, D)).length, 1) : "")).join("");
   const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
-  const pcells = (x) => "<td></td><td></td>" + AG_DAYS.map((D) => D[2].map((k, i) => agDot(agOn(x.r, k), i === 0)).join("") + (D[2].length > 1 ? "<td></td>" : "")).join("");
+  const pcells = (x) => "<td></td><td></td><td></td>" + AG_DAYS.map((D) => D[2].map((k, i) => agDot(agOn(x.r, k), i === 0)).join("") + (D[2].length > 1 ? "<td></td>" : "")).join("");
   const line = (lab, ys, tg, isSub) => { const id = "ag" + ++AG_SEQ; return `<tr data-agx="${id}"${isSub ? ' class="sub"' : ""} style="cursor:pointer"><td${isSub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${isSub ? "└ " + esc(lab) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(ys, tg)}</tr>` + agPersonRows(ys, id, pcells); };
   const rows = K.filter(([k, tg]) => tg || xs.some((x) => x.k === k)).map(([k, tg]) => { const ys = xs.filter((x) => x.k === k), subs = [...new Set(ys.map((x) => x.s).filter(Boolean))].sort();
     return line(k, ys, tg, false) + subs.map((sn) => line(sn, ys.filter((x) => x.s === sn), 0, true)).join(""); }).join("");
   const head = AG_DAYS.map((D) => `<th class="dl dh" colspan="${D[2].length + (D[2].length > 1 ? 1 : 0)}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong></th>`).join("");
   const head2 = AG_DAYS.map((D) => D[2].map((k, i) => `<th${i === 0 ? ' class="dl"' : ""}>${esc(AG_SES[k][1])}</th>`).join("") + (D[2].length > 1 ? "<th>계</th>" : "")).join("");
-  return `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:980px"><colgroup><col style="width:170px"><col style="width:46px"><col style="width:50px">${"<col>".repeat(9)}</colgroup><thead>
-    <tr><th rowspan="2">등급</th><th rowspan="2" style="vertical-align:bottom">대상</th><th rowspan="2" style="vertical-align:bottom">인원</th>${head}</tr><tr>${head2}</tr></thead><tbody>
+  return `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:980px"><colgroup><col style="width:170px"><col style="width:46px"><col style="width:50px"><col style="width:50px">${"<col>".repeat(9)}</colgroup><thead>
+    <tr><th rowspan="2">등급</th><th rowspan="2" style="vertical-align:bottom">대상</th><th rowspan="2" style="vertical-align:bottom">등록<br>인원</th><th rowspan="2" style="vertical-align:bottom">입금<br>인원</th>${head}</tr><tr>${head2}</tr></thead><tbody>
     ${rows}<tr class="tot"><td>합계</td>${cells(xs, R && R.total ? R.total.all : 0)}</tr></tbody></table></div>
-    <div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">등급 = 초청 명단 기준 · 대상 = 초청 명단 인원 · 인원 = 실제 오는 사람(한 번만) · 칸 = 세션별 좌석 · 줄을 누르면 명단이 펼쳐짐</div>`;
+    <div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">등급 = 초청 명단 기준 · 대상 = 초청 명단 인원 · 등록 인원 = 실제 오는 사람(한 번만) · 입금 인원 = 그중 「입금완료」 · 칸 = 세션별 좌석 · 줄을 누르면 명단이 펼쳐짐</div>`;
 }
 function agHtml(ag, withTg) {
   if (!ag || !ag.length) return `<div class="empty">취합 명단을 불러오는 중이에요…</div>`;
@@ -1926,12 +1926,13 @@ function agHtml(ag, withTg) {
   const TG = withTg === false ? null : (S.report && S.report.tg) || null; if (TG) S.agTgAt = S.report.at; const _tg = 0, dupS = (n) => (n ? `<small style="font-weight:400;color:#b45309;font-size:10px"> (중복${n})</small>` : ""), tgc = (k) => (TG ? `<td class="mut" style="white-space:nowrap">${TG[k] || '<span class="z">·</span>'}${dupS(k && k.includes("/") && TG.__dup && TG.__dup[k])}</td>` : "");
   const subN = (x) => x.gk.filter((q) => q.includes("/")).length;
   const dupOf = (pick, k) => { if (!k || !k.includes("/")) return 0;  /* 그룹 줄·합계는 중복 뺀 숫자만 */ const ys = xs.filter(pick); return k.includes("/") ? ys.filter((x) => subN(x) > 1).length : ys.reduce((a, x) => a + Math.max(0, x.gk.filter((q) => q.startsWith(k + "/")).length - 1), 0); };
-  const cells = (pick, k) => { const n = xs.filter(pick).length, dn = dupOf(pick, k); return tgc(k) + `<td class="b" style="white-space:nowrap">${n ? n : '<span class="z">·</span>'}${dupS(dn)}</td>` + _cellsRest(pick); };
+  const cells = (pick, k) => { const n = xs.filter(pick).length, dn = dupOf(pick, k); return tgc(k) + `<td class="b" style="white-space:nowrap">${n ? n : '<span class="z">·</span>'}${dupS(dn)}</td>` + paidTd(xs.filter(pick)) + _cellsRest(pick); };
+  const paidTd = (ys) => `<td style="color:#047857">${ys.filter((x) => agPay(x.r) === "입금완료").length || '<span class="z">·</span>'}</td>`;
   const _cellsRest = (pick) => "" + AG_DAYS.map((D) => { const ys = xs.filter((x) => pick(x) && agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("");
   const inG = (q) => (x) => x.gk.includes(q);
-  const ncol = 1 + (TG ? 1 : 0) + 1 + AG_DAYS.length * (AG_G.length + 1);
+  const ncol = 1 + (TG ? 1 : 0) + 2 + AG_DAYS.length * (AG_G.length + 1);
   const dd = (r) => AG_DAYS.filter((D) => agDay(r, D)).map((D) => D[0].replace("일", "")).join("·");
-  const pcells = (x) => (TG ? "<td></td>" : "") + "<td></td>" + AG_DAYS.map((D) => AG_G.map((g, i) => agDot(agDay(x.r, D) && x.gr === g, i === 0)).join("") + "<td></td>").join("");
+  const pcells = (x) => (TG ? "<td></td>" : "") + "<td></td><td></td>" + AG_DAYS.map((D) => AG_G.map((g, i) => agDot(agDay(x.r, D) && x.gr === g, i === 0)).join("") + "<td></td>").join("");
   const line = (lab, pick, k, bg, sub) => { const ys = xs.filter(pick), id = "ag" + ++AG_SEQ; return `<tr data-agx="${id}"${sub ? ' class="sub"' : ""} style="cursor:pointer${bg ? ";background:" + bg : ""}"><td${sub ? ' style="padding-left:16px;color:var(--muted)"' : ""}>${sub ? "└ " + esc(repLab(lab)) : `<b>${esc(lab)}</b>`} <span class="z" style="font-size:10px">▾</span></td>${cells(pick, k)}</tr>` + agPersonRows(ys, id, pcells); };
   const keep = (q) => (TG && TG[q] > 0) || xs.some(inG(q));  // 대상이 있거나 오는 사람이 있으면 줄을 둠 (대상·인원 모두 0이면 뺌)
   const rows = GRPS.map((k, gi) => { if (!keep("G" + gi)) return "";
@@ -1940,11 +1941,11 @@ function agHtml(ag, withTg) {
     const bg = gi <= 2 ? "#E6EFFA" : gi <= 5 ? "#FCEEDC" : "";
     return line(k, inG("G" + gi), "G" + gi, bg, false) + kids.map((l) => line(l, inG("G" + gi + "/" + l), "G" + gi + "/" + l, bg, true)).join(""); }).join("");
   const sesN = (k) => ag.filter((r) => agOn(r, k)).length;
-  const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${190 + (TG ? 82 : 0) + 78 + AG_DAYS.length * (AG_G.length + 1) * 34}px"><colgroup><col style="width:190px">${TG ? '<col style="width:82px">' : ""}<col style="width:78px">${AG_DAYS.map(() => AG_G.map(() => "<col>").join("") + "<col>").join("")}</colgroup><thead>
-    <tr><th rowspan="2">그룹</th>${TG ? '<th rowspan="2" style="vertical-align:bottom">대상</th>' : ""}<th rowspan="2" style="vertical-align:bottom">인원</th>${AG_DAYS.map((D) => `<th class="dl dh" colspan="${AG_G.length + 1}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong><div class="dsub">${D[2].map((k) => `${esc(AG_SES[k][1])} ${sesN(k)}`).join(" · ")}</div></th>`).join("")}</tr>
+  const table = `<div style="overflow-x:auto"><table class="dtab dall" style="table-layout:fixed;min-width:${190 + (TG ? 82 : 0) + 128 + AG_DAYS.length * (AG_G.length + 1) * 34}px"><colgroup><col style="width:190px">${TG ? '<col style="width:82px">' : ""}<col style="width:78px"><col style="width:50px">${AG_DAYS.map(() => AG_G.map(() => "<col>").join("") + "<col>").join("")}</colgroup><thead>
+    <tr><th rowspan="2">그룹</th>${TG ? '<th rowspan="2" style="vertical-align:bottom">대상</th>' : ""}<th rowspan="2" style="vertical-align:bottom">등록 인원</th><th rowspan="2" style="vertical-align:bottom">입금<br>인원</th>${AG_DAYS.map((D) => `<th class="dl dh" colspan="${AG_G.length + 1}"><b>${D[0]}</b> <strong class="c-att">${ag.filter((r) => agDay(r, D)).length}명</strong><div class="dsub">${D[2].map((k) => `${esc(AG_SES[k][1])} ${sesN(k)}`).join(" · ")}</div></th>`).join("")}</tr>
     <tr>${AG_DAYS.map(() => AG_G.map((g, i) => `<th${i === 0 ? ' class="dl"' : ""}>${g}</th>`).join("") + "<th>계</th>").join("")}</tr></thead><tbody>
-    ${rows}<tr class="tot"><td>합계</td>${TG ? `<td class="mut">${TG.__uniq != null ? TG.__uniq : (S.report.total.all || 0) + (TG.__adj || 0)}</td>` : ""}${td(xs.length, 1)}${AG_DAYS.map((D) => { const ys = xs.filter((x) => agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("")}</tr></tbody></table></div>`;
-  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 여러 줄에 해당하는 사람은 줄마다 세고 그룹 줄·합계에서는 한 번만 셈 · <span style="color:#b45309">(중복N)</span> = 중복 인원(그 줄 사람 중 다른 줄에도 있는 사람 수) · 인원 = 취합 명단(실제 오는 사람, 한 번만) · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
+    ${rows}<tr class="tot"><td>합계</td>${TG ? `<td class="mut">${TG.__uniq != null ? TG.__uniq : (S.report.total.all || 0) + (TG.__adj || 0)}</td>` : ""}${td(xs.length, 1)}${paidTd(xs)}${AG_DAYS.map((D) => { const ys = xs.filter((x) => agDay(x.r, D)); return AG_G.map((g, i) => td(ys.filter((x) => x.gr === g).length, 0, i === 0)).join("") + td(ys.length, 1); }).join("")}</tr></tbody></table></div>`;
+  return table + `<div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">대상 = 초청·운영 명단 인원 · 여러 줄에 해당하는 사람은 줄마다 세고 그룹 줄·합계에서는 한 번만 셈 · <span style="color:#b45309">(중복N)</span> = 중복 인원(그 줄 사람 중 다른 줄에도 있는 사람 수) · 등록 인원 = 취합 명단(실제 오는 사람, 한 번만) · 입금 인원 = 그중 입금 명단에 「입금완료」인 사람 · 줄 = 그룹(1~6그룹) · 칸 = 날짜별 등급(VVIP·VIP·Special, 기타 = 동행·운영·입금 등) · 날짜 인원 = 그날 티켓 매수 · 머리 숫자 = 세션별 좌석(티켓 현황과 같음) · 줄을 누르면 명단이 펼쳐짐 · 시트 「취합 명단」 탭 기준, 같은 사람은 한 번만</div>`;
 }
 function agText(ag) {
   if (!ag || !ag.length) return [];
