@@ -1714,7 +1714,7 @@ function repKeyNames() {
 // 내부 인원(시트 「운영 명단」 탭 1·2그룹: 연구실·학과·과천·밥스누·최고책임자과정)을 초청 현황 보고에 등급 「내부」로 넣음
 function repStaffRows(st) {
   const T = (v) => v === true || String(v).toUpperCase() === "TRUE";
-  return (st || []).filter((s) => String(s[1] || "").trim() && String(s[0] || "").trim()).map((s) => {
+  return (st || []).filter((s) => String(s[1] || "").trim() && String(s[0] || "").trim() && !["이기원", "정성미", "권오상"].includes(String(s[1]).trim())).map((s) => {  // 세 분은 초청 명단에도 있어 거기서 한 번만 셈
     const grp = String(s[0]).replace(/\(.*\)$/, "").trim(), bits = [3, 4, 5, 6, 7, 8, 9].map((c) => (T(s[c]) ? "1" : "-")).join("");
     const nm = String(s[1]).trim();
     return { name: nm.startsWith("(") ? grp + " (예정)" : nm.replace("(이마트)", ""), org: String(s[2] || grp).trim(), title: "", field: "내부 인원", grade: "내부", gfull: "내부", sub: /졸업/.test(String(s[0])) ? String(s[0]).trim() : grp === "과천" ? "과천센터" : grp,
