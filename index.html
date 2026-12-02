@@ -809,7 +809,9 @@ details.lv-d summary::-webkit-details-marker{display:none}
     var lv = LIVE[sid + "|" + g];
     var pr = !lv ? pub() : fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + g + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || rows.slice(0, 5).map(function (r) { return (r || []).join(" "); }).join(" ").indexOf(LIVE_KEY[lv]) < 0) throw 0; return rows; })
+      .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || rows.slice(0, 5).map(function (r) { return (r || []).join(" "); }).join(" ").indexOf(LIVE_KEY[lv]) < 0) throw 0;
+        if (lv === "A1:P2000") { var hi = -1; for (var q = 0; q < Math.min(rows.length, 6); q++) if ((rows[q] || []).some(function (c) { return String(c).trim() === "성명"; })) { hi = q; break; } if (hi < 0) throw 0; while (hi < 2) { rows.unshift([]); hi++; } while (hi > 2) { rows.shift(); hi--; } }  // 머리줄(성명)이 항상 3행에 오도록 맞춤
+        return rows; })
       .catch(function () { return pub(); });
     pr.then(function (rows) {
       CACHE[k] = { t: Date.now(), p: Promise.resolve(rows) }; lsW(k, rows);
