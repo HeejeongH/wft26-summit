@@ -1845,7 +1845,7 @@ function agGrp(r) {
   const inv = rr.filter((x) => String(x[4] || "").trim() === nm);
   if (inv.length) { const x = hit(inv); return grpPath({ field: x[3], org: x[5], title: x[6], name: x[4], note: x[28], grade: String(x[1] || "").trim() }); }
   const st = ((S.live && S.live.st) || []).filter((x) => String(x[1] || "").trim() === nm);
-  if (st.length) return grpPath({ staff: st[0][0], name: nm });
+  if (st.length && !/^미정/.test(String(nm || "").trim())) return grpPath({ staff: st[0][0], name: nm });  // 「미정」은 이름이 같아도 다른 사람 → 운영 명단의 미정과 묶지 않음
   return [GRP_ETC, /입금 명단/.test(a) ? "입금 명단 (명단 밖)" : "참가등록·설문 (명단 밖)"];
 }
 const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
