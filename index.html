@@ -4584,7 +4584,12 @@ async function liveLoad(silent) {
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[1]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         vrs.push([n, "입금 명단 · " + (lvS(r[13]) || "입금 여부 미입력"), lvS(r[2]) || lvS(r[3]), [5, 6, 7, 8, 9, 10, 11].map((k) => b01(T(k))).join(""), "입금 명단"]); }); } catch {}
     // 「취합 명단」 탭 = 초청·운영·입금 명단·참가등록·설문을 시트가 자동으로 합친 최종 참석 명단 (교수님 보고에 그대로 표시)
-    try { S.agRows = (valuesOf(await call("취합 명단!A4:L1500")) || []).map((r) => (r || []).map(lvS)).filter((r) => r[1]); } catch { S.agRows = S.agRows || []; }
+    try { S.agRows = (valuesOf(await call("취합 명단!A4:L1500")) || []).map((r) => (r || []).map(lvS)).filter((r) => r[1]);
+      { // 이름 모르는 동반자가 참가등록(「김남현/OOO #36」)과 입금 명단(「김남현ㅇㅇㅇ」)에 따로 적힌 경우 한 사람으로 합침 (입금 명단 줄을 남기고 세션은 합침)
+        const key = (n) => { const m = String(n).match(/^(.+?)\s*\/?\s*(?:OOO|ooo|ㅇㅇㅇ|○○○)(?:\s*#\d+)?$/); return m ? m[1].trim() : ""; };
+        const pay = new Map(); S.agRows.forEach((r) => { const k = key(r[1]); if (k && /입금 명단/.test(r[0]) && !pay.has(k)) pay.set(k, r); });
+        S.agRows = S.agRows.filter((r) => { const k = key(r[1]), t = k && pay.get(k); if (!t || t === r || /입금 명단/.test(r[0])) return true; for (let c = 4; c <= 10; c++) if (r[c] === "●") t[c] = "●"; return false; }); }
+    } catch { S.agRows = S.agRows || []; }
     try { const rr = await call("운영 명단!A4:M2000");   // 운영 명단(1~3그룹) — 티켓 집계
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
