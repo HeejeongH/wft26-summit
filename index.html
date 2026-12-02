@@ -544,6 +544,14 @@ nav .nav-agent:hover{background:#22306a}
 .lv-cnt{font-size:11.5px;color:var(--muted);margin:0 0 6px}
 #v-live.list-mode h2{display:none}
 .lv-all td.nm{white-space:nowrap;font-weight:700}
+.lv-all tr.st-in td:not([class*="g-"]){background:#e8f6ee!important}
+.lv-all tr.st-out td:not([class*="g-"]){background:#fdecec!important}
+.lv-all tr.st-tbd td:not([class*="g-"]){background:#fff7dc!important}
+.lv-all tr.st-pre td:not([class*="g-"]){background:#eef0f4!important;color:#4b5563}
+.lv-stlg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lv-stlg button{border:1px solid #d5d9e4;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:6px;background:#fff;color:#374151}
+.lv-stlg button i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+.lv-stlg button.on{border-color:#1e3a8a;box-shadow:0 0 0 1px #1e3a8a;font-weight:700;color:#1e3a8a}
 .lv-tbl.lv-all td.mc{text-align:center;white-space:nowrap;min-width:84px}
 .lv-all td.mc .sd{font-size:11px;color:var(--muted);margin-top:2px}
 .lv-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;position:sticky;top:-22px;background:var(--bg);z-index:3;padding-top:6px}
@@ -4903,6 +4911,7 @@ function lvFilters(kind, L, rows) {
   return `<div class="lv-fbar"><input type="text" data-lf="q" placeholder="이름·소속 찾기" value="${esc(q.q || "")}">
     ${sel("g", "등급", ["VVIP", "VIP", "Special", "미정"], q.g)}
     ${sel("f", "분야", fields, q.f)}
+    ${kind === "h" ? `<select data-lf="st"><option value="">상태 전체</option>${LV_ST.map(([k, l]) => `<option value="${k}" ${q.st === k ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}
     ${kind === "m" ? sel("s", "공문 전체", ["발송완료", "미발송"], q.s) + sel("a", "참석 전체", [...new Set(rows.map((r) => r.attend || "미정"))], q.a) : ""}
   </div>`;
 }
@@ -4953,12 +4962,26 @@ function lvMasterCells(m, idx) {
   const sent = m.sent === "발송완료" ? `<span class="chip green">발송완료</span>${m.sentDate ? `<div class="sd">${esc(m.sentDate)}</div>` : ""}` : go(m.sent || "미발송");
   return `<td class="mc">${sent}</td><td class="mc">${day(m.days[0] && m.days[0].v)}</td><td class="mc">${day(m.days[1] && m.days[1].v)}</td>`;
 }
+// 전체 명단 상태: 참석상태(참석·불참)가 먼저, 그 외에는 공문 발송완료면 미정, 아니면 공문 발송 전
+const LV_ST = [["in", "참석", "#e8f6ee"], ["out", "불참", "#fdecec"], ["tbd", "미정", "#fff7dc"], ["pre", "공문 발송 전", "#eef0f4"]];
+function lvHStatus(m) {
+  if (m && m.attend === "참석확정") return "in";
+  if (m && m.attend === "불참") return "out";
+  if (m && m.sent === "발송완료") return "tbd";
+  return "pre";
+}
 function lvRenderHwp(L) {
-  const list = lvApply("h", L.H);
+  const q = S.liveQ.h || {};
+  const base = lvApply("h", L.H).map((h) => { const m = lvFindM(L, h); return { h, m, st: lvHStatus(m) }; });
+  const cnt = {}; base.forEach((x) => { cnt[x.st] = (cnt[x.st] || 0) + 1; });
+  const rows = q.st ? base.filter((x) => x.st === q.st) : base;
+  const list = rows.map((x) => x.h);
+  const legend = `<div class="lv-stlg"><button data-lst="" class="${q.st ? "" : "on"}">전체 ${base.length}</button>${LV_ST.map(([k, l, c]) => `<button data-lst="${k}" class="${q.st === k ? "on" : ""}"><i style="background:${c}"></i>${l} ${cnt[k] || 0}</button>`).join("")}</div>`;
   const shown = list.slice(0, S.liveLimit);
-  return lvFilters("h", L, L.H) + `<div class="lv-cnt">${list.length}명</div>
+  const stOf = new Map(rows.map((x) => [x.h, x.st]));
+  return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt">${list.length}명</div>
   <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>연혁</th><th>초청역할</th><th>공문</th><th>15일(전야제)</th><th>16일(오전개막)</th></tr></thead><tbody>
-  ${shown.map((h) => `<tr>
+  ${shown.map((h) => `<tr class="st-${stOf.get(h)}">
     <td class="${h.grade ? "g-" + esc(h.grade) : ""}" style="font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${h.manual ? `<div style="font-size:10.5px;font-weight:500;color:var(--red)">자동판정 ${esc(h.manual)}</div>` : ""}</td>
     <td>${esc(h.field)}</td>
     <td>${h.pos ? esc(h.pos) : `<span style="color:var(--red)">비어 있음</span>`}</td>
@@ -5012,6 +5035,7 @@ function lvBind() {
     toast(`${h.name || h.org} 공문을 채웠어요.`);
   });
   body.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { S.sumTab = b.dataset.st; renderLive(); });
+  body.querySelectorAll("[data-lst]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; S.liveQ.h.st = b.dataset.lst; renderLive(); });
   body.querySelectorAll("[data-crit-sp]").forEach((b) => b.onclick = () => { S.critSp = !S.critSp; renderLive(); });
   body.querySelectorAll("[data-lf]").forEach((el) => {
     el.addEventListener(el.tagName === "INPUT" ? "input" : "change", () => {
