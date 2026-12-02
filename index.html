@@ -546,6 +546,7 @@ nav .nav-agent:hover{background:#22306a}
 .lv-all td.nm{white-space:nowrap;font-weight:700}
 .lv-all tr.st-in td:not([class*="g-"]){background:#e8f6ee!important}
 .lv-all tr.st-out td:not([class*="g-"]){background:#fdecec!important}
+.lv-all tr.st-mix td:not([class*="g-"]){background:#e6eefc!important}
 .lv-all tr.st-tbd td:not([class*="g-"]){background:#fff7dc!important}
 .lv-all tr.st-pre td:not([class*="g-"]){background:#eef0f4!important;color:#4b5563}
 .lv-stlg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -4911,7 +4912,6 @@ function lvFilters(kind, L, rows) {
   return `<div class="lv-fbar"><input type="text" data-lf="q" placeholder="이름·소속 찾기" value="${esc(q.q || "")}">
     ${sel("g", "등급", ["VVIP", "VIP", "Special", "미정"], q.g)}
     ${sel("f", "분야", fields, q.f)}
-    ${kind === "h" ? `<select data-lf="st"><option value="">상태 전체</option>${LV_ST.map(([k, l]) => `<option value="${k}" ${q.st === k ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}
     ${kind === "m" ? sel("s", "공문 전체", ["발송완료", "미발송"], q.s) + sel("a", "참석 전체", [...new Set(rows.map((r) => r.attend || "미정"))], q.a) : ""}
   </div>`;
 }
@@ -4965,30 +4965,40 @@ function lvMasterCells(m, idx) {
   return { days: `<td class="mc">${dv(0)}</td><td class="mc">${dv(1)}</td><td class="mc">${dv(4)}</td>`, sent: `<td class="mc">${sent}</td>` };
 }
 // 전체 명단 상태: 참석상태(참석·불참)가 먼저, 그 외에는 공문 발송완료면 미정, 아니면 공문 발송 전
-const LV_ST = [["in", "참석", "#e8f6ee"], ["out", "불참", "#fdecec"], ["tbd", "미정", "#fff7dc"], ["pre", "공문 발송 전", "#eef0f4"]];
-// 날짜를 고르면 그 날짜 칸(15일 갈라디너=0, 16일 개막식=1, 17일 특별세션=4)의 참석·불참으로 상태를 나눔
-const LV_DAYS = [["", "전체 일정"], ["0", "15일 갈라디너"], ["1", "16일 개막식"], ["4", "17일 특별세션"]];
-function lvHStatus(m, dk) {
-  if (dk) { const v = m && m.days[+dk] && m.days[+dk].v; if (v === "참석") return "in"; if (v === "불참") return "out"; return m && m.sent === "발송완료" ? "tbd" : "pre"; }
+const LV_ST = [["in", "참석", "#e8f6ee"], ["out", "불참", "#fdecec"], ["mix", "날짜별로 다름", "#e6eefc"], ["tbd", "미정", "#fff7dc"], ["pre", "공문 발송 전", "#eef0f4"]];
+// 날짜(여러 개)를 고르면 고른 날짜 칸만 봄: 모두 참석=참석, 모두 불참=불참, 회신 없음=미정/발송 전, 섞이면 날짜별로 다름
+// 날짜 칸: 15일 갈라디너=0, 16일 개막식=1, 17일 특별세션=4
+const LV_DAYS = [["0", "15일 갈라디너"], ["1", "16일 개막식"], ["4", "17일 특별세션"]];
+function lvHStatus(m, ds) {
+  const sent = m && m.sent === "발송완료";
+  if (ds && ds.length) {
+    const vs = ds.map((k) => (m && m.days[+k] && m.days[+k].v) || "");
+    if (vs.every((v) => v === "참석")) return "in";
+    if (vs.every((v) => v === "불참")) return "out";
+    if (vs.every((v) => v !== "참석" && v !== "불참")) return sent ? "tbd" : "pre";
+    return "mix";
+  }
   if (m && m.attend === "참석확정") return "in";
   if (m && m.attend === "불참") return "out";
-  if (m && m.sent === "발송완료") return "tbd";
-  return "pre";
+  return sent ? "tbd" : "pre";
 }
+const lvArr = (x) => Array.isArray(x) ? x : (x ? [x] : []);
 function lvRenderHwp(L) {
   const q = S.liveQ.h || {};
-  const base = lvApply("h", L.H).map((h) => { const m = lvFindM(L, h); return { h, m, st: lvHStatus(m, q.d) }; });
+  const ds = lvArr(q.d), sts = lvArr(q.st).filter((k) => k !== "mix" || ds.length > 1);
+  const base = lvApply("h", L.H).map((h) => { const m = lvFindM(L, h); return { h, m, st: lvHStatus(m, ds) }; });
   const cnt = {}; base.forEach((x) => { cnt[x.st] = (cnt[x.st] || 0) + 1; });
-  const rows = q.st ? base.filter((x) => x.st === q.st) : base;
+  const rows = sts.length ? base.filter((x) => sts.includes(x.st)) : base;
   const list = rows.map((x) => x.h);
-  const dayBar = `<div class="lv-stlg">${LV_DAYS.map(([k, l]) => `<button data-ldy="${k}" class="${(q.d || "") === k ? "on" : ""}">📅 ${l}</button>`).join("")}</div>`;
-  const legend = dayBar + `<div class="lv-stlg"><button data-lst="" class="${q.st ? "" : "on"}">전체 ${base.length}</button>${LV_ST.map(([k, l, c]) => `<button data-lst="${k}" class="${q.st === k ? "on" : ""}"><i style="background:${c}"></i>${l} ${cnt[k] || 0}</button>`).join("")}</div>`;
+  const dayBar = `<div class="lv-stlg"><button data-ldy="" class="${ds.length ? "" : "on"}">📅 전체 일정</button>${LV_DAYS.map(([k, l]) => `<button data-ldy="${k}" class="${ds.includes(k) ? "on" : ""}">📅 ${l}</button>`).join("")}${ds.length > 1 ? `<span style="font-size:12px;color:var(--muted);align-self:center">고른 날짜 모두 기준 (참석 = 모두 참석)</span>` : ""}</div>`;
+  const stShow = LV_ST.filter(([k]) => k !== "mix" || ds.length > 1);
+  const legend = dayBar + `<div class="lv-stlg"><button data-lst="" class="${sts.length ? "" : "on"}">전체 ${base.length}</button>${stShow.map(([k, l, c]) => `<button data-lst="${k}" class="${sts.includes(k) ? "on" : ""}"><i style="background:${c}"></i>${l} ${cnt[k] || 0}</button>`).join("")}</div>`;
   const shown = list.slice(0, S.liveLimit);
   const stOf = new Map(rows.map((x) => [x.h, x.st])), mOf = new Map(rows.map((x) => [x.h, x.m]));
   const ex = !!S.lvExtra, nCol = ex ? 11 : 9;
   const tog = `<button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center">${list.length}명${tog}</div>
-  <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${q.d === k ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
+  <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${ds.includes(k) ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
   ${shown.map((h) => { const mc = lvMasterCells(mOf.get(h), L.H.indexOf(h)); return `<tr class="st-${stOf.get(h)}">
     <td class="${h.grade ? "g-" + esc(h.grade) : ""}" style="font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${h.manual ? `<div style="font-size:10.5px;font-weight:500;color:var(--red)">자동판정 ${esc(h.manual)}</div>` : ""}</td>
     <td>${esc(h.field)}</td>
@@ -5042,9 +5052,9 @@ function lvBind() {
     toast(`${h.name || h.org} 공문을 채웠어요.`);
   });
   body.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { S.sumTab = b.dataset.st; renderLive(); });
-  body.querySelectorAll("[data-ldy]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; S.liveQ.h.d = b.dataset.ldy; renderLive(); });
+  body.querySelectorAll("[data-ldy]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; const k = b.dataset.ldy; const cur = lvArr(S.liveQ.h.d); S.liveQ.h.d = !k ? [] : cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]; renderLive(); });
   body.querySelectorAll("[data-lvx]").forEach((b) => b.onclick = () => { S.lvExtra = !S.lvExtra; lsSet("wft26-lv-extra", S.lvExtra); renderLive(); });
-  body.querySelectorAll("[data-lst]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; S.liveQ.h.st = b.dataset.lst; renderLive(); });
+  body.querySelectorAll("[data-lst]").forEach((b) => b.onclick = () => { S.liveQ.h = S.liveQ.h || {}; const k = b.dataset.lst; const cur = lvArr(S.liveQ.h.st); S.liveQ.h.st = !k ? [] : cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]; renderLive(); });
   body.querySelectorAll("[data-crit-sp]").forEach((b) => b.onclick = () => { S.critSp = !S.critSp; renderLive(); });
   body.querySelectorAll("[data-lf]").forEach((el) => {
     el.addEventListener(el.tagName === "INPUT" ? "input" : "change", () => {
