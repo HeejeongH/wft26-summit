@@ -1715,9 +1715,9 @@ function repKeyNames() {
   return row.slice(2).flatMap((c) => String(c || "").split("\n")).map((l) => l.replace(/^[•\s]+/, "").replace(/\s*\(.*$/, "").trim()).filter(Boolean);
 }
 // 내부 인원(시트 「운영 명단」 탭 1·2그룹: 연구실·학과·과천·밥스누·최고책임자과정)을 초청 현황 보고에 등급 「내부」로 넣음
-function repStaffRows(st) {
+function repStaffRows(st, inv) {
   const T = (v) => v === true || String(v).toUpperCase() === "TRUE";
-  return (st || []).filter((s) => String(s[1] || "").trim() && String(s[0] || "").trim() && !["이기원", "정성미", "권오상"].includes(String(s[1]).trim())).map((s) => {  // 세 분은 초청 명단에도 있어 거기서 한 번만 셈
+  return (st || []).filter((s) => String(s[1] || "").trim() && String(s[0] || "").trim() && !["이기원", "정성미", "권오상"].includes(String(s[1]).trim()) && !(inv && /협의회|밥스누/.test(String(s[0])) && inv.has(String(s[1]).trim()))).map((s) => {  // 세 분은 초청 명단에도 있어 거기서 한 번만 셈
     const grp = String(s[0]).replace(/\(.*\)$/, "").trim(), bits = [3, 4, 5, 6, 7, 8, 9].map((c) => (T(s[c]) ? "1" : "-")).join("");
     const nm = String(s[1]).trim();
     return { name: nm.startsWith("(") ? grp + " (예정)" : nm.replace("(이마트)", ""), org: String(s[2] || grp).trim(), title: "", field: "내부 인원", grade: "내부", gfull: "내부", sub: /졸업/.test(String(s[0])) ? String(s[0]).trim() : grp === "과천" ? "과천센터" : grp,
@@ -2668,8 +2668,9 @@ const GRP_ALUMNI = {};  // 11.30: 7명은 푸드테크학과 3기·과천센터(
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
 // 한 사람 → [그룹 번호, 하위 줄 이름]. 실무위원회 → 3그룹 / 국회·정부·지자체 → 4그룹 / 대한상의 → 5그룹 / 나머지는 회원기관 표시로 3그룹·6그룹
 function grpPath(o) {
-  { const nm0 = String(o.name || "").trim(); if (GRP_HY.includes(nm0)) return [0, "협의회"];
-    if (GRP_BOB.includes(nm0)) return [0, "밥스누"];
+  { const nm0 = String(o.name || "").trim(); const sf0 = o.staff == null ? null : String(o.staff);  // 운영 명단 줄은 소속분야가 맞을 때만(동명이인: 사업화교육 이상준, 졸업생 김형서 등)
+    if (GRP_HY.includes(nm0) && (sf0 == null || /협의회/.test(sf0))) return [0, "협의회"];
+    if (GRP_BOB.includes(nm0) && (sf0 == null || /밥스누/.test(sf0))) return [0, "밥스누"];
     if (GRP_LAB.includes(nm0) && (nm0 === "윤정한" || (o.staff != null && /과천|연구실/.test(String(o.staff))))) return [0, "서울대 연구실"]; }
   if (o.staff != null && GRP_ALUMNI[String(o.name || "").trim()]) return [1, "최고책임자과정"];
   if (o.staff != null && /실무위원회/.test(String(o.staff))) return [2, "실무위원회"];
@@ -4571,7 +4572,7 @@ async function liveLoad(silent) {
       const built = buildGuestRows(va.slice(1), vb);
       const sdoc = { rows: built.rows, masterCount: built.masterCount, hwpCount: built.hwpCount, syncedAt: Date.now(), syncedBy: me };
       if (JSON.stringify(sdoc).length > 240000) sdoc.rows.forEach((r) => { r.note = (r.note || "").slice(0, 60); r.hwpNote = (r.hwpNote || "").slice(0, 60); });
-      S.sheet = sdoc; if (window.__STATIC) { try { S.report = buildReport(built.rows.concat(repStaffRows(S.live && S.live.st)), "auto", ""); renderReport(); } catch (e) {} } renderGmPick(); if ($("gmBulk").style.display !== "none") renderGb();
+      S.sheet = sdoc; if (window.__STATIC) { try { S.report = buildReport(built.rows.concat(repStaffRows(S.live && S.live.st, new Set(built.rows.map((r) => String(r.name || "").trim())))), "auto", ""); renderReport(); } catch (e) {} } renderGmPick(); if ($("gmBulk").style.display !== "none") renderGb();
       if (S.db && !S.readOnly) await S.db.doc("sheet/latest").set(sdoc);
       if (!silent) {
         const lg = await ledgerSync(mcp, va.slice(1));
