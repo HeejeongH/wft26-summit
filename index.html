@@ -1849,6 +1849,12 @@ const AG_SES = [["15일", "갈라디너"], ["16일", "개막식"], ["16일", "�
 const AG_DAYS = [["15일", "갈라디너", [0]], ["16일", "개막식·오찬·일반세션", [1, 2, 3]], ["17일", "특별세션·오찬·일반세션", [4, 5, 6]]];
 const AG_G = ["VVIP", "VIP", "Special", "기타"];  // 등급(초청 기준) — 그룹(1~6그룹)과는 별개 축
 // 취합 명단 한 줄 → 그룹 [번호, 하위 줄] (보고의 「참석 확정」 표와 같은 grpPath 기준)
+// 취합 명단 한 줄에 해당하는 「운영 명단」 줄들: 이름이 똑같거나, 운영 명단 쪽에만 괄호 구분이 붙은 경우(김남현 ↔ 김남현(뉴헤리티지))는 소속까지 맞을 때
+const nmBase = (v) => String(v || "").replace(/\(.*?\)/g, "").trim();
+function agStaffOf(r, needOrg) {
+  const nm = String(r[1] || "").trim(), all = (S.live && S.live.st) || [];
+  return all.filter((x) => { const sn = String(x[1] || "").trim(); if (sn === nm) return !needOrg || orgSame(String(r[2] || ""), x[2]); return sn !== nmBase(sn) && nmBase(sn) === nm && orgSame(String(r[2] || ""), x[2]); });
+}
 function agGrp(r) {
   const a = r[0] || "", d = r[3] || "", nm = r[1];
   const g = d.match(/^[123]그룹·(.+?)(?:·(?:운영|입금) 명단.*)?$/); if (g) return grpPath({ staff: g[1], name: nm });
@@ -1856,8 +1862,8 @@ function agGrp(r) {
   const hit = (xs) => xs.find((x) => String(r[2] || "").startsWith(String(x[5] || "").trim())) || xs[0];
   const inv = rr.filter((x) => String(x[4] || "").trim() === nm);
   if (inv.length) { const x = hit(inv); return grpPath({ field: x[3], org: x[5], title: x[6], name: x[4], note: x[28], grade: String(x[1] || "").trim() }); }
-  const st = ((S.live && S.live.st) || []).filter((x) => String(x[1] || "").trim() === nm);
-  if (st.length && !/^미정/.test(String(nm || "").trim())) return grpPath({ staff: st[0][0], name: nm });  // 「미정」은 이름이 같아도 다른 사람 → 운영 명단의 미정과 묶지 않음
+  const st = agStaffOf(r);
+  if (st.length && !/^미정/.test(String(nm || "").trim())) return grpPath({ staff: st[0][0], name: st[0][1] });  // 「미정」은 이름이 같아도 다른 사람 → 운영 명단의 미정과 묶지 않음
   return [GRP_ETC, /입금 명단/.test(a) ? "입금 명단" : "참가등록·설문"];
 }
 // 한 사람이 속한 모든 그룹 줄 (운영 명단 여러 줄 + 초청 명단) — 그룹별로는 각각 세고 합계는 한 번만
@@ -1865,7 +1871,7 @@ function agGrpAll(r) {
   const nm = String(r[1] || "").trim(), base = agGrp(r), out = [base];
   if (!nm || /^미정/.test(nm)) return out;
   const fromInv = /^초청 명단/.test(r[0] || "");
-  ((S.live && S.live.st) || []).filter((x) => String(x[1] || "").trim() === nm && (!fromInv || orgSame(String(r[2] || ""), x[2]))).forEach((x) => out.push(grpPath({ staff: x[0], name: nm })));
+  agStaffOf(r, fromInv).forEach((x) => out.push(grpPath({ staff: x[0], name: String(x[1] || "").trim() })));
   const seen = new Set(); return out.filter((p) => { const k = p[0] + "/" + (p[1] || ""); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 const agGrade = (r) => { if (!/^초청 명단/.test(r[0] || "")) return "기타"; const d = r[3] || ""; return d === "VVIP" || d === "VIP" ? d : /^Special/.test(d) ? "Special" : "기타"; };
