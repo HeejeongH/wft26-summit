@@ -2645,8 +2645,10 @@ const RS_CV_G = ["VVIP", "VIP", "Special", "기타"];  // 기타 = 동행 + 내�
 // 12.02: 1그룹 맨 위 「협의회」 — 이 순서대로. 초청 명단에 있던 이기원·정성미·권오상도 3그룹(WFT 조직위)에서 빼서 여기로
 const GRP_HY = ["이기원", "정성미", "권오상", "이정민", "이상준", "김슬기(협의회)", "임지원", "서상우"];
 // 12.02: 서울대 연구실 이름 순서
-const GRP_LAB = ["이보경", "곽민재", "최현아", "김선의", "이준영", "안병민", "김예은", "황희정", "오성만", "유정연", "김지우", "류혜리", "엄찬영", "임나리", "홍재원", "안도영", "오민하", "김서영"];
-const grpOrd = (n) => { n = String(n || "").trim(); const i = GRP_HY.indexOf(n), j = GRP_LAB.indexOf(n); return i >= 0 ? i : j >= 0 ? 100 + j : 999; };
+const GRP_LAB = ["윤정한", "황희정", "안병민", "이준영", "김예은", "유정연", "오성만", "김지우", "류혜리", "엄찬영", "Andrua Haque", "임나리", "홍재원", "김서영", "오민하", "안도영", "길민규", "박지현"];
+// 12.02: 밥스누 이름 순서 (뒤에 이름 미정 5명)
+const GRP_BOB = ["김형서", "박정현", "김지현", "최현"];
+const grpOrd = (n) => { n = String(n || "").trim(); const i = GRP_HY.indexOf(n), b = GRP_BOB.indexOf(n), j = GRP_LAB.indexOf(n), mj = n.match(/밥스누 이름 미정 #(\d+)/); return i >= 0 ? i : b >= 0 ? 200 + b : mj ? 210 + +mj[1] : j >= 0 ? 100 + j : 999; };
 const GRP1 = [["협의회", ["협의회"]], ["서울대 연구실", ["서울대 연구실(연구원)", "서울대 연구실(책임연구원)", "서울대 연구실(학생)", "서울대 연구실(선생님)", "서울대 연구실"]], ["과천센터", ["과천", "과천센터"]], ["밥스누", ["밥스누"]], ["푸드테크학과", ["푸드테크학과(3기)", "푸드테크학과"]], ["블루푸드테크학과", ["블루푸드테크학과(1기)", "블루푸드테크학과"]], ["최고책임자과정", ["최고책임자과정(하루)", "최고책임자과정"]]];
 const GRP_F = ["WFT 조직위", "기업·금융", "학계", "언론･문화계", "국제기구･주한 외교대사"];  // 3그룹(회원)·6그룹(비회원) 아래 분야 줄
 const GRPS = ["1그룹 연구원·밥스누·재학생", "2그룹 졸업생", "3그룹 WFT 회원", "4그룹 국회·정부·지자체", "5그룹 대한상의·금융·학계·언론문화", "6그룹 주한외교대사·국제기구·해외파트너", "기타"];
@@ -2663,8 +2665,9 @@ const GRP_ALUMNI = {};  // 11.30: 7명은 푸드테크학과 3기·과천센터(
 const fKey = (x) => String(x || "").replace(/[\s·･・.]/g, "");
 // 한 사람 → [그룹 번호, 하위 줄 이름]. 실무위원회 → 3그룹 / 국회·정부·지자체 → 4그룹 / 대한상의 → 5그룹 / 나머지는 회원기관 표시로 3그룹·6그룹
 function grpPath(o) {
-  { const nm0 = String(o.name || "").trim(); if (GRP_HY.includes(nm0) && !(nm0 === "이정민" && o.staff == null && o.field && !/WFT 조직위/.test(String(o.field)))) return [0, "협의회"];
-    if (GRP_LAB.includes(nm0) && o.staff != null && /과천|연구실/.test(String(o.staff))) return [0, "서울대 연구실"]; }
+  { const nm0 = String(o.name || "").trim(); if (GRP_HY.includes(nm0)) return [0, "협의회"];
+    if (GRP_BOB.includes(nm0)) return [0, "밥스누"];
+    if (GRP_LAB.includes(nm0) && (nm0 === "윤정한" || (o.staff != null && /과천|연구실/.test(String(o.staff))))) return [0, "서울대 연구실"]; }
   if (o.staff != null && GRP_ALUMNI[String(o.name || "").trim()]) return [1, "최고책임자과정"];
   if (o.staff != null && /실무위원회/.test(String(o.staff))) return [2, "실무위원회"];
   if (o.staff != null && /WFT 회원기관/.test(String(o.staff))) return [2, /금융|투자|인베스트/.test(String(o.staff)) ? "금융" : "기업"];
