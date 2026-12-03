@@ -5100,14 +5100,14 @@ function lvRenderHwp(L) {
     <td><b style="font-weight:600">${esc(h.org)}</b>${h.title ? `<div style="color:var(--muted)">${esc(h.title)}</div>` : ""}</td>
     <td style="text-align:center">${esc(h.role)}</td>${mc.days}${ex ? mc.sent + `<td class="bio">${esc(h.bio)}</td>` : ""}</tr>`; };
   const opRow = ({ o, gi, st }) => `<tr class="st-${st}">
-    <td style="font-weight:800;text-align:center;color:#1d4ed8">${esc(GRPS[gi] || "기타")}<div style="font-size:10.5px;font-weight:500;color:var(--muted)">운영 명단</div></td>
+    <td style="font-weight:800;text-align:center;color:#1d4ed8;white-space:nowrap">${esc(GRPS[gi] || "기타")}<div style="font-size:10.5px;font-weight:500;color:var(--muted)">운영 명단</div></td>
     <td>${esc(o[0] || "")}</td>
     <td><span style="color:#b6bccb">-</span></td>
     <td class="nm">${esc(o[1])}</td>
     <td><b style="font-weight:600">${esc(o[2] || "")}</b></td>
     <td style="text-align:center"></td><td class="mc">${oDay(o[3])}</td><td class="mc">${oDay(o[4])}</td><td class="mc">${oDay(o[7])}</td>${ex ? `<td class="mc"><span style="color:#b6bccb">-</span></td><td class="bio"></td>` : ""}</tr>`;
   return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center">${rows.length}명${tog}</div>
-  <div class="lv-tbl lv-all"><table><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${ds.includes(k) ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
+  <div class="lv-tbl lv-all"><table style="table-layout:fixed;width:100%;min-width:${ex ? 1240 : 980}px"><colgroup><col style="width:112px"><col style="width:130px"><col style="width:150px"><col style="width:150px"><col><col style="width:84px"><col style="width:78px"><col style="width:78px"><col style="width:78px">${ex ? '<col style="width:110px"><col style="width:260px">' : ""}</colgroup><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${ds.includes(k) ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
   ${shown.map((x) => (x.o ? opRow(x) : invRow(x))).join("") || `<tr><td colspan="${nCol}" class="empty">해당하는 사람이 없어요.</td></tr>`}
   </tbody></table></div>${rows.length > shown.length ? `<button class="btn lv-more" data-lmore>더 보기 (${rows.length - shown.length}명 남음)</button>` : ""}`;
 }
