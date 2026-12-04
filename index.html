@@ -4676,6 +4676,12 @@ async function liveLoad(silent) {
         const key = (n) => { const m = String(n).match(/^(.+?)\s*\/?\s*(?:OOO|ooo|ㅇㅇㅇ|○○○)(?:\s*#\d+)?$/); return m ? m[1].trim() : ""; };
         const pay = new Map(); S.agRows.forEach((r) => { const k = key(r[1]); if (k && /입금 명단/.test(r[0]) && !pay.has(k)) pay.set(k, r); });
         S.agRows = S.agRows.filter((r) => { const k = key(r[1]), t = k && pay.get(k); if (!t || t === r || /입금 명단/.test(r[0])) return true; for (let c = 4; c <= 10; c++) if (r[c] === "●") t[c] = "●"; return false; }); }
+      { // 참가등록에 괄호 없이 적힌 이름(「김남현」)과 명단에서 괄호로 구분한 이름(「김남현(뉴헤리티지)」)이 소속까지 같으면 한 사람으로 합침 (괄호 쪽 줄을 남기고 세션은 합침)
+        const base = (n) => String(n || "").replace(/\(.*?\)/g, "").trim();
+        const tag = S.agRows.filter((r) => { const n = String(r[1] || "").trim(); return n !== base(n) && base(n); });
+        S.agRows = S.agRows.filter((r) => { const n = String(r[1] || "").trim(); if (!n || n !== base(n)) return true;
+          const t = tag.filter((x) => base(x[1]) === n && orgSame(String(r[2] || ""), String(x[2] || "")));
+          if (t.length !== 1) return true; for (let c = 4; c <= 10; c++) if (r[c] === "●") t[0][c] = "●"; return false; }); }
     } catch { S.agRows = S.agRows || []; }
     try { const rr = await call("운영 명단!A4:M2000");   // 운영 명단(1~3그룹) — 티켓 집계
       (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
