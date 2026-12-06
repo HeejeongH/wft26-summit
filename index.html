@@ -4823,6 +4823,15 @@ function tkInvRows(k) {  // 「초청 명단」에서 이 세션 칸이 미정·
   };
   return all.slice(1).map((r) => ({ n: lvS(r[cN]), g: lvS(r[cG]), grp: grpOf(r), o: [lvS(r[cO]), lvS(r[cT])].filter(Boolean).join(" "), v: lvS(r[cS]) })).filter((x) => x.n);
 }
+function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 여부 + 예산 파일 등록 명단(예정·입금 금액)
+  let pay = ""; try { pay = m.r ? agPay(m.r) : ""; } catch (e) {}
+  const nk = normName(m.n), reg = (window.WFT_REG || []).filter((x) => normName(x["성명"]) === nk && x["현황"] !== "취소");
+  const ex = reg.reduce((t, x) => t + (Number(x["입금예정액"]) || 0), 0), pd = reg.reduce((t, x) => t + (Number(x["입금액"]) || 0), 0), st = reg.map((x) => x["현황"]).filter(Boolean)[0] || "";
+  const when = reg.map((x) => x["입금일"]).filter(Boolean)[0] || "";
+  if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: when ? when.slice(5).replace("-", "/") + " 입금" : "" };
+  if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "등록 · 입금 전", c: "#dc2626", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
+  return { k: "free", t: "초청·무료", c: "#6b7280", amt: 0, sub: "" };
+}
 function tkSesLists(TK, people, on, KEYF, GV) {
   const k = Math.min(S.tkSes, TK.length - 1);
   const passF = (gradeOrGrp) => S.tkGF === "전체" || gradeOrGrp === S.tkGF;
@@ -4839,8 +4848,9 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const tabs = TK.map((t, i) => { const a = i === k; return `<button data-tkses="${i}" style="flex:none;border:1px solid ${a ? "#1e3a8a" : "#e6e9f0"};background:${a ? "#1e3a8a" : "#fff"};color:${a ? "#fff" : "#374151"};border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.2"><span style="display:block;font-size:11px;opacity:.75">${t[0]}</span><b style="font-size:13.5px;white-space:nowrap">${esc(t[1])}</b> <span style="font-size:12px;opacity:.8">${use[i]}</span></button>`; }).join("");
   const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
   const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
-  const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733">${esc(x.n)}${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div></div>`;
-  const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" ") }; });
+  const payTag = (x) => (x.pay ? `<div style="margin-top:3px"><span style="font-size:11px;font-weight:700;color:${x.pay.c};background:${x.pay.c}1a;border-radius:5px;padding:1px 6px">${esc(x.pay.t)}</span>${x.pay.amt ? `<span style="font-size:11.5px;font-weight:700;color:${x.pay.c};margin-left:5px">${Number(x.pay.amt).toLocaleString("ko-KR")}원</span>` : ""}${x.pay.sub ? `<span style="font-size:11px;color:#9ca3af;margin-left:5px">${esc(x.pay.sub)}</span>` : ""}</div>` : "");
+  const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733">${esc(x.n)}${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div>${payTag(x)}</div>`;
+  const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m) }; });
   const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
   okX.sort((a, b) => gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
   const withHeads = (xs) => { let last = null; return xs.map((x) => { const g = GORD.includes(x.g) ? x.g : "그 외"; const h = g !== last ? `<div style="padding:6px 10px;font-size:11.5px;font-weight:800;color:${GCL[g] || "#6b7280"};background:#f7f8fb">${esc(g)} ${xs.filter((y) => (GORD.includes(y.g) ? y.g : "그 외") === g).length}</div>` : ""; last = g; return h + prow(x); }).join(""); };
@@ -4855,7 +4865,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     @media(max-width:900px){.tkcols{grid-template-columns:minmax(0,1fr)}.tkseg{display:flex}.tkbox{display:none}.tkbox.on{display:block}}</style>
   <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px">${tabs}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
+    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 전 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · 초청·무료 ${okX.filter((x) => x.pay && x.pay.k === "free").length})</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
     <span style="flex:1"></span>
     <button id="tkPdf" class="btn">PDF로 받기</button>
     <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
@@ -5726,7 +5736,7 @@ document.addEventListener("click", (ev) => {
   const r = ev.target.closest && ev.target.closest("#bdBoard [data-bdreg]"); if (r) { const k = r.dataset.bdreg; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); redrawDetail(); }
 });
 document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
-window.renderBudget = renderBudget;
+window.renderBudget = renderBudget; window.WFT_REG = BD.reg || [];
 renderBudget();
 }
 </script>
