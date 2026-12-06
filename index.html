@@ -5701,7 +5701,11 @@ const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
 const F = { cat: "", tab: "inc", incCat: "", incState: "", expCat: "", expState: "" }, OPEN = new Set();
 const regKey = (n) => String(n || "").replace(/\s*-\s*개별등록$/, "(개별)").replace(/\s/g, "");
-const regOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (BD.reg || []).filter((x) => regKey(x["등록구분"]) === regKey(r["기관명"])) : []);
+const regOf = (r) => {  // 「입금 명단」 P열 예산 구분 전체(_pk)와 같은 줄이 있으면 그 줄로, 없으면 앞부분(등록구분)으로
+  if (!/기존 회원 등록/.test(r["구분"])) return [];
+  const keys = new Set(BD.income.filter((y) => /기존 회원 등록/.test(y["구분"])).map((y) => regKey(y["기관명"]))), me = regKey(r["기관명"]);
+  return (BD.reg || []).filter((x) => { const pk = regKey(x._pk || x["등록구분"]); return pk === me || (!keys.has(pk) && regKey(x["등록구분"]) === me); });
+};
 const inc = BD.income.filter((r) => r["수입산정"] === "포함" && !r._parent);
 const K = { 예정: sum(inc, "예정액"), 입금: sum(inc, "입금액"), 지출: sum(BD.expense, "금액"), 지급: sum(BD.expense, "지급액") };
 K.미수 = K.예정 - K.입금; K.미지급 = K.지출 - K.지급; K.손익 = K.예정 - K.지출; K.부족 = Math.max(0, K.지출 - K.예정);
@@ -5748,7 +5752,7 @@ const grouped = (rows, cols, sums) => {
   }).join("") + `</table></div>`;
 };
 const NEED_FEE = 1000000, feeOf = (x) => (x && x.free) ? 0 : (x && x.bob) ? NEED_FEE : Math.max(1, (String((x && x.d) || "").match(/\d+/g) || []).length) * NEED_FEE, feeSum = (a) => (a || []).reduce((t, x) => t + feeOf(x), 0), NEED_SINGLE = { uni: [], biz: [], snu: [], ft: [], blue: [], gc: [], ceo: [], ceoG: [], bob: [], labG: [], kmu: [] };
-const singleOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (/^기업\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.biz : /^대학\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.uni : r["기관명"] === "서울대_기타과제" ? NEED_SINGLE.snu : r["기관명"] === "서울대_푸드테크학과" ? NEED_SINGLE.ft : r["기관명"] === "서울대_블루푸드테크학과" ? NEED_SINGLE.blue : r["기관명"] === "서울대_과천센터" ? NEED_SINGLE.gc : r["기관명"] === "서울대_최고책임자과정" ? NEED_SINGLE.ceo : r["기관명"] === "서울대_최고책임자과정_졸업" ? NEED_SINGLE.ceoG : r["기관명"] === "밥스누(김형서)" ? NEED_SINGLE.bob : r["기관명"] === "서울대_연구실_졸업" ? NEED_SINGLE.labG : r["기관명"] === "국민대(양희)" ? NEED_SINGLE.kmu : null) : null);
+const singleOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (/^기업\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.biz : /^대학\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.uni : /^서울대_기타과제( · 식품부산물)?$/.test(r["기관명"]) ? NEED_SINGLE.snu : r["기관명"] === "서울대_푸드테크학과" ? NEED_SINGLE.ft : r["기관명"] === "서울대_블루푸드테크학과" ? NEED_SINGLE.blue : r["기관명"] === "서울대_과천센터" ? NEED_SINGLE.gc : r["기관명"] === "서울대_최고책임자과정" ? NEED_SINGLE.ceo : r["기관명"] === "서울대_최고책임자과정_졸업" ? NEED_SINGLE.ceoG : r["기관명"] === "밥스누(김형서)" ? NEED_SINGLE.bob : r["기관명"] === "서울대_연구실_졸업" ? NEED_SINGLE.labG : r["기관명"] === "국민대(양희)" ? NEED_SINGLE.kmu : null) : null);
 function needRows() {
   NEED_SINGLE.uni = []; NEED_SINGLE.biz = []; NEED_SINGLE.snu = []; NEED_SINGLE.ft = []; NEED_SINGLE.blue = []; NEED_SINGLE.gc = []; NEED_SINGLE.ceo = []; NEED_SINGLE.ceoG = []; NEED_SINGLE.bob = []; NEED_SINGLE.labG = []; NEED_SINGLE.kmu = [];
   const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
@@ -5767,7 +5771,7 @@ function needRows() {
 let DUP = {};
 const PH = new Set(BD.phone || []), phN = (n) => String(n || "").replace(/\(.*?\)|\s/g, ""), phChip = (n) => (PH.has(phN(n)) ? ` <span title="이교수님 전화 명단" style="font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:5px;padding:0 5px">☎ 교수님</span>` : "");
 const shortAt = (t) => String(t || "").replace("과천시 연구지원센터", "과천센터").replace("블루푸드테크학과", "블루푸드").replace("푸드테크학과", "푸드테크").replace("최고책임자과정", "최고책임자").replace(/\(.*?\)/, "").trim();
-const SUBN = { 서울대_푸드테크학과: "푸드테크학과", 서울대_블루푸드테크학과: "블루푸드테크학과", 서울대_과천센터: "과천시 연구지원센터", 서울대_최고책임자과정: "최고책임자과정 (재학)", 서울대_최고책임자과정_졸업: "최고책임자과정 (졸업생)", 서울대_연구실_졸업: "연구실 졸업생", 서울대_인력양성: "푸드테크융합전공", 서울대_기타과제: "연구실" };
+const SUBN = { 서울대_푸드테크학과: "푸드테크학과", 서울대_블루푸드테크학과: "블루푸드테크학과", 서울대_과천센터: "과천시 연구지원센터", 서울대_최고책임자과정: "최고책임자과정 (재학)", 서울대_최고책임자과정_졸업: "최고책임자과정 (졸업생)", 서울대_연구실_졸업: "연구실 졸업생", 서울대_인력양성: "푸드테크융합전공", 서울대_기타과제: "연구실", "서울대_기타과제 · 식품부산물": "식품부산물 과제", "서울대_기타과제 · 블루푸드테크학과 과제": "블루푸드테크학과 과제", "서울대_블루푸드테크학과 · 현장애로 1인 200만원": "블루푸드 현장애로 (기업 1인 200만원)" };
 function dupMap(AUG) {  // 두 곳에 걸친 사람: 위쪽 줄에서만 금액 계산, 아래쪽 줄에는 (중복) 회색으로
   const T = typeof window.WFT_TAGS === "function" ? window.WFT_TAGS() : null; if (!T) return {};
   const N = window.WFT_NORM || ((x) => String(x || "").replace(/\(.*?\)|\s/g, ""));
@@ -5776,7 +5780,7 @@ function dupMap(AUG) {  // 두 곳에 걸친 사람: 위쪽 줄에서만 금액 
     (r._need || []).forEach((x) => add(x.n)); (singleOf(r) || []).forEach((x) => add(x.n)); if (nm && !r._need) regOf(r).filter((x) => x["현황"] !== "취소").forEach((x) => add(x["성명"])); });
   const vote = new Map(); T.forEach((v, k) => { if (v.tags.length === 1 && prim.has(k)) { const m = vote.get(v.tags[0]) || new Map(); m.set(prim.get(k), (m.get(prim.get(k)) || 0) + 1); vote.set(v.tags[0], m); } });
   const tagRow = (tg) => { if (/최고책임자과정\(졸업생\)/.test(tg)) return "서울대_최고책임자과정_졸업"; if (/최고책임자과정\(재학\)/.test(tg)) return "서울대_최고책임자과정"; if (/서울대 연구실\(졸업생\)/.test(tg)) return "서울대_연구실_졸업"; const m = vote.get(tg); if (!m) return null; const a = [...m.entries()].sort((x, y) => y[1] - x[1]), tot = a.reduce((t, x) => t + x[1], 0); return a[0][1] >= 2 && a[0][1] / tot >= 0.6 ? a[0][0] : null; };
-  const D = {}; T.forEach((v, k) => { const p = prim.get(k); if (!p) return; v.tags.forEach((tg) => { const rw = tagRow(tg); const lab = (x) => (/^서울대_(기타과제|인력양성)$/.test(x) ? "lab" : x); if (rw && lab(rw) !== lab(p)) { D[rw] = D[rw] || []; if (!D[rw].some((x) => x.k === k)) D[rw].push({ k, n: v.n, o: v.o, d: v.d, at: SUBN[p] || p }); } }); });
+  const D = {}; T.forEach((v, k) => { const p = prim.get(k); if (!p) return; v.tags.forEach((tg) => { const rw = tagRow(tg); const lab = (x) => (/^서울대_(기타과제|인력양성)/.test(x) ? "lab" : x); if (rw && lab(rw) !== lab(p)) { D[rw] = D[rw] || []; if (!D[rw].some((x) => x.k === k)) D[rw].push({ k, n: v.n, o: v.o, d: v.d, at: SUBN[p] || p }); } }); });
   return D;
 }
 function incRows() {
@@ -5983,7 +5987,7 @@ renderBudget();
         const pk = str(c[15]), [key, sub] = pk.split(/\s*·\s*/), st0 = str(c[13]) || "", free = /무료/.test(st0), paid = /입금완료/.test(st0);
         const days = [T(c[5]) ? "15" : "", [6, 7, 8].some((k) => T(c[k])) ? "16" : "", [9, 10, 11].some((k) => T(c[k])) ? "17" : ""].filter(Boolean);
         const n = num(c[12]) || days.length, ex = free ? 0 : n * 1000000;
-        return { 등록구분: key, 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
+        return { 등록구분: key, _pk: pk.replace(/\s*·\s*/g, " · "), 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
           입금예정액: ex, 입금액: paid ? ex : 0, 현황: free ? "무료" : paid ? "입금완료" : "미입금(예정)", 입금일: null, 비고: str(c[14]),
           _star: sub && STAR.test(sub) ? (/현장애로/.test(sub) ? "블루푸드 현장애로 (기업 등록, 1인 200만원)" : sub) : null, _tag: sub && !STAR.test(sub) ? sub : null };
       });
