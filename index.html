@@ -4705,6 +4705,7 @@ async function liveLoad(silent) {
     if (!va || !vb) throw { message: "시트 내용을 읽지 못했어요." };
     const me = await myId();
     S.live = liveParse(va[0], va.slice(1), vb, vc, Date.now(), window.__STATIC ? "" : me);
+    try { S.live.inv8 = valuesOf(a) || []; } catch { S.live.inv8 = []; }
     try { S.live.rr = (valuesOf(a) || []).slice(1).filter((r) => String((r || [])[4] || "").trim()); { // 내부 인원 = 「운영 명단」 탭 1·2그룹 → [세부, 성명, 소속·직책, 15일…17일 오후]
       let op = []; try { op = valuesOf(await call("운영 명단!A4:M2000")) || []; } catch (e) {}
       if (!op.some((x) => /^[123]그룹/.test(String((x || [])[0] || ""))) && window.__opLast) op = window.__opLast; else if (op.length) window.__opLast = op;  // 운영 명단을 못 읽으면 바로 전에 읽은 것을 씀(대상이 0으로 꺼지지 않게)
@@ -4794,6 +4795,104 @@ const tkGB = (g) => { g = String(g || "").trim(); if (/실무진$/.test(g)) retu
 S.tkGF = S.tkGF || "전체";
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkg]"); if (b) { S.tkGF = b.dataset.tkg; renderLive(); } });
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkv]"); if (b) { S.tkView = b.dataset.tkv; S.tkGF = "전체"; renderLive(); } });
+/* ===== 12.06 티켓 현황: 세션 탭 → 확정·미확정·불참 세 칸 (보기 전용, 체크는 Claude 「세션별 참석 관리」 페이지) ===== */
+const TK_CHECK_URL = "https://claude.ai/artifact/FSDNStFo8LJqdaT8smfrGx";
+const TK_SES_HEAD = ["15일(전야제)", "16일(오전개막)", "16일(개막오찬)", "16일(오후포럼)", "17일(오전세션)", "17일(2일차오찬)", "17일(오후밋업)"];
+S.tkSes = S.tkSes || 0; S.tkCol = S.tkCol || "ok";
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-tkses]"); if (b) { S.tkSes = +b.dataset.tkses; renderLive(); return; }
+  const c = e.target.closest && e.target.closest("[data-tkcol]"); if (c) { S.tkCol = c.dataset.tkcol; renderLive(); return; }
+  const p = e.target.closest && e.target.closest("#tkPdf"); if (p) tkSesPdf();
+});
+const TK_GTC = ["#2563eb", "#0891b2", "#059669", "#d97706", "#dc2626", "#7c3aed"];
+const tkGNum = (g) => { const m = /^(\d)그룹/.exec(String(g || "")); return m ? +m[1] : 0; };
+function tkInvRows(k) {  // 「초청 명단」에서 이 세션 칸이 미정·불참인 사람 (열 이름으로 찾아서 시트 열 순서가 바뀌어도 맞게)
+  const all = (S.live && S.live.inv8) || []; if (!all.length) return null;
+  const h = (all[0] || []).map((x) => String(x || "").replace(/\s/g, ""));
+  const ix = (name, def) => { const i = h.indexOf(name); return i < 0 ? def : i; };
+  const cN = ix("성명", 5), cG = ix("구분", 3), cGr = ix("그룹", 1), cO = ix("소속(기관/기업)", 6), cT = ix("부서/직책", 7), cS = ix(TK_SES_HEAD[k], 18 + k);
+  return all.slice(1).map((r) => ({ n: lvS(r[cN]), g: lvS(r[cG]), grp: lvS(r[cGr]), o: [lvS(r[cO]), lvS(r[cT])].filter(Boolean).join(" "), v: lvS(r[cS]) })).filter((x) => x.n);
+}
+function tkSesLists(TK, people, on, KEYF, GV) {
+  const k = Math.min(S.tkSes, TK.length - 1);
+  const passF = (gradeOrGrp) => S.tkGF === "전체" || gradeOrGrp === S.tkGF;
+  const ok = people.filter(({ m }) => on(m, k) && (S.tkGF === "전체" || KEYF(m) === S.tkGF));
+  const seen = new Set(people.filter(({ m }) => on(m, k)).map(({ m }) => normName(m.n)));
+  const inv = tkInvRows(k) || [];
+  const key2 = (x) => (GV ? (tkGNum(x.grp) ? GRPS[tkGNum(x.grp) - 1] : GRPS[GRP_ETC]) : tkGB(x.g));
+  const rank = (x) => { const i = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"].indexOf(x.g); return (i < 0 ? 9 : i) * 10 + (tkGNum(x.grp) || 9); };
+  const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).sort((a, b) => rank(a) - rank(b));
+  return { k, ok, wait: pick("미정"), no: pick("불참"), hasInv: !!(S.live && S.live.inv8 && S.live.inv8.length) };
+}
+function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
+  const L = tkSesLists(TK, people, on, KEYF, GV), k = L.k, r = TK[k];
+  const tabs = TK.map((t, i) => { const a = i === k; return `<button data-tkses="${i}" style="flex:none;border:1px solid ${a ? "#1e3a8a" : "#e6e9f0"};background:${a ? "#1e3a8a" : "#fff"};color:${a ? "#fff" : "#374151"};border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.2"><span style="display:block;font-size:11px;opacity:.75">${t[0]}</span><b style="font-size:13.5px;white-space:nowrap">${esc(t[1])}</b> <span style="font-size:12px;opacity:.8">${use[i]}</span></button>`; }).join("");
+  const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
+  const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
+  const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733">${esc(x.n)}${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div></div>`;
+  const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : L.ok.map(row).join("");
+  const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
+    <div style="padding:11px 12px;border-bottom:3px solid ${color};display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;color:#0b1733">${title}</b><span style="font-size:13px;font-weight:700;color:${color}">${n}명</span></div>
+    <div style="max-height:70vh;overflow:auto">${inner}</div></div>`;
+  const list = (xs) => (!L.hasInv ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px">「새로 불러오기」를 누르면 보여요.</div>` : !xs.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : xs.map(prow).join(""));
+  const seg = [["ok", "확정", L.ok.length, "#047857"], ["wait", "미확정", L.wait.length, "#b45309"], ["no", "불참", L.no.length, "#dc2626"]]
+    .map(([id, t, n]) => `<button data-tkcol="${id}" style="flex:1;border:0;padding:9px;font-weight:700;font-size:13.5px;cursor:pointer;background:${S.tkCol === id ? "#0b1733" : "#fff"};color:${S.tkCol === id ? "#fff" : "#4b5563"}">${t} ${n}</button>`).join("");
+  return `<style>.tkcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}.tkseg{display:none}
+    @media(max-width:900px){.tkcols{grid-template-columns:minmax(0,1fr)}.tkseg{display:flex}.tkbox{display:none}.tkbox.on{display:block}}</style>
+  <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px">${tabs}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
+    <span style="flex:1"></span>
+    <button id="tkPdf" class="btn">PDF로 받기</button>
+    <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
+  </div>
+  <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
+  <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
+  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸 · 체크(참석·미정·불참 바꾸기)는 「체크하러 가기」에서 해요.</div>`;
+}
+async function tkSesPdf() {
+  const btn = $("tkPdf"); if (!window.html2canvas || !window.jspdf) { toast("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."); return; }
+  const D = S.live ? tkPack(S.live) : S.ticket; if (!D) return;
+  const TK = [["12/15", "갈라디너", 50], ["12/16", "개막식", 250], ["12/16", "개막 오찬", 250], ["12/16", "일반세션 1-2", 250], ["12/17", "특별세션", 250], ["12/17", "2일차 오찬", 250], ["12/17", "일반세션 3-4", 250]];
+  const k = Math.min(S.tkSes, 6), boxes = document.querySelectorAll("[data-tkbox]");
+  const take = (id) => [...(document.querySelector(`[data-tkbox="${id}"]`) || document.createElement("div")).querySelectorAll("div[style*='border-top']")].map((d) => {
+    const dv = [...d.children].filter((x) => x.tagName === "DIV"), nm = dv[0], sub = dv[1] ? dv[1].textContent.trim() : "";
+    const txt = (nm && nm.childNodes[0] && nm.childNodes[0].textContent || "").trim();
+    const tags = [...d.querySelectorAll("span")].filter((x) => !dv[1] || !dv[1].contains(x)).map((x) => x.textContent.trim()).filter(Boolean).map((t) => (/^\d$/.test(t) ? "G" + t : t));
+    return [txt, tags.join(" "), sub]; });
+  if (!boxes.length) return;
+  btn.disabled = true; btn.textContent = "PDF 만드는 중…";
+  const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0b1733;font-family:inherit";
+  const tbl = (rows, c) => `<table style="width:100%;border-collapse:collapse;font-size:11px"><tr>${["No", "성명", "등급·그룹", "소속 · 직책"].map((x) => `<th style="background:${c};color:#fff;text-align:left;padding:4px 6px">${x}</th>`).join("")}</tr>${rows.map((r2, i) => `<tr style="background:${i % 2 ? "#fff" : "#f6f7f9"}"><td style="padding:3px 6px;color:#888">${i + 1}</td><td style="padding:3px 6px;font-weight:700;white-space:nowrap">${esc(r2[0])}</td><td style="padding:3px 6px;white-space:nowrap">${esc(r2[1])}</td><td style="padding:3px 6px;color:#444">${esc(r2[2])}</td></tr>`).join("")}</table>`;
+  const ok = take("ok"), wait = take("wait"), no = take("no"), d = new Date();
+  host.innerHTML = `<div style="padding:34px 38px"><div style="font-size:22px;font-weight:800">WFT26 Summit ${TK[k][0]} ${TK[k][1]} 참석 명단</div>
+    <div style="font-size:11px;color:#666;margin:3px 0 10px">${d.toLocaleString("ko-KR")} 기준 · 정원 ${TK[k][2]}석${S.tkGF !== "전체" ? " · " + esc(S.tkGF) + "만" : ""}</div>
+    <div style="font-size:13px;margin-bottom:12px"><b style="color:#047857">확정 ${ok.length}명</b> · <b style="color:#b45309">미확정 ${wait.length}명</b> · <b style="color:#dc2626">불참 ${no.length}명</b></div>
+    <div data-sec style="font-size:15px;font-weight:700;margin:6px 0 4px">1. 확정 (${ok.length}명)</div>${tbl(ok, "#047857")}
+    <div data-sec style="font-size:15px;font-weight:700;margin:16px 0 4px">2. 미확정 (${wait.length}명)</div>${tbl(wait, "#b45309")}
+    <div data-sec style="font-size:15px;font-weight:700;margin:16px 0 4px">3. 불참 (${no.length}명)</div>${tbl(no, "#dc2626")}</div>`;
+  document.body.appendChild(host);
+  try {
+    await document.fonts.ready;
+    const canvas = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff" });
+    const pdf = new jspdf.jsPDF({ unit: "pt", format: "a4", compress: true });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), per = Math.floor(canvas.width * ph / pw);
+    const top = host.getBoundingClientRect().top, sc = canvas.width / host.offsetWidth;
+    const cuts = [...host.querySelectorAll("tr,[data-sec]")].map((e) => Math.round((e.getBoundingClientRect().bottom - top) * sc));
+    let y = 0, first = true;
+    while (y < canvas.height - 2) {
+      let end = Math.min(canvas.height, y + per);
+      if (end < canvas.height) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
+      const part = document.createElement("canvas"); part.width = canvas.width; part.height = end - y;
+      part.getContext("2d").drawImage(canvas, 0, y, canvas.width, end - y, 0, 0, canvas.width, end - y);
+      if (!first) pdf.addPage(); first = false;
+      pdf.addImage(part.toDataURL("image/jpeg", 0.8), "JPEG", 0, 0, pw, (end - y) * pw / canvas.width); y = end;
+    }
+    const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+    await gmSaveFile(`WFT26_${TK[k][1].replace(/\s/g, "")}_참석명단_${ymd}.pdf`, pdf.output("blob"));
+  } catch (e) { if (!e || e.code !== "declined") toast("PDF를 만들지 못했어요."); }
+  finally { host.remove(); btn.disabled = false; btn.textContent = "PDF로 받기"; }
+}
 function lvRenderTicket(L) {
   const TK = [["12/15", "갈라디너", 50, "VVIP"], ["12/16", "개막식", 250, "VVIP·VIP"], ["12/16", "개막 오찬", 250, ""], ["12/16", "일반세션 1-2", 250, "VVIP·VIP·Special·실무진"], ["12/17", "특별세션 Special", 250, "VVIP·VIP·Special"], ["12/17", "2일차 오찬", 250, ""], ["12/17", "일반세션 3-4", 250, "VVIP·VIP·Special·실무진"]];
   const GC = { VVIP: "#b45309", VIP: "#1e3a8a", Special: "#047857", 실무위원회: "#6b7280", 실무진: "#7c3aed", 기타: "#9ca3af" };
@@ -4844,7 +4943,7 @@ function lvRenderTicket(L) {
   </div>
   ${S.live ? tkEditHtml() : ""}
   ${AGL ? `<div style="margin:4px 0 8px"><span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${[["grade", "등급별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span></div>` : ""}<div style="display:flex;flex-wrap:${GV ? "nowrap" : "wrap"};gap:${GV ? 4 : 6}px;margin:0 0 10px;align-items:center;overflow-x:auto">${gbs.map(chip).join("")}</div>
-  <div style="overflow-x:auto;padding-bottom:4px"><div style="display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:8px;min-width:1100px;align-items:start">${TK.map(col).join("")}</div></div>
+  ${tkSesHtml(TK, people, on, KEYF, row, use, GV)}
   ${open.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#4b5563">일정 미정 ${open.length}명 · ${openN}장</summary>
     <div class="lv-tbl" style="margin-top:8px"><table><thead><tr><th>성명</th><th>소속·직책</th><th>매수</th><th>메모</th></tr></thead><tbody>${open.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><b>${r[2]}</b></td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`;
 }
