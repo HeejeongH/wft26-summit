@@ -5814,11 +5814,11 @@ function expTable() {
   ], [["금액", "금액"], ["지급액", "지급"], ["미지급액", "잔액"]]);
 }
 function projTable() {  // 과제별 재원 (구글시트 「예산_수입」 4. 과제별 재원 구역)
-  const P = BD.proj || []; if (!P.length) return `<div class="bd-sub">「예산_수입」 맨 아래 「4. 과제별 재원」에 과제를 적으면 여기 나와요.</div>`;
+  const P = BD.proj || []; if (!P.length) return `<div class="bd-sub">「예산_수입」 후원 행 D열에 과제명을 적으면 여기 나와요.</div>`;
   const nm = (k) => { const r = BD.income.find((x) => x["기관명"] === k); return SUBN[k] ? "서울대 · " + SUBN[k] : (r && r._label ? r._label.replace(/^└\s*/, "") : k); };
   const rows = P.map((p) => ({ ...p, 구분: nm(p.기관) }));
   const tot = sum(rows, "금액");
-  return `<div class="bd-sub" style="margin:-2px 0 8px">과제비로 들어오는 돈을 재원 기관별로 모았어요 · 합계 ${w(tot)}원 · 고칠 곳: 구글시트 「예산_수입」 맨 아래 「4. 과제별 재원」</div>` + grouped(rows, [
+  return `<div class="bd-sub" style="margin:-2px 0 8px">과제비로 들어오는 돈을 재원 기관별로 모았어요 · 합계 ${w(tot)}원 · 고칠 곳: 구글시트 「예산_수입」 D열(과제명) · M~Q열</div>` + grouped(rows, [
     { l: "과제 · 쓰임", f: (r) => `<td><div class="bd-m">${e(r.과제)} ${r.쓰임 ? pill(e(r.쓰임), r.쓰임 === "등록" ? "#2563eb" : r.쓰임 === "전시" ? "#7c3aed" : r.쓰임 === "연사료" ? "#0f766e" : "#b45309") : ""}</div>${[r.계획, r.비고].filter(Boolean).length ? `<div class="bd-o">${e([r.계획, r.비고].filter(Boolean).join(" · "))}</div>` : ""}</td>` },
     { l: "기간", f: (r) => `<td style="white-space:nowrap;color:#6b7280">${e(r.기간 || "")}</td>` },
     { l: "비목", f: (r) => `<td style="color:#4b5563">${e(r.비목 || "")}</td>` },
@@ -5967,7 +5967,11 @@ renderBudget();
     const key = JSON.stringify([I0, R, X]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
     const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
-    if (I0.length) BD.proj = PP.filter((c) => str(c[2]) || str(c[3])).map((c) => ({ 기관: km(str(c[2])) || "", 과제: str(c[3]) || "", 금액: num(c[4]) || 0, 계획: str(c[7]), 쓰임: str(c[12]), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }));
+    if (I0.length) {  // 과제별 재원 = 과제명(D)이 있는 후원 행 + 서울대(이기원) 등록비 하위 행
+      let sec = ""; BD.proj = I.map((c) => { const g = String(c[0] || ""), k = String(c[1] || "").trim(); if (k === "소제목") { sec = str(c[2]) || ""; return null; }
+        if (!str(c[3]) || k === "묶음") return null; const reg = /기존 회원 등록/.test(g); if (reg && str(c[10]) !== "snu") return null; if (!reg && !/후원/.test(g)) return null;
+        return { 기관: reg ? (str(c[2]) || "") + " (등록비)" : str(c[2]) || "", 과제: str(c[3]), 금액: num(c[4]) || 0, 계획: reg ? null : str(c[7]), 쓰임: str(c[12]) || (reg ? "등록" : /연사료/.test(sec) ? "연사료" : /홍보/.test(sec) ? "홍보" : /전시/.test(sec) ? "전시" : "기타"), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }; }).filter(Boolean);
+    }
     if (I.length) {
       const L = I.map((c, i) => {
         const kind = String(c[1] || "").trim(), o = { no: i + 1, 구분: str(c[0]) || "", 기관명: str(c[2]) || "" };
@@ -5977,7 +5981,7 @@ renderBudget();
         o.미수액 = o.예정액 == null ? 0 : o.예정액 - o.입금액;
         if (kind === "묶음") { o._parent = true; o._id = str(c[9]) || "g" + i; }
         if (str(c[10])) o._pid = str(c[10]);
-        if (str(c[3]) && /기존 회원 등록/.test(o.구분)) { o.기관명 = km(str(c[3])); if (str(c[10])) o._label = "└ " + str(c[3]); } else if (str(c[3])) o._label = str(c[3]);
+        if (str(c[3]) && /기존 회원 등록/.test(o.구분)) { o.기관명 = km(str(c[3])); if (str(c[10])) o._label = "└ " + str(c[3]); } else if (str(c[3])) o.비고 = [str(c[3]), o.비고].filter(Boolean).join(" · ");
         if (str(c[11])) o._gray = true;
         return o;
       });
