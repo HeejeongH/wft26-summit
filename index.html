@@ -5717,23 +5717,27 @@ const grouped = (rows, cols, sums) => {
   const gs = [...new Set(rows.map((r) => r["구분"]))];
   return `<div class="bd-tw"><table class="bd-t"><tr>${cols.map((c) => `<th class="${c.r ? "bd-r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
     const rs = rows.filter((r) => r["구분"] === g);
-    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외" && !x._need), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}${rs.some((x) => x._need) ? ` <b style="color:#dc2626">· 입금 필요 ${rs.filter((x) => x._need).reduce((t, x) => t + x._need.length, 0)}명까지 다 내면 예정 ${w(sum(rs.filter((x) => x["수입산정"] !== "제외"), "예정액"))}원</b>` : ""}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] && !r._need ? regOf(r) : [], tk = r["기관명"] && !r._need ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), can = rg.length || tk || r._need;
-      return `<tr${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? `<tr class="bd-det"><td colspan="${cols.length}">${r._need ? `<div class="bd-sub" style="margin:2px 0 4px">입금 필요 ${r._need.length}명 (티켓 현황 확정자 중 등록비 기록 없음 · 협의회·초청 제외)</div><div style="font-size:13px;line-height:1.7">${r._need.map(e).join(" · ")}</div>` : ""}${tk ? taskList(tk) : ""}${rg.length ? regList(rg, r["기관명"]) : ""}</td></tr>` : ""); }).join("");
+    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외" && !x._need), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}${(() => { const nN = rs.filter((x) => x._need).reduce((t, x) => t + x._need.length, 0) + rs.reduce((t, x) => t + ((singleOf(x) || []).length), 0); return nN ? ` <b style="color:#dc2626">· 입금 필요 ${nN}명까지 다 내면 예정 ${w(sum(rs.filter((x) => x["수입산정"] !== "제외"), "예정액") + rs.reduce((t, x) => t + ((singleOf(x) || []).length) * NEED_FEE, 0))}원</b>` : ""; })()}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] && !r._need ? regOf(r) : [], tk = r["기관명"] && !r._need ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), sg = singleOf(r) || [], can = rg.length || tk || r._need || sg.length;
+      return `<tr${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? `<tr class="bd-det"><td colspan="${cols.length}">${r._need ? `<div class="bd-sub" style="margin:2px 0 4px">입금 필요 ${r._need.length}명 (티켓 현황 확정자 중 등록비 기록 없음 · 협의회·초청 제외)</div><div style="font-size:13px;line-height:1.7">${r._need.map(e).join(" · ")}</div>` : ""}${tk ? taskList(tk) : ""}${rg.length ? regList(rg, r["기관명"]) : ""}${sg.length ? `<div style="margin-top:8px;padding:8px 10px;background:#fdf2f2;border-radius:8px"><div class="bd-m" style="color:#dc2626;font-size:13px">입금 필요 ${sg.length}명 · 다 내면 +${w(sg.length * NEED_FEE)}원 (1인 100만원 기준)</div><div style="font-size:12.5px;line-height:1.7;margin-top:2px">${sg.map(e).join(" · ")}</div></div>` : ""}</td></tr>` : ""); }).join("");
   }).join("") + `</table></div>`;
 };
-const NEED_FEE = 1000000;
+const NEED_FEE = 1000000, NEED_SINGLE = { uni: [], biz: [] };
+const singleOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (/^기업\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.biz : /^대학\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.uni : null) : null);
 function needRows() {
+  NEED_SINGLE.uni = []; NEED_SINGLE.biz = [];
   const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
   const orgOf = (o) => { const t = String(o).replace(/\(.*?\)/g, " ").trim().split(/\s+/); while (t.length > 1 && /(장|원|관|생|사|턴|대표|이사|위원|책임|선임|교수|대리|매니저|비서|담당|CEO|CTO|CFO)$/.test(t[t.length - 1])) t.pop(); return t.join(" "); };
   const M = new Map(); L.forEach((x) => { const k = orgOf(x.o); if (!M.has(k)) M.set(k, []); M.get(k).push(x.n); });
-  return [...M.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
+  NEED_SINGLE.uni = []; NEED_SINGLE.biz = [];
+  [...M.entries()].filter(([, ns]) => ns.length === 1).forEach(([o, ns]) => (/대학/.test(o) ? NEED_SINGLE.uni : NEED_SINGLE.biz).push(`${ns[0]} (${o})`));
+  return [...M.entries()].filter(([, ns]) => ns.length > 1).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
 }
 function incTable() {
   const NR = needRows(); const ALLI = [...BD.income.slice(0, BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"]))), ...NR, ...BD.income.slice(BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"])))];
   const rows = ALLI.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
   if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
-    { l: "기업/기관", f: (r) => `<td><div class="bd-m bd-nm">${e(r["기관명"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>` },
+    { l: "기업/기관", f: (r) => { const sg = singleOf(r) || []; return `<td><div class="bd-m bd-nm">${e(r["기관명"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}${sg.length ? `<div class="bd-o" style="color:#dc2626">+ 입금 필요 ${sg.length}명 · 다 내면 예정 ${w((Number(r["예정액"]) || 0) + sg.length * NEED_FEE)}원</div>` : ""}</td>`; } },
     { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
