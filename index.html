@@ -4833,11 +4833,16 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "등록 · 입금 전", c: "#dc2626", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
   return { k: "free", t: "초청·무료", c: "#6b7280", amt: 0, sub: "" };
 }
-function tkFeeTotals(people) {  // 세션과 상관없이 한 사람 한 번: 등록비 입금·미입금 합계 (예산 탭과 대조)
-  const seen = new Set(), xs = [];
-  people.forEach(({ m }) => { const k = normName(m.n); if (seen.has(k)) return; seen.add(k); xs.push(tkPayOf(m)); });
-  const paid = xs.filter((x) => x.k === "paid"), due = xs.filter((x) => x.k === "due");
-  return { paidN: paid.length, paid: paid.reduce((t, x) => t + (x.amt || 0), 0), dueN: due.length, due: due.reduce((t, x) => t + (x.amt || 0), 0) };
+function tkFeeTotals(people) {  // 예산 파일 등록 명단(등록비)을 티켓 명단 사람과 이름으로 맞춰 봄 → 맞은 것 + 안 맞은 것 = 예산 탭 합계
+  const names = new Set(people.map(({ m }) => normName(m.n)));
+  const base = (n) => normName(String(n || "").replace(/\(.*?\)|OOO|ooo|ㅇㅇㅇ|○○○|\//g, ""));
+  const bases = new Set(people.map(({ m }) => base(m.n)).filter(Boolean));
+  const rows = (window.WFT_REG || []).filter((x) => x["현황"] !== "취소" && (Number(x["입금예정액"]) || Number(x["입금액"])));
+  const hit = (x) => names.has(normName(x["성명"])) || (base(x["성명"]) && bases.has(base(x["성명"])));
+  const S2 = (a, k) => a.reduce((t, x) => t + (Number(x[k]) || 0), 0);
+  const inL = rows.filter(hit), out = rows.filter((x) => !hit(x));
+  return { inN: inL.length, inPd: S2(inL, "입금액"), inDue: S2(inL, "입금예정액") - S2(inL, "입금액"), outN: out.length, outPd: S2(out, "입금액"), outDue: S2(out, "입금예정액") - S2(out, "입금액"),
+    outNames: out.map((x) => `${x["성명"]}(${x["소속"]})`), pd: S2(rows, "입금액"), ex: S2(rows, "입금예정액") };
 }
 function tkSesLists(TK, people, on, KEYF, GV) {
   const k = Math.min(S.tkSes, TK.length - 1);
@@ -4878,11 +4883,13 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
   </div>
   ${(() => { const T = tkFeeTotals(people), B = window.WFT_INC_REG || null, won = (n) => Number(n || 0).toLocaleString("ko-KR");
-    const same = B && T.paid === B.pd && T.paid + T.due === B.ex;
-    return `<div style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#374151;line-height:1.6">
-      <b style="color:#0b1733">전체 등록비</b> <span style="color:#9ca3af;font-size:12px">(세션 상관없이 한 사람 한 번)</span><br>
-      입금 완료 <b style="color:#047857">${T.paidN}명 · ${won(T.paid)}원</b> · 입금 전 <b style="color:#dc2626">${T.dueN}명 · ${won(T.due)}원</b> · 합계 <b>${won(T.paid + T.due)}원</b>
-      ${B ? `<br><span style="font-size:12px">예산 탭 「1. 기존 회원 등록」: 입금 ${won(B.pd)}원 · 미입금 ${won(B.ex - B.pd)}원 · 합계 ${won(B.ex)}원 → ${same ? '<b style="color:#047857">✓ 같아요</b>' : `<b style="color:#b45309">차이 ${won(B.ex - (T.paid + T.due))}원 (입금 ${won(B.pd - T.paid)}원)</b>`}</span>` : ""}</div>`; })()}
+    const same = B && T.pd === B.pd && T.ex === B.ex;
+    return `<details style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#374151;line-height:1.7">
+      <summary style="cursor:pointer"><b style="color:#0b1733">전체 등록비</b> 입금 <b style="color:#047857">${won(T.pd)}원</b> · 미입금 <b style="color:#dc2626">${won(T.ex - T.pd)}원</b> · 합계 <b>${won(T.ex)}원</b>
+      ${B ? ` <span style="font-size:12px">— 예산 탭 「1. 기존 회원 등록」 ${won(B.pd)} / ${won(B.ex - B.pd)} / ${won(B.ex)}원 ${same ? '<b style="color:#047857">✓ 같아요</b>' : '<b style="color:#b45309">⚠ 다름</b>'}</span>` : ""}</summary>
+      <div style="font-size:12.5px;margin-top:6px">· 티켓 명단에 있는 사람 ${T.inN}건: 입금 ${won(T.inPd)}원 · 미입금 ${won(T.inDue)}원<br>
+      · 티켓 명단에서 이름이 안 잡힌 등록 ${T.outN}건: 입금 ${won(T.outPd)}원 · 미입금 ${won(T.outDue)}원${T.outN ? `<br><span style="color:#6b7280">${esc(T.outNames.join(", "))}</span>` : ""}<br>
+      <span style="color:#9ca3af">사람별 등록비는 예산 파일 v4 「(세부)수입_등록명단」 기준이라, 예산 탭 숫자와 같은 출처예요. 이름이 안 잡힌 건 「미정」·「○○○」처럼 이름이 정해지지 않았거나 명단 표기가 다른 경우예요.</span></div></details>`; })()}
   <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
   <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
   <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸 · 체크(참석·미정·불참 바꾸기)는 「체크하러 가기」에서 해요.</div>`;
