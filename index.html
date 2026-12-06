@@ -5666,7 +5666,7 @@ const grouped = (rows, cols, sums) => {
   const gs = [...new Set(rows.map((r) => r["구분"]))];
   return `<div class="bd-tw"><table class="bd-t"><tr>${cols.map((c) => `<th class="${c.r ? "bd-r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
     const rs = rows.filter((r) => r["구분"] === g);
-    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs, f))}원`).join("  ·  ")}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] ? regOf(r) : [], k = "i" + r.no, op = OPEN.has(k);
+    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외"), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] ? regOf(r) : [], k = "i" + r.no, op = OPEN.has(k);
       return `<tr${rg.length ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 등록자 명단 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (rg.length && op ? `<tr class="bd-det"><td colspan="${cols.length}">${regList(rg)}</td></tr>` : ""); }).join("");
   }).join("") + `</table></div>`;
 };
