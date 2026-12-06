@@ -5721,17 +5721,18 @@ const grouped = (rows, cols, sums) => {
       return `<tr${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? `<tr class="bd-det"><td colspan="${cols.length}">${r._need ? regList([], null, r._need) : ""}${tk ? taskList(tk) : ""}${rg.length || sg.length ? regList(rg, r["기관명"], sg) : ""}</td></tr>` : ""); }).join("");
   }).join("") + `</table></div>`;
 };
-const NEED_FEE = 1000000, NEED_SINGLE = { uni: [], biz: [] };
-const singleOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (/^기업\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.biz : /^대학\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.uni : null) : null);
+const NEED_FEE = 1000000, NEED_SINGLE = { uni: [], biz: [], snu: [] };
+const singleOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (/^기업\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.biz : /^대학\s*-\s*개별등록$/.test(r["기관명"]) ? NEED_SINGLE.uni : /^서울대\(이기원\)$/.test(r["기관명"]) ? NEED_SINGLE.snu : null) : null);
 function needRows() {
-  NEED_SINGLE.uni = []; NEED_SINGLE.biz = [];
+  NEED_SINGLE.uni = []; NEED_SINGLE.biz = []; NEED_SINGLE.snu = [];
   const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
   const orgOf = (o) => { const t = String(o).replace(/\(.*?\)/g, " ").trim().split(/\s+/); while (t.length > 1 && /(장|원|관|생|사|턴|대표|이사|위원|책임|선임|교수|대리|매니저|비서|담당|CEO|CTO|CFO)$/.test(t[t.length - 1])) t.pop(); return t.join(" "); };
   const M = new Map(); L.forEach((x) => { const k = orgOf(x.o); if (!M.has(k)) M.set(k, []); M.get(k).push(x); });
-  NEED_SINGLE.uni = []; NEED_SINGLE.biz = [];
+  NEED_SINGLE.uni = []; NEED_SINGLE.biz = []; NEED_SINGLE.snu = [];
   const pub = (o) => /대학|학교|도$|시$|군$|청|부$|센터|대사관|공단|공사|재단|협회|연구|진흥원|금융원|기관|국회|정부/.test(o);
-  const toInd = ([o, ns]) => ns.length === 1 || !pub(o);  // 1명이거나 기업이면 개별등록 줄로
-  [...M.entries()].filter(toInd).forEach(([o, ns]) => ns.forEach((x) => (/대학|학교/.test(o) ? NEED_SINGLE.uni : NEED_SINGLE.biz).push(x)));
+  const snu = (o) => /^서울대|과천시 푸드테크/.test(o);  // 서울대·과천센터 → 서울대(이기원) 줄
+  const toInd = ([o, ns]) => snu(o) || ns.length === 1 || !pub(o);  // 1명이거나 기업이면 개별등록 줄로
+  [...M.entries()].filter(toInd).forEach(([o, ns]) => ns.forEach((x) => (snu(o) ? NEED_SINGLE.snu : /대학|학교/.test(o) ? NEED_SINGLE.uni : NEED_SINGLE.biz).push(x)));
   return [...M.entries()].filter((en) => !toInd(en)).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
 }
 function incTable() {
