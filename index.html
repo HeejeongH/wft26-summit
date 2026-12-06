@@ -4810,8 +4810,12 @@ function tkInvRows(k) {  // 「초청 명단」에서 이 세션 칸이 미정·
   const all = (S.live && S.live.inv8) || []; if (!all.length) return null;
   const h = (all[0] || []).map((x) => String(x || "").replace(/\s/g, ""));
   const ix = (name, def) => { const i = h.indexOf(name); return i < 0 ? def : i; };
-  const cN = ix("성명", 5), cG = ix("구분", 3), cGr = ix("그룹", 1), cO = ix("소속(기관/기업)", 6), cT = ix("부서/직책", 7), cS = ix(TK_SES_HEAD[k], 18 + k);
-  return all.slice(1).map((r) => ({ n: lvS(r[cN]), g: lvS(r[cG]), grp: lvS(r[cGr]), o: [lvS(r[cO]), lvS(r[cT])].filter(Boolean).join(" "), v: lvS(r[cS]) })).filter((x) => x.n);
+  const cN = ix("성명", 5), cG = ix("구분", 3), cGr = h.indexOf("그룹"), cF = ix("소속분야", 2), cO = ix("소속(기관/기업)", 6), cT = ix("부서/직책", 7), cS = ix(TK_SES_HEAD[k], 18 + k);
+  const grpOf = (r) => {  // 시트에 「그룹」 열이 있으면 그대로, 없으면 사이트의 그룹 분류(grpPath)로
+    if (cGr >= 0 && /^\d그룹/.test(lvS(r[cGr]))) return lvS(r[cGr]);
+    try { const g = grpPath({ field: lvS(r[cF]), org: lvS(r[cO]), title: lvS(r[cT]), name: lvS(r[cN]), grade: lvS(r[cG]) }); return g && g[0] !== GRP_ETC ? (g[0] + 1) + "그룹 " + GRPS[g[0]].replace(/^\d그룹\s*/, "") : ""; } catch (e) { return ""; }
+  };
+  return all.slice(1).map((r) => ({ n: lvS(r[cN]), g: lvS(r[cG]), grp: grpOf(r), o: [lvS(r[cO]), lvS(r[cT])].filter(Boolean).join(" "), v: lvS(r[cS]) })).filter((x) => x.n);
 }
 function tkSesLists(TK, people, on, KEYF, GV) {
   const k = Math.min(S.tkSes, TK.length - 1);
