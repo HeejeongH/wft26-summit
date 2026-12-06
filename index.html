@@ -5969,7 +5969,7 @@ renderBudget();
     const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
     if (I0.length) {  // 과제별 재원 = 과제명(D)이 있는 후원 행 + 서울대(이기원) 등록비 하위 행
       let sec = ""; BD.proj = I.map((c) => { const g = String(c[0] || ""), k = String(c[1] || "").trim(); if (k === "소제목") { sec = str(c[2]) || ""; return null; }
-        if (!str(c[3]) || k === "묶음") return null; const reg = /기존 회원 등록/.test(g); if (reg && str(c[10]) !== "snu") return null; if (!reg && !/후원/.test(g)) return null;
+        if (!str(c[3]) || k === "묶음") return null; const reg = /기존 회원 등록/.test(g); if (reg && (str(c[10]) !== "snu" || !num(c[4]))) return null; if (!reg && !/후원/.test(g)) return null;
         return { 기관: reg ? (str(c[2]) || "") + " (등록비)" : str(c[2]) || "", 과제: str(c[3]), 금액: num(c[4]) || 0, 계획: reg ? null : str(c[7]), 쓰임: str(c[12]) || (reg ? "등록" : /연사료/.test(sec) ? "연사료" : /홍보/.test(sec) ? "홍보" : /전시/.test(sec) ? "전시" : "기타"), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }; }).filter(Boolean);
     }
     if (I.length) {
