@@ -5817,7 +5817,7 @@ async function bdPdf() {  // 수입 내역 + 모든 명단을 펼친 상태로 P
   const d = new Date(), box = document.getElementById("bdBoard");
   const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:1000px;background:#fff;padding:30px 34px;box-sizing:border-box";
   host.innerHTML = `<div style="font-size:22px;font-weight:800;color:#0b1733">WFT26 Summit 수입 내역 · 등록자 명단</div><div style="font-size:12px;color:#666;margin:4px 0 14px">${d.toLocaleString("ko-KR")} 기준 · 총 수입(예정) ${w(K.예정)}원 · 입금 ${w(K.입금)}원 · 미수 ${w(K.미수)}원</div>${html}`;
-  host.querySelectorAll(".bd-tw").forEach((x) => (x.style.overflow = "visible")); host.querySelectorAll("tr").forEach((x) => (x.title = ""));
+  host.querySelectorAll(".bd-tw").forEach((x) => (x.style.overflow = "visible")); host.querySelectorAll("tr").forEach((x) => (x.title = "")); host.querySelectorAll(".bd-pill").forEach((p) => { const c = p.style.getPropertyValue("--c").trim(); p.style.background = /^#[0-9a-f]{6}$/i.test(c) ? c + "22" : "#f1f3f8"; });
   box.appendChild(host); if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
   try {
     await document.fonts.ready;
