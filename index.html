@@ -4834,11 +4834,15 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
   const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
   const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733">${esc(x.n)}${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div></div>`;
-  const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : L.ok.map(row).join("");
+  const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" ") }; });
+  const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
+  okX.sort((a, b) => gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
+  const withHeads = (xs) => { let last = null; return xs.map((x) => { const g = GORD.includes(x.g) ? x.g : "그 외"; const h = g !== last ? `<div style="padding:6px 10px;font-size:11.5px;font-weight:800;color:${GCL[g] || "#6b7280"};background:#f7f8fb">${esc(g)} ${xs.filter((y) => (GORD.includes(y.g) ? y.g : "그 외") === g).length}</div>` : ""; last = g; return h + prow(x); }).join(""); };
+  const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(okX);
   const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
     <div style="padding:11px 12px;border-bottom:3px solid ${color};display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;color:#0b1733">${title}</b><span style="font-size:13px;font-weight:700;color:${color}">${n}명</span></div>
     <div style="max-height:70vh;overflow:auto">${inner}</div></div>`;
-  const list = (xs) => (!L.hasInv ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px">「새로 불러오기」를 누르면 보여요.</div>` : !xs.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : xs.map(prow).join(""));
+  const list = (xs) => (!L.hasInv ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px">「새로 불러오기」를 누르면 보여요.</div>` : !xs.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(xs));
   const seg = [["ok", "확정", L.ok.length, "#047857"], ["wait", "미확정", L.wait.length, "#b45309"], ["no", "불참", L.no.length, "#dc2626"]]
     .map(([id, t, n]) => `<button data-tkcol="${id}" style="flex:1;border:0;padding:9px;font-weight:700;font-size:13.5px;cursor:pointer;background:${S.tkCol === id ? "#0b1733" : "#fff"};color:${S.tkCol === id ? "#fff" : "#4b5563"}">${t} ${n}</button>`).join("");
   return `<style>.tkcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}.tkseg{display:none}
