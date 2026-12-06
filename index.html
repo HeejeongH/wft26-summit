@@ -5598,33 +5598,41 @@ $("agText").addEventListener("input", (e) => { e.target.style.height = "auto"; e
 </script>
 <style>
 #bdBoard{--ok:#2f6b2a;--warn:#8a5a16;--bad:#a52a2a;--ink:#0b1733;--mut:#6b7280;--line:#e6e9f0;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
-#bdBoard .bc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
-#bdBoard .hero{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.6fr);gap:22px;align-items:center}
-@media(max-width:700px){#bdBoard .hero{grid-template-columns:1fr}}
-#bdBoard .lab{font-size:12.5px;color:var(--mut)}#bdBoard .big{font-size:clamp(28px,4.5vw,42px);font-weight:800;letter-spacing:-.02em;color:var(--bad);font-variant-numeric:tabular-nums;line-height:1.15;margin:4px 0}
-#bdBoard .sub{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
-#bdBoard .cmp{margin-bottom:14px}#bdBoard .cmp:last-child{margin-bottom:0}
-#bdBoard .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}#bdBoard .top b{font-variant-numeric:tabular-nums}
-#bdBoard .trk{height:16px;border-radius:4px;background:#f0f1f4;overflow:hidden}#bdBoard .trk.thin{height:8px}
-#bdBoard .fil{height:100%;border-radius:4px;position:relative}#bdBoard .fil i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-#bdBoard .inc{background:#b9cdb5}#bdBoard .inc i{background:var(--ok)}#bdBoard .exp{background:#d8c8b0}#bdBoard .exp i{background:var(--warn)}
-#bdBoard .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-#bdBoard .card3{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:14px 18px}
-#bdBoard .card3 .n{font-size:26px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}#bdBoard .card3 .n small{font-size:14px;color:var(--mut);margin-left:2px}
-#bdBoard .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-#bdBoard h3{font-size:16px;margin:0 0 12px}#bdBoard .cat{margin-bottom:14px}
-#bdBoard .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
-#bdBoard select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
-#bdBoard .tw{overflow:auto}#bdBoard table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-#bdBoard th{text-align:left;font-weight:600;color:var(--mut);padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
-#bdBoard td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:middle}#bdBoard .r{text-align:right;white-space:nowrap}
-#bdBoard .m{font-weight:650}#bdBoard .z{color:#9ca3af;font-weight:400}#bdBoard .okc{color:var(--ok)}#bdBoard .badc{color:var(--bad)}
-#bdBoard .grp td{background:#f7f8fb;font-weight:650}#bdBoard .grp span{font-size:12px;color:var(--mut);font-weight:500;margin-left:10px}
-#bdBoard .o{font-size:12px;color:var(--mut);line-height:1.35}#bdBoard .pill{display:inline-block;font-size:12px;font-weight:650;padding:2px 8px;border-radius:6px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
-#bdBoard tr.clk{cursor:pointer}#bdBoard tr.clk:hover td{background:#f4f6fb}#bdBoard tr.clk td:first-child .m::after{content:' ▸';color:#9ca3af;font-weight:400}#bdBoard tr.clk.op td:first-child .m::after{content:' ▾'}#bdBoard tr.det>td{background:#fafbfd;padding:8px 12px 12px}#bdBoard table.mini{font-size:12.5px}#bdBoard table.mini th,#bdBoard table.mini td{padding:5px 7px}
-#bdBoard .tl{list-style:none;margin:0;padding:0}#bdBoard .tl li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-#bdBoard .tl .d{display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:6px;background:#f6ecdc}#bdBoard .tl li.done .d{background:#e3eedf}#bdBoard .tl .d span{font-size:11px;color:var(--mut)}
-#bdBoard .tl .a{text-align:right;display:flex;flex-direction:column}#bdBoard .tl .a small{font-size:12px;color:var(--mut)}
+#bdBoard .bd-c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+#bdBoard .bd-hero{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.6fr);gap:22px;align-items:center}
+@media(max-width:700px){#bdBoard .bd-hero{grid-template-columns:1fr}}
+#bdBoard .bd-lab{font-size:12.5px;color:var(--mut)}
+#bdBoard .bd-big{font-size:clamp(28px,4.5vw,42px);font-weight:800;letter-spacing:-.02em;color:var(--bad);font-variant-numeric:tabular-nums;line-height:1.15;margin:4px 0}
+#bdBoard .bd-sub{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+#bdBoard .bd-cmp{margin-bottom:14px}#bdBoard .bd-cmp:last-child{margin-bottom:0}
+#bdBoard .bd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}#bdBoard .bd-top b{font-variant-numeric:tabular-nums}
+#bdBoard .bd-trk{height:16px;border-radius:4px;background:#f0f1f4;overflow:hidden}#bdBoard .bd-trk.bd-thin{height:8px}
+#bdBoard .bd-fil{height:100%;border-radius:4px;position:relative}#bdBoard .bd-fil>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;display:block}
+#bdBoard .bd-inc{background:#b9cdb5}#bdBoard .bd-inc>i{background:var(--ok)}#bdBoard .bd-exp{background:#d8c8b0}#bdBoard .bd-exp>i{background:var(--warn)}
+#bdBoard .bd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#bdBoard .bd-card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:14px 18px}
+#bdBoard .bd-num{font-size:26px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}#bdBoard .bd-num small{font-size:14px;color:var(--mut);margin-left:2px}
+#bdBoard .bd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+#bdBoard .bd-h3{font-size:16px;font-weight:700;margin:0 0 12px}#bdBoard .bd-cat{margin-bottom:14px}
+#bdBoard .bd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+#bdBoard .bd-tabs{display:inline-flex;background:#f1f3f8;border-radius:10px;padding:3px}
+#bdBoard .bd-tab{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4b5563;padding:8px 16px;border-radius:8px;cursor:pointer}
+#bdBoard .bd-tab.bd-on{background:#1e3a8a;color:#fff}
+#bdBoard .bd-tab small{font-weight:500;opacity:.8;margin-left:4px}
+#bdBoard .bd-flt{display:flex;gap:6px;flex-wrap:wrap}
+#bdBoard select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;height:auto;width:auto}
+#bdBoard .bd-tw{overflow:auto}#bdBoard table.bd-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#bdBoard .bd-t th{text-align:left;font-weight:600;color:var(--mut);padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;background:none}
+#bdBoard .bd-t td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:middle}#bdBoard .bd-t .bd-r{text-align:right;white-space:nowrap}
+#bdBoard .bd-m{font-weight:650}#bdBoard .bd-z{color:#9ca3af;font-weight:400}#bdBoard .bd-ok{color:var(--ok)}#bdBoard .bd-bad{color:var(--bad)}
+#bdBoard .bd-grp td{background:#f7f8fb;font-weight:650}#bdBoard .bd-grp span{font-size:12px;color:var(--mut);font-weight:500;margin-left:10px}
+#bdBoard .bd-o{font-size:12px;color:var(--mut);line-height:1.35}
+#bdBoard .bd-pill{display:inline-block;font-size:12px;font-weight:650;padding:2px 8px;border-radius:6px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+#bdBoard tr.bd-clk{cursor:pointer}#bdBoard tr.bd-clk:hover td{background:#f4f6fb}#bdBoard tr.bd-clk .bd-nm::after{content:' ▸';color:#9ca3af;font-weight:400}#bdBoard tr.bd-clk.bd-open .bd-nm::after{content:' ▾'}
+#bdBoard tr.bd-det>td{background:#fafbfd;padding:8px 12px 12px}#bdBoard table.bd-mini{font-size:12.5px}#bdBoard .bd-mini th,#bdBoard .bd-mini td{padding:5px 7px}
+#bdBoard .bd-tl{list-style:none;margin:0;padding:0}#bdBoard .bd-tl li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#bdBoard .bd-day{display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:6px;background:#f6ecdc}#bdBoard .bd-tl li.bd-done .bd-day{background:#e3eedf}#bdBoard .bd-day span{font-size:11px;color:var(--mut)}
+#bdBoard .bd-amt{text-align:right;display:flex;flex-direction:column}#bdBoard .bd-amt small{font-size:12px;color:var(--mut)}
 </style>
 <script>
 {
@@ -5633,80 +5641,91 @@ const w = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 const eok = (n) => { const v = Math.abs(Number(n) || 0), s = n < 0 ? "−" : ""; return v >= 1e8 ? s + (v / 1e8).toFixed(2).replace(/\.?0+$/, "") + "억" : v >= 1e4 ? s + Math.round(v / 1e4).toLocaleString("ko-KR") + "만" : s + w(v); };
 const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
-const F = { incCat: "", incState: "", expCat: "", expState: "" }, OPEN = new Set();
+const F = { tab: "inc", incCat: "", incState: "", expCat: "", expState: "" }, OPEN = new Set();
 const regKey = (n) => String(n || "").replace(/\s*-\s*개별등록$/, "(개별)").replace(/\s/g, "");
 const regOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (BD.reg || []).filter((x) => regKey(x["등록구분"]) === regKey(r["기관명"])) : []);
 const inc = BD.income.filter((r) => r["수입산정"] === "포함");
 const K = { 예정: sum(inc, "예정액"), 입금: sum(inc, "입금액"), 지출: sum(BD.expense, "금액"), 지급: sum(BD.expense, "지급액") };
 K.미수 = K.예정 - K.입금; K.미지급 = K.지출 - K.지급; K.손익 = K.예정 - K.지출; K.부족 = Math.max(0, K.지출 - K.예정);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-const bar = (cls, total, done, max, thin) => `<div class="trk${thin ? " thin" : ""}"><div class="fil ${cls}" style="width:${(total / max) * 100}%"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></div>`;
+const bar = (cls, total, done, max, thin) => `<div class="bd-trk${thin ? " bd-thin" : ""}"><div class="bd-fil ${cls}" style="width:${(total / max) * 100}%"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></div>`;
 const cats = (rows, amtF, doneF, cls, lab) => {
   const names = [...new Set(rows.map((r) => r["구분"]))], tot = sum(rows, amtF);
   const xs = names.map((n) => { const a = rows.filter((r) => r["구분"] === n); return { n, amt: sum(a, amtF), done: sum(a, doneF) }; });
   const max = Math.max(1, ...xs.map((x) => x.amt));
-  return xs.map((x) => `<div class="cat"><div class="top"><span class="m">${e(x.n)}</span><span><b>${w(x.amt)}</b> <small class="sub">원 · ${pct(x.amt, tot)}%</small></span></div>${bar(cls, x.amt, x.done, max, 1)}<div class="sub" style="margin-top:3px">${lab} ${w(x.done)}원 · 잔액 ${w(x.amt - x.done)}원</div></div>`).join("");
+  return xs.map((x) => `<div class="bd-cat"><div class="bd-top"><span class="bd-m">${e(x.n)}</span><span><b>${w(x.amt)}</b> <small class="bd-sub">원 · ${pct(x.amt, tot)}%</small></span></div>${bar(cls, x.amt, x.done, max, 1)}<div class="bd-sub" style="margin-top:3px">${lab} ${w(x.done)}원 · 잔액 ${w(x.amt - x.done)}원</div></div>`).join("");
 };
-const pill = (t, c) => `<span class="pill" style="--c:${c}">${t}</span>`;
-const grouped = (rows, cols, sums) => {
-  const gs = [...new Set(rows.map((r) => r["구분"]))];
-  return `<div class="tw"><table><tr>${cols.map((c) => `<th class="${c.r ? "r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
-    const rs = rows.filter((r) => r["구분"] === g);
-    return `<tr class="grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs, f))}원`).join("  ·  ")}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] ? regOf(r) : [], k = "i" + r.no, op = OPEN.has(k);
-      return `<tr${rg.length ? ` class="clk${op ? " op" : ""}" data-bdreg="${k}" title="눌러서 등록자 명단 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (rg.length && op ? `<tr class="det"><td colspan="${cols.length}">${regList(rg)}</td></tr>` : ""); }).join("");
-  }).join("") + `</table></div>`;
-};
-const mon = (v, cls) => `<td class="r m ${cls || ""}">${v == null || v === "" ? "" : w(v)}</td>`;
+const pill = (t, c) => `<span class="bd-pill" style="--c:${c}">${t}</span>`;
+const mon = (v, cls) => `<td class="bd-r bd-m ${cls || ""}">${v == null || v === "" ? "" : w(v)}</td>`;
 function regList(rg) {
   const ex = sum(rg, "입금예정액"), pd = sum(rg, "입금액");
-  return `<div class="sub" style="margin:2px 0 6px">${rg.length}명 · 예정 ${w(ex)}원 · 입금 ${w(pd)}원${ex - pd > 0 ? ` · <b class="badc">미입금 ${w(ex - pd)}원</b>` : ""}</div>
-  <div class="tw"><table class="mini"><tr><th>No</th><th>성명</th><th>소속 · 직급</th><th>참석일</th><th class="r">예정</th><th class="r">입금</th><th>현황</th><th>입금일</th></tr>${rg.map((x, i) => `<tr><td class="z">${i + 1}</td><td class="m">${e(x["성명"])}</td><td>${e([x["소속"], x["직급"]].filter(Boolean).join(" "))}</td><td>${e(x["참석일"] || x["등록일수"] || "")}</td>${mon(x["입금예정액"], x["입금예정액"] ? "" : "z")}${mon(x["입금액"], x["입금액"] ? "okc" : "z")}<td>${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill(e(x["현황"]), "#a52a2a") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}</td><td class="z">${e(x["입금일"] || "")}</td></tr>`).join("")}</table></div>`;
+  return `<div class="bd-sub" style="margin:2px 0 6px">${rg.length}명 · 예정 ${w(ex)}원 · 입금 ${w(pd)}원${ex - pd > 0 ? ` · <b class="bd-bad">미입금 ${w(ex - pd)}원</b>` : ""}</div>
+  <div class="bd-tw"><table class="bd-t bd-mini"><tr><th>No</th><th>성명</th><th>소속 · 직급</th><th>참석일</th><th class="bd-r">예정</th><th class="bd-r">입금</th><th>현황</th><th>입금일</th></tr>${rg.map((x, i) => `<tr><td class="bd-z">${i + 1}</td><td class="bd-m">${e(x["성명"])}</td><td>${e([x["소속"], x["직급"]].filter(Boolean).join(" "))}</td><td>${e(x["참석일"] || x["등록일수"] || "")}</td>${mon(x["입금예정액"], x["입금예정액"] ? "" : "bd-z")}${mon(x["입금액"], x["입금액"] ? "bd-ok" : "bd-z")}<td>${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill(e(x["현황"]), "#a52a2a") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}</td><td class="bd-z">${e(x["입금일"] || "")}</td></tr>`).join("")}</table></div>`;
 }
+const grouped = (rows, cols, sums) => {
+  const gs = [...new Set(rows.map((r) => r["구분"]))];
+  return `<div class="bd-tw"><table class="bd-t"><tr>${cols.map((c) => `<th class="${c.r ? "bd-r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
+    const rs = rows.filter((r) => r["구분"] === g);
+    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs, f))}원`).join("  ·  ")}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] ? regOf(r) : [], k = "i" + r.no, op = OPEN.has(k);
+      return `<tr${rg.length ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 등록자 명단 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (rg.length && op ? `<tr class="bd-det"><td colspan="${cols.length}">${regList(rg)}</td></tr>` : ""); }).join("");
+  }).join("") + `</table></div>`;
+};
 function incTable() {
   const rows = BD.income.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
-  if (!rows.length) return `<div class="sub">조건에 맞는 항목이 없어요.</div>`;
+  if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
-    { l: "기업/기관", f: (r) => `<td><div class="m">${e(r["기관명"])}</div>${r["비고"] ? `<div class="o">${e(r["비고"])}</div>` : ""}</td>` },
-    { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="r z">${e(r["예정표기"] || "")}</td>`) },
-    { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "okc" : "z") },
-    { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "badc" : "z") },
+    { l: "기업/기관", f: (r) => `<td><div class="bd-m bd-nm">${e(r["기관명"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>` },
+    { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
+    { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
+    { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
     { l: "상태", f: (r) => `<td>${r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 전", "#a52a2a") : pill("입금 완료", "#2f6b2a")}</td>` },
   ], [["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
 }
 function expTable() {
   const rows = BD.expense.filter((r) => (!F.expCat || r["구분"] === F.expCat) && (!F.expState || (F.expState === "paid" ? r["지급액"] > 0 : r["미지급액"] > 0)));
-  if (!rows.length) return `<div class="sub">조건에 맞는 항목이 없어요.</div>`;
+  if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
-    { l: "항목 · 업체", f: (r) => `<td><div class="m">${e(r["세부"])}</div>${[r["업체"], r["비고"]].filter(Boolean).length ? `<div class="o">${e([r["업체"], r["비고"]].filter(Boolean).join(" · "))}</div>` : ""}</td>` },
-    { l: "금액", r: 1, f: (r) => mon(r["금액"], r["금액"] ? "" : "z") },
-    { l: "지급", r: 1, f: (r) => mon(r["지급액"], r["지급액"] ? "okc" : "z") },
-    { l: "잔액", r: 1, f: (r) => mon(r["미지급액"], r["미지급액"] > 0 ? "badc" : "z") },
+    { l: "항목 · 업체", f: (r) => `<td><div class="bd-m">${e(r["세부"])}</div>${[r["업체"], r["비고"]].filter(Boolean).length ? `<div class="bd-o">${e([r["업체"], r["비고"]].filter(Boolean).join(" · "))}</div>` : ""}</td>` },
+    { l: "금액", r: 1, f: (r) => mon(r["금액"], r["금액"] ? "" : "bd-z") },
+    { l: "지급", r: 1, f: (r) => mon(r["지급액"], r["지급액"] ? "bd-ok" : "bd-z") },
+    { l: "잔액", r: 1, f: (r) => mon(r["미지급액"], r["미지급액"] > 0 ? "bd-bad" : "bd-z") },
     { l: "지급기한", f: (r) => `<td>${r["지급기한"] ? pill(r["지급기한"].slice(2).replace(/-/g, "."), r["지급기한"] < "2027" ? "#8a5a16" : "#6b7280") : pill("미정", "#6b7280")}</td>` },
   ], [["금액", "금액"], ["지급액", "지급"], ["미지급액", "잔액"]]);
 }
 function sched() {
   let cum = 0;
-  return `<ul class="tl">${BD.schedule.slice().sort((a, b) => a["일자"].localeCompare(b["일자"])).map((r) => { cum += Number(r["금액"]) || 0;
-    return `<li class="${r["상태"] === "지급완료" ? "done" : ""}"><div class="d"><b>${e(r["일자"].slice(5).replace("-", "/"))}</b><span>${e(r["상태"])}</span></div><div><div class="m">${e(r["내용"])} · ${e(r["업체"])}</div>${r["비고"] ? `<div class="o">${e(r["비고"])}</div>` : ""}</div><div class="a"><b class="${r["상태"] === "지급완료" ? "okc" : ""}">${w(r["금액"])}원</b><small>누적 ${w(cum)}원</small></div></li>`; }).join("")}</ul>`;
+  return `<ul class="bd-tl">${BD.schedule.slice().sort((a, b) => a["일자"].localeCompare(b["일자"])).map((r) => { cum += Number(r["금액"]) || 0;
+    return `<li class="${r["상태"] === "지급완료" ? "bd-done" : ""}"><div class="bd-day"><b>${e(r["일자"].slice(5).replace("-", "/"))}</b><span>${e(r["상태"])}</span></div><div><div class="bd-m">${e(r["내용"])} · ${e(r["업체"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</div><div class="bd-amt"><b class="${r["상태"] === "지급완료" ? "bd-ok" : ""}">${w(r["금액"])}원</b><small>누적 ${w(cum)}원</small></div></li>`; }).join("")}</ul>`;
 }
-const opt = (k, items) => `<select data-bdf="${k}">${items.map(([v, t]) => `<option value="${e(v)}"${F[k] === v ? " selected" : ""}>${e(t)}</option>`).join("")}</select>`;
+const opt = (k, items) => `<select data-bdf="${k}" aria-label="필터">${items.map(([v, t]) => `<option value="${e(v)}"${F[k] === v ? " selected" : ""}>${e(t)}</option>`).join("")}</select>`;
+function detail() {
+  const isInc = F.tab === "inc";
+  const incCats = [...new Set(BD.income.map((r) => r["구분"]))], expCats = [...new Set(BD.expense.map((r) => r["구분"]))];
+  const tab = (k, t, n) => `<button type="button" class="bd-tab${F.tab === k ? " bd-on" : ""}" data-bdtab="${k}">${t}<small>${n}</small></button>`;
+  const flt = isInc ? opt("incCat", [["", "구분 전체"], ...incCats.map((c) => [c, c])]) + opt("incState", [["", "상태 전체"], ["done", "입금 완료"], ["due", "미수 있음"], ["ex", "수입 산정 제외"]])
+    : opt("expCat", [["", "구분 전체"], ...expCats.map((c) => [c, c])]) + opt("expState", [["", "상태 전체"], ["paid", "지급 있음"], ["due", "미지급 있음"]]);
+  return `<div class="bd-head"><div class="bd-tabs">${tab("inc", "수입 내역", BD.income.length + "건")}${tab("exp", "지출 내역", BD.expense.length + "건")}</div><div class="bd-flt">${flt}</div></div>
+    ${isInc ? `<div class="bd-sub" style="margin:-2px 0 8px">▸ 표시된 기관을 누르면 등록자 명단이 펼쳐져요.</div>` : ""}${isInc ? incTable() : expTable()}`;
+}
 function renderBudget() {
   const max = Math.max(K.예정, K.지출) || 1;
   const box = document.getElementById("bdBoard"); if (!box) return;
-  const incCats = [...new Set(BD.income.map((r) => r["구분"]))], expCats = [...new Set(BD.expense.map((r) => r["구분"]))];
-  box.innerHTML = `<div class="bc hero"><div><div class="lab">예상 손익 (총 수입(예정) − 총 지출)</div><div class="big">${w(K.손익)}</div><div class="sub">${eok(K.손익)}원 · ${K.손익 < 0 ? "적자" : "흑자"}</div></div>
-    <div><div class="cmp"><div class="top"><span class="m">총 수입(예정)</span><span><b>${w(K.예정)}</b>원</span></div>${bar("inc", K.예정, K.입금, max)}<div class="sub" style="margin-top:3px">입금 완료 <b>${w(K.입금)}</b>원 · <b>${pct(K.입금, K.예정)}</b>%</div></div>
-    <div class="cmp"><div class="top"><span class="m">총 지출</span><span><b>${w(K.지출)}</b>원</span></div>${bar("exp", K.지출, K.지급, max)}<div class="sub" style="margin-top:3px">지급 완료 <b>${w(K.지급)}</b>원 · <b>${pct(K.지급, K.지출)}</b>%</div></div></div></div>
-  <div class="cards"><div class="card3" style="--c:var(--ok)"><div class="lab">미수금</div><div class="n">${w(K.미수)}<small>원</small></div><div class="sub">${eok(K.미수)}원</div></div>
-    <div class="card3" style="--c:var(--warn)"><div class="lab">미지급금</div><div class="n">${w(K.미지급)}<small>원</small></div><div class="sub">${eok(K.미지급)}원</div></div>
-    <div class="card3" style="--c:var(--bad)"><div class="lab">부족액</div><div class="n">${w(K.부족)}<small>원</small></div><div class="sub">${eok(K.부족)}원 · 총 수입(예정) 전액 입금 시</div></div></div>
-  <div class="two"><div class="bc"><h3>수입 구분별</h3>${cats(inc, "예정액", "입금액", "inc", "입금")}</div><div class="bc"><h3>지출 구분별</h3>${cats(BD.expense, "금액", "지급액", "exp", "지급")}</div></div>
-  <div class="bc"><div class="bar"><h3 style="margin:0">수입 내역</h3><span>${opt("incCat", [["", "구분 전체"], ...incCats.map((c) => [c, c])])} ${opt("incState", [["", "상태 전체"], ["done", "입금 완료"], ["due", "미수 있음"], ["ex", "수입 산정 제외"]])}</span></div><div id="bdInc">${incTable()}</div></div>
-  <div class="bc"><div class="bar"><h3 style="margin:0">지출 내역</h3><span>${opt("expCat", [["", "구분 전체"], ...expCats.map((c) => [c, c])])} ${opt("expState", [["", "상태 전체"], ["paid", "지급 있음"], ["due", "미지급 있음"]])}</span></div><div id="bdExp">${expTable()}</div></div>
-  <div class="bc"><h3>지급 일정</h3>${sched()}</div>`;
+  box.innerHTML = `<div class="bd-c bd-hero"><div><div class="bd-lab">예상 손익 (총 수입(예정) − 총 지출)</div><div class="bd-big">${w(K.손익)}</div><div class="bd-sub">${eok(K.손익)}원 · ${K.손익 < 0 ? "적자" : "흑자"}</div></div>
+    <div><div class="bd-cmp"><div class="bd-top"><span class="bd-m">총 수입(예정)</span><span><b>${w(K.예정)}</b>원</span></div>${bar("bd-inc", K.예정, K.입금, max)}<div class="bd-sub" style="margin-top:3px">입금 완료 <b>${w(K.입금)}</b>원 · <b>${pct(K.입금, K.예정)}</b>%</div></div>
+    <div class="bd-cmp"><div class="bd-top"><span class="bd-m">총 지출</span><span><b>${w(K.지출)}</b>원</span></div>${bar("bd-exp", K.지출, K.지급, max)}<div class="bd-sub" style="margin-top:3px">지급 완료 <b>${w(K.지급)}</b>원 · <b>${pct(K.지급, K.지출)}</b>%</div></div></div></div>
+  <div class="bd-cards"><div class="bd-card" style="--c:var(--ok)"><div class="bd-lab">미수금</div><div class="bd-num">${w(K.미수)}<small>원</small></div><div class="bd-sub">${eok(K.미수)}원</div></div>
+    <div class="bd-card" style="--c:var(--warn)"><div class="bd-lab">미지급금</div><div class="bd-num">${w(K.미지급)}<small>원</small></div><div class="bd-sub">${eok(K.미지급)}원</div></div>
+    <div class="bd-card" style="--c:var(--bad)"><div class="bd-lab">부족액</div><div class="bd-num">${w(K.부족)}<small>원</small></div><div class="bd-sub">${eok(K.부족)}원 · 총 수입(예정) 전액 입금 시</div></div></div>
+  <div class="bd-two"><div class="bd-c"><div class="bd-h3">수입 구분별</div>${cats(inc, "예정액", "입금액", "bd-inc", "입금")}</div><div class="bd-c"><div class="bd-h3">지출 구분별</div>${cats(BD.expense, "금액", "지급액", "bd-exp", "지급")}</div></div>
+  <div class="bd-c" id="bdDetail">${detail()}</div>
+  <div class="bd-c"><div class="bd-h3">지급 일정</div>${sched()}</div>`;
 }
-document.addEventListener("click", (ev) => { const t = ev.target.closest && ev.target.closest("[data-bdreg]"); if (!t) return; const k = t.dataset.bdreg; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); const a = document.getElementById("bdInc"); if (a) a.innerHTML = incTable(); });
-document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("[data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; const a = document.getElementById("bdInc"), b = document.getElementById("bdExp"); if (a) a.innerHTML = incTable(); if (b) b.innerHTML = expTable(); });
+const redrawDetail = () => { const d = document.getElementById("bdDetail"); if (d) d.innerHTML = detail(); };
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest && ev.target.closest("#bdBoard [data-bdtab]"); if (t) { F.tab = t.dataset.bdtab; redrawDetail(); return; }
+  const r = ev.target.closest && ev.target.closest("#bdBoard [data-bdreg]"); if (r) { const k = r.dataset.bdreg; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); redrawDetail(); }
+});
+document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
 window.renderBudget = renderBudget;
 renderBudget();
 }
