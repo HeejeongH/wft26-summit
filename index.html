@@ -5827,15 +5827,15 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   const lab = (r) => r._label || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r["기관명"]);
   const parentOf = (r) => (r._pid ? AUG.find((x) => x._id === r._pid) : null);
   const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
-  const num = (v, c) => `<td style="text-align:right;padding:5px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
+  const num = (v, c) => `<td style="text-align:right;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
   const th = (t, r) => `<th style="text-align:${r ? "right" : "left"};padding:6px 8px;font-size:10.5px;font-weight:700;color:${G};border-bottom:1.5px solid ${NAV}">${t}</th>`;
   const gs = [...new Set(AUG.map((r) => r["구분"]))];
-  const summary = `<table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr>${th("기관")}${th("예정", 1)}${th("입금", 1)}${th("잔액", 1)}${th("상태")}</tr>` + gs.map((g) => {
+  const summary = `<table id="pdfSum" style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed"><colgroup><col><col style="width:92px"><col style="width:92px"><col style="width:92px"><col style="width:64px"></colgroup><tr>${th("기관")}${th("예정", 1)}${th("입금", 1)}${th("잔액", 1)}${th("상태")}</tr>` + gs.map((g) => {
     const rs = AUG.filter((r) => r["구분"] === g), ok = rs.filter((x) => x["수입산정"] !== "제외" && !x._parent && !x._div);
     return `<tr><td colspan="5" style="padding:9px 8px 5px;font-weight:800;font-size:12.5px;color:${NAV};border-bottom:1px solid ${LINE}">${e(g)} <span style="font-weight:500;color:${G};font-size:10.5px;margin-left:6px">예정 ${w(sum(ok, "예정액"))} · 입금 ${w(sum(ok, "입금액"))} · 잔액 ${w(sum(ok, "미수액"))}</span></td></tr>` + rs.map((r) => {
       if (r._div) return `<tr><td colspan="5" style="padding:7px 8px 3px;font-size:10.5px;font-weight:700;color:#4b5563">${e(r["기관명"])}</td></tr>`;
       const sub = !!r._pid || !!SUBN[r["기관명"]], [st, sc] = stOf(r), gray = r._gray || r["수입산정"] === "제외";
-      return `<tr style="${gray ? "color:#9ca3af;" : ""}border-bottom:1px solid #f1f3f8"><td style="padding:5px 8px 5px ${sub ? 26 : 8}px;${sub ? "" : "font-weight:700;"}">${e(lab(r))}${r["비고"] && !sub && !r._need ? `<div style="font-size:9.5px;color:#9ca3af;font-weight:400;margin-top:1px">${e(r["비고"])}</div>` : ""}</td>${r["예정액"] != null ? num(r["예정액"]) : `<td style="text-align:right;padding:5px 8px;color:#9ca3af">${e(r["예정표기"] || "")}</td>`}${num(r["입금액"], r["입금액"] ? "#047857" : "#9ca3af")}${num(r["미수액"], r["미수액"] > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:5px 8px;font-size:10.5px;font-weight:700;color:${gray ? "#9ca3af" : sc}">${st}</td></tr>`; }).join("");
+      return `<tr style="${gray ? "color:#9ca3af;" : ""}border-bottom:1px solid #f1f3f8"><td style="padding:3px 8px 3px ${sub ? 26 : 8}px;${sub ? "" : "font-weight:700;"}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:430px">${e(lab(r))}${r["비고"] && !sub && !r._need ? `<span style="font-size:.82em;color:#9ca3af;font-weight:400;margin-left:8px">${e(r["비고"])}</span>` : ""}</td>${r["예정액"] != null ? num(r["예정액"]) : `<td style="text-align:right;padding:3px 8px;color:#9ca3af">${e(r["예정표기"] || "")}</td>`}${num(r["입금액"], r["입금액"] ? "#047857" : "#9ca3af")}${num(r["미수액"], r["미수액"] > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:3px 8px;font-size:10px;font-weight:700;color:${gray ? "#9ca3af" : sc}">${st}</td></tr>`; }).join("");
   }).join("") + `</table>`;
   const lists = AUG.filter((r) => !r._div && !r._parent && /기존 회원 등록/.test(r["구분"])).map((r) => {
     const rg = r._need ? [] : regOf(r).filter((x) => x["현황"] !== "취소"), nd = r._need || singleOf(r) || [], dp = DUP[r["기관명"]] || [];
@@ -5851,18 +5851,24 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${NAV};padding-bottom:8px"><div><div style="font-size:10.5px;color:${NAV};font-weight:700;letter-spacing:.04em">WFT26 SUMMIT · 예산</div><div style="font-size:20px;font-weight:800;margin-top:2px">수입 내역 · 등록자 명단</div></div><div style="font-size:10px;color:${G}">${d.toLocaleString("ko-KR")} 기준</div></div>
     <div data-cut style="display:flex;gap:8px;margin:14px 0 6px">${kbox("총 수입(예정)", K.예정, NAV)}${kbox("입금", K.입금, "#047857")}${kbox("미수", K.미수, "#b91c1c")}</div>
     <div data-cut style="font-size:14px;font-weight:800;margin:18px 0 4px">1. 수입 요약</div>${summary}
-    <div data-cut style="font-size:14px;font-weight:800;margin:26px 0 0">2. 등록자 명단 <span style="font-size:10px;font-weight:500;color:${G}">(1. 기존 회원 등록 · 금액 높은 순 · 하루 100만원 기준)</span></div>${lists}`;
-  box.appendChild(host); if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
+    <div data-cut data-break style="font-size:14px;font-weight:800;margin:0 0 0;padding-top:4px">2. 등록자 명단 <span style="font-size:10px;font-weight:500;color:${G}">(1. 기존 회원 등록 · 금액 높은 순 · 하루 100만원 기준)</span></div>${lists}`;
+  box.appendChild(host);
+  { const pwPt = 595.28, phPt = 841.89, pagePx = Math.floor((phPt - 26) * host.offsetWidth / pwPt) - 10, sumT = document.getElementById("pdfSum"), brk = host.querySelector("[data-break]");
+    const htop = host.getBoundingClientRect().top; let fs = 11;
+    while (brk.getBoundingClientRect().top - htop > pagePx && fs > 7.5) { fs -= 0.25; sumT.style.fontSize = fs + "px"; } }  // 요약표가 1쪽에 다 들어가게 글자 크기 맞춤
+  if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
   try {
     await document.fonts.ready;
     const pdf = new jspdf.jsPDF({ unit: "pt", format: "a4", compress: true });
     const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), W = host.offsetWidth, H = host.scrollHeight, M = 26, toPx = W / pw;
     const top = host.getBoundingClientRect().top, cuts = [...host.querySelectorAll("tr,[data-cut]")].map((x) => Math.round((x.matches("[data-cut]") ? x.getBoundingClientRect().top - 4 : x.getBoundingClientRect().bottom) - top));
+    const brks = [...host.querySelectorAll("[data-break]")].map((x) => Math.round(x.getBoundingClientRect().top - top - 2));
     let y = 0, pg = 0;
     while (y < H - 2) {  // 한 쪽씩 잘라 찍기 · 2쪽부터 위아래 여백 · 제목은 다음 쪽으로 넘김
       const per = Math.floor((ph - (pg ? 2 * M : M)) * toPx);
       let end = Math.min(H, y + per);
       if (end < H) { const c = cuts.filter((v) => v > y + 60 && v <= end); if (c.length) end = c[c.length - 1]; }
+      { const b = brks.find((v) => v > y + 60 && v < end); if (b) end = b; }
       const part = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff", x: 0, y, width: W, height: end - y, windowWidth: W, windowHeight: H, scrollX: 0, scrollY: 0 });
       if (pg) pdf.addPage();
       pdf.addImage(part.toDataURL("image/jpeg", 0.85), "JPEG", 0, pg ? M : 0, pw, (end - y) / toPx);
