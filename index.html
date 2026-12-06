@@ -4833,6 +4833,12 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "등록 · 입금 전", c: "#dc2626", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
   return { k: "free", t: "초청·무료", c: "#6b7280", amt: 0, sub: "" };
 }
+function tkFeeTotals(people) {  // 세션과 상관없이 한 사람 한 번: 등록비 입금·미입금 합계 (예산 탭과 대조)
+  const seen = new Set(), xs = [];
+  people.forEach(({ m }) => { const k = normName(m.n); if (seen.has(k)) return; seen.add(k); xs.push(tkPayOf(m)); });
+  const paid = xs.filter((x) => x.k === "paid"), due = xs.filter((x) => x.k === "due");
+  return { paidN: paid.length, paid: paid.reduce((t, x) => t + (x.amt || 0), 0), dueN: due.length, due: due.reduce((t, x) => t + (x.amt || 0), 0) };
+}
 function tkSesLists(TK, people, on, KEYF, GV) {
   const k = Math.min(S.tkSes, TK.length - 1);
   const passF = (gradeOrGrp) => S.tkGF === "전체" || gradeOrGrp === S.tkGF;
@@ -4871,6 +4877,12 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     <button id="tkPdf" class="btn">PDF로 받기</button>
     <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
   </div>
+  ${(() => { const T = tkFeeTotals(people), B = window.WFT_INC_REG || null, won = (n) => Number(n || 0).toLocaleString("ko-KR");
+    const same = B && T.paid === B.pd && T.paid + T.due === B.ex;
+    return `<div style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#374151;line-height:1.6">
+      <b style="color:#0b1733">전체 등록비</b> <span style="color:#9ca3af;font-size:12px">(세션 상관없이 한 사람 한 번)</span><br>
+      입금 완료 <b style="color:#047857">${T.paidN}명 · ${won(T.paid)}원</b> · 입금 전 <b style="color:#dc2626">${T.dueN}명 · ${won(T.due)}원</b> · 합계 <b>${won(T.paid + T.due)}원</b>
+      ${B ? `<br><span style="font-size:12px">예산 탭 「1. 기존 회원 등록」: 입금 ${won(B.pd)}원 · 미입금 ${won(B.ex - B.pd)}원 · 합계 ${won(B.ex)}원 → ${same ? '<b style="color:#047857">✓ 같아요</b>' : `<b style="color:#b45309">차이 ${won(B.ex - (T.paid + T.due))}원 (입금 ${won(B.pd - T.paid)}원)</b>`}</span>` : ""}</div>`; })()}
   <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
   <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
   <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸 · 체크(참석·미정·불참 바꾸기)는 「체크하러 가기」에서 해요.</div>`;
@@ -5733,7 +5745,7 @@ function renderBudget() {
   <div class="bd-cards"><div class="bd-card" style="--c:var(--ok)"><div class="bd-lab">미수금</div><div class="bd-num">${w(K.미수)}<small>원</small></div><div class="bd-sub">${eok(K.미수)}원</div></div>
     <div class="bd-card" style="--c:var(--warn)"><div class="bd-lab">미지급금</div><div class="bd-num">${w(K.미지급)}<small>원</small></div><div class="bd-sub">${eok(K.미지급)}원</div></div>
     <div class="bd-card" style="--c:var(--bad)"><div class="bd-lab">부족액</div><div class="bd-num">${w(K.부족)}<small>원</small></div><div class="bd-sub">${eok(K.부족)}원 · 총 수입(예정) 전액 입금 시</div></div></div>
-  <div class="bd-two"><div class="bd-c"><div class="bd-h3">수입 구분별</div>${cats(inc, "예정액", "입금액", "bd-inc", "입금")}</div><div class="bd-c"><div class="bd-h3">지출 구분별</div>${cats(BD.expense, "금액", "지급액", "bd-exp", "지급")}</div></div>
+  <div class="bd-two"><div class="bd-c"><div class="bd-h3">수입 구분별</div>${cats(inc, "예정액", "입금액", "bd-inc", "입금")}<div class="bd-sub" style="margin-top:-4px;padding:8px 10px;background:#f4f6fb;border-radius:8px">등록비 합계 <b>${w(window.WFT_INC_REG.pd)}</b>원 입금 · <b>${w(window.WFT_INC_REG.ex - window.WFT_INC_REG.pd)}</b>원 미입금 — 티켓 현황의 「전체 등록비」와 같은 숫자예요.</div></div><div class="bd-c"><div class="bd-h3">지출 구분별</div>${cats(BD.expense, "금액", "지급액", "bd-exp", "지급")}</div></div>
   <div class="bd-c" id="bdDetail">${detail()}</div>
   <div class="bd-c"><div class="bd-h3">지급 일정</div>${sched()}</div>`;
 }
@@ -5744,6 +5756,7 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
 window.renderBudget = renderBudget; window.WFT_REG = BD.reg || [];
+{ const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함"); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") }; }
 renderBudget();
 }
 </script>
