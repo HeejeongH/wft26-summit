@@ -985,6 +985,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
     <button data-v="crit">초청 기준</button>
     <button data-v="status">초청·공문 현황</button>
     <button data-v="ticket">티켓 현황</button>
+    <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
     <button data-v="list">전체 명단</button>
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
@@ -1004,6 +1005,11 @@ details.lv-d summary::-webkit-details-marker{display:none}
     <section class="view" id="v-prep">
       <h2>행사 준비 현황판</h2>
       <div class="card prep" id="prepBoard"><div class="empty">행사 준비 현황을 불러오는 중이에요…</div></div>
+    </section>
+
+    <section class="view" id="v-budget">
+      <h2>예산 (수입·지출) <small style="font-size:13px;font-weight:500;color:#6b7280">예산 파일 v4(12.04) 기준</small></h2>
+      <div id="bdBoard"></div>
     </section>
 
     <section class="view" id="v-seat">
@@ -1326,7 +1332,7 @@ function show(v) {
 }
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v); });
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
-if (["home", "program", "live", "crit", "status", "ticket", "seat", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
+if (["home", "program", "live", "crit", "status", "ticket", "budget", "seat", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
 
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== S.view && ($("v-" + v) || LV_VIEWS[v])) show(v); });
 
@@ -5589,6 +5595,111 @@ $("agSend").onclick = () => { if (S.busy) { S.ctl && S.ctl.abort(); } else send(
 $("agText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $("agText").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; });
 })();
+</script>
+<style>
+#bdBoard{--ok:#2f6b2a;--warn:#8a5a16;--bad:#a52a2a;--ink:#0b1733;--mut:#6b7280;--line:#e6e9f0;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+#bdBoard .bc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+#bdBoard .hero{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.6fr);gap:22px;align-items:center}
+@media(max-width:700px){#bdBoard .hero{grid-template-columns:1fr}}
+#bdBoard .lab{font-size:12.5px;color:var(--mut)}#bdBoard .big{font-size:clamp(28px,4.5vw,42px);font-weight:800;letter-spacing:-.02em;color:var(--bad);font-variant-numeric:tabular-nums;line-height:1.15;margin:4px 0}
+#bdBoard .sub{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+#bdBoard .cmp{margin-bottom:14px}#bdBoard .cmp:last-child{margin-bottom:0}
+#bdBoard .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}#bdBoard .top b{font-variant-numeric:tabular-nums}
+#bdBoard .trk{height:16px;border-radius:4px;background:#f0f1f4;overflow:hidden}#bdBoard .trk.thin{height:8px}
+#bdBoard .fil{height:100%;border-radius:4px;position:relative}#bdBoard .fil i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+#bdBoard .inc{background:#b9cdb5}#bdBoard .inc i{background:var(--ok)}#bdBoard .exp{background:#d8c8b0}#bdBoard .exp i{background:var(--warn)}
+#bdBoard .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#bdBoard .card3{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:14px 18px}
+#bdBoard .card3 .n{font-size:26px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}#bdBoard .card3 .n small{font-size:14px;color:var(--mut);margin-left:2px}
+#bdBoard .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+#bdBoard h3{font-size:16px;margin:0 0 12px}#bdBoard .cat{margin-bottom:14px}
+#bdBoard .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+#bdBoard select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#bdBoard .tw{overflow:auto}#bdBoard table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#bdBoard th{text-align:left;font-weight:600;color:var(--mut);padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+#bdBoard td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:middle}#bdBoard .r{text-align:right;white-space:nowrap}
+#bdBoard .m{font-weight:650}#bdBoard .z{color:#9ca3af;font-weight:400}#bdBoard .okc{color:var(--ok)}#bdBoard .badc{color:var(--bad)}
+#bdBoard .grp td{background:#f7f8fb;font-weight:650}#bdBoard .grp span{font-size:12px;color:var(--mut);font-weight:500;margin-left:10px}
+#bdBoard .o{font-size:12px;color:var(--mut);line-height:1.35}#bdBoard .pill{display:inline-block;font-size:12px;font-weight:650;padding:2px 8px;border-radius:6px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+#bdBoard .tl{list-style:none;margin:0;padding:0}#bdBoard .tl li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#bdBoard .tl .d{display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:6px;background:#f6ecdc}#bdBoard .tl li.done .d{background:#e3eedf}#bdBoard .tl .d span{font-size:11px;color:var(--mut)}
+#bdBoard .tl .a{text-align:right;display:flex;flex-direction:column}#bdBoard .tl .a small{font-size:12px;color:var(--mut)}
+</style>
+<script>
+{
+const BD = {"income": [{"no": 1, "구분": "1. 기존 회원 등록", "기관명": "서울대(이기원)", "예정액": 52000000, "예정표기": null, "입금액": 42000000, "미수액": 10000000, "비고": null, "수입산정": "포함"}, {"no": 2, "구분": "1. 기존 회원 등록", "기관명": "전남대(김수정)", "예정액": 5000000, "예정표기": null, "입금액": 5000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 3, "구분": "1. 기존 회원 등록", "기관명": "포항공대(박주홍)", "예정액": 10000000, "예정표기": null, "입금액": 10000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 4, "구분": "1. 기존 회원 등록", "기관명": "경북대(정영훈)", "예정액": 3000000, "예정표기": null, "입금액": 3000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 5, "구분": "1. 기존 회원 등록", "기관명": "부산대(김선범)", "예정액": 4000000, "예정표기": null, "입금액": 4000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 6, "구분": "1. 기존 회원 등록", "기관명": "연세대(김성보)", "예정액": 2000000, "예정표기": null, "입금액": 2000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 7, "구분": "1. 기존 회원 등록", "기관명": "대학 - 개별등록", "예정액": 3000000, "예정표기": null, "입금액": 2000000, "미수액": 1000000, "비고": null, "수입산정": "포함"}, {"no": 8, "구분": "1. 기존 회원 등록", "기관명": "기업 - 개별등록", "예정액": 9000000, "예정표기": null, "입금액": 9000000, "미수액": 0, "비고": null, "수입산정": "포함"}, {"no": 9, "구분": "2. 신규회원 협의회 가입 (등록비 면제)", "기관명": "부일", "예정액": 10000000, "예정표기": null, "입금액": 0, "미수액": 10000000, "비고": "회원가입 안내(12/1), 담당자 메일 1차 수신-캡쳐 참고(12/3)", "수입산정": "포함"}, {"no": 10, "구분": "3. 후원", "기관명": "뉴로메카", "예정액": 10000000, "예정표기": null, "입금액": 0, "미수액": 10000000, "비고": "황성훈 본부장 참석", "수입산정": "포함"}, {"no": 11, "구분": "3. 후원", "기관명": "연새대(김성보)", "예정액": 2000000, "예정표기": null, "입금액": 0, "미수액": 2000000, "비고": "홍보비 명목(홈페이지 게재) - 거래명세서 등 증빙서류 전달 완료(12/3)", "수입산정": "포함"}, {"no": 12, "구분": "3. 후원", "기관명": "누비랩", "예정액": 19200000, "예정표기": null, "입금액": 0, "미수액": 19200000, "비고": "전시 후원 (과제비 처리, 대행사 직접 송금)", "수입산정": "포함"}, {"no": 13, "구분": "3. 후원", "기관명": "협의회(이기원)", "예정액": 50000000, "예정표기": null, "입금액": 0, "미수액": 50000000, "비고": "연사료 및 전시 후원 (과제비 처리)", "수입산정": "포함"}, {"no": 14, "구분": "3. 후원", "기관명": "서울대(이기원)", "예정액": 10000000, "예정표기": null, "입금액": 0, "미수액": 10000000, "비고": "전시 후원 (과제비 처리, 대행사 직접 송금)", "수입산정": "포함"}, {"no": 15, "구분": "3. 후원", "기관명": "이마트·WWF", "예정액": null, "예정표기": "(미정, 3억??)", "입금액": 0, "미수액": null, "비고": "오/만찬 기획 및 쉐프섭외 등 / 수입 금액으로 미산정", "수입산정": "제외"}, {"no": 16, "구분": "3. 후원", "기관명": "서울대(홍병희)", "예정액": 10000000, "예정표기": null, "입금액": 0, "미수액": 10000000, "비고": "*연사료(Konstantin Novoselov)", "수입산정": "제외"}, {"no": 17, "구분": "3. 후원", "기관명": "포항공대(박주홍)", "예정액": 10000000, "예정표기": null, "입금액": 0, "미수액": 10000000, "비고": "*연사료(Ellen Y. Rim 외 1인)", "수입산정": "제외"}, {"no": 18, "구분": "3. 후원", "기관명": "연성대(김진숙)", "예정액": null, "예정표기": "(미정)", "입금액": 0, "미수액": null, "비고": "연주자 꽃 협찬", "수입산정": "제외"}], "expense": [{"no": 1, "구분": "연사료", "세부": "해외연사(연사/항공/숙박 등)", "업체": null, "금액": 32024299, "지급기한": "2027-01-31", "지급액": 0, "미지급액": 32024299, "비고": "조남준, 추요한"}, {"no": 2, "구분": "연사료", "세부": "국내연사", "업체": null, "금액": 6700000, "지급기한": "2027-01-31", "지급액": 0, "미지급액": 6700000, "비고": null}, {"no": 3, "구분": "연사료", "세부": "아나운서(KBS)", "업체": "KBS", "금액": 5500000, "지급기한": "2027-01-31", "지급액": 0, "미지급액": 5500000, "비고": "이승현,박지원,김승휘"}, {"no": 4, "구분": "연사료", "세부": "아나운서(MBN)", "업체": "MBN", "금액": 1000000, "지급기한": "2027-01-31", "지급액": 0, "미지급액": 1000000, "비고": "차유나"}, {"no": 5, "구분": "임대료 (오찬/만찬)", "세부": "식음료", "업체": "메리어트", "금액": 89800000, "지급기한": "2026-12-14", "지급액": 0, "미지급액": 89800000, "비고": null}, {"no": 6, "구분": "임대료 (오찬/만찬)", "세부": "대관료", "업체": "메리어트", "금액": 45017500, "지급기한": "2026-12-14", "지급액": 30000000, "미지급액": 15017500, "비고": null}, {"no": 7, "구분": "임대료 (오찬/만찬)", "세부": "객실료", "업체": "메리어트", "금액": 13648800, "지급기한": "2026-12-14", "지급액": 0, "미지급액": 13648800, "비고": null}, {"no": 8, "구분": "임대료 (오찬/만찬)", "세부": "식사 (메뉴 기획 및 개발비)", "업체": "바앤다이닝", "금액": 37400000, "지급기한": "2026-12-30", "지급액": 0, "미지급액": 37400000, "비고": null}, {"no": 9, "구분": "PCO", "세부": "행사 총괄", "업체": "매경비즈", "금액": 152000000, "지급기한": "2026-12-30", "지급액": 53889000, "미지급액": 98111000, "비고": null}, {"no": 10, "구분": "PCO", "세부": "전시(5F)", "업체": "디자인하우스", "금액": 15000000, "지급기한": null, "지급액": 0, "미지급액": 15000000, "비고": "WFT27 서울 파사드"}, {"no": 11, "구분": "PCO", "세부": "전시(3F)", "업체": "누리안", "금액": 35000000, "지급기한": "2026-12-31", "지급액": 0, "미지급액": 35000000, "비고": null}, {"no": 12, "구분": "PCO", "세부": "디자인데이", "업체": "디자인데이", "금액": 0, "지급기한": null, "지급액": 0, "미지급액": 0, "비고": null}, {"no": 13, "구분": "PCO", "세부": "디자인나비드", "업체": "디자인나비드", "금액": 1100000, "지급기한": "2026-12-31", "지급액": 0, "미지급액": 1100000, "비고": null}, {"no": 14, "구분": "홍보", "세부": "보도자료", "업체": "연합뉴스", "금액": 0, "지급기한": null, "지급액": 0, "미지급액": 0, "비고": null}, {"no": 15, "구분": "기타", "세부": "전시", "업체": null, "금액": 0, "지급기한": null, "지급액": 0, "미지급액": 0, "비고": null}, {"no": 16, "구분": "기타", "세부": "연주", "업체": "메리어트", "금액": 660000, "지급기한": "2026-12-14", "지급액": 0, "미지급액": 660000, "비고": "*이기원: 1억"}], "schedule": [{"no": 1, "일자": "2026-11-27", "내용": "대관/식음", "업체": "JW메리어트", "금액": 30000000, "비고": "(1차) 지급완료", "상태": "지급완료"}, {"no": 2, "일자": "2026-12-01", "내용": "PCO(행사)", "업체": "매경비즈", "금액": 53889000, "비고": "(1차) 지급완료", "상태": "지급완료"}, {"no": 3, "일자": "2026-12-03", "내용": "대관/식음", "업체": "JW메리어트", "금액": 44916800, "비고": null, "상태": "예정"}, {"no": 4, "일자": "2026-12-03", "내용": "조남준(항공료)", "업체": "투바이프롬", "금액": 1615800, "비고": "1/20출국_협의회 결제", "상태": "예정"}, {"no": 5, "일자": "2026-12-11", "내용": "식음", "업체": "바앤다이닝", "금액": 18700000, "비고": null, "상태": "예정"}, {"no": 6, "일자": "2026-12-14", "내용": "대관/식음", "업체": "JW메리어트", "금액": 74209500, "비고": null, "상태": "예정"}]};
+const w = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
+const eok = (n) => { const v = Math.abs(Number(n) || 0), s = n < 0 ? "−" : ""; return v >= 1e8 ? s + (v / 1e8).toFixed(2).replace(/\.?0+$/, "") + "억" : v >= 1e4 ? s + Math.round(v / 1e4).toLocaleString("ko-KR") + "만" : s + w(v); };
+const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+const F = { incCat: "", incState: "", expCat: "", expState: "" };
+const inc = BD.income.filter((r) => r["수입산정"] === "포함");
+const K = { 예정: sum(inc, "예정액"), 입금: sum(inc, "입금액"), 지출: sum(BD.expense, "금액"), 지급: sum(BD.expense, "지급액") };
+K.미수 = K.예정 - K.입금; K.미지급 = K.지출 - K.지급; K.손익 = K.예정 - K.지출; K.부족 = Math.max(0, K.지출 - K.예정);
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const bar = (cls, total, done, max, thin) => `<div class="trk${thin ? " thin" : ""}"><div class="fil ${cls}" style="width:${(total / max) * 100}%"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></div>`;
+const cats = (rows, amtF, doneF, cls, lab) => {
+  const names = [...new Set(rows.map((r) => r["구분"]))], tot = sum(rows, amtF);
+  const xs = names.map((n) => { const a = rows.filter((r) => r["구분"] === n); return { n, amt: sum(a, amtF), done: sum(a, doneF) }; });
+  const max = Math.max(1, ...xs.map((x) => x.amt));
+  return xs.map((x) => `<div class="cat"><div class="top"><span class="m">${e(x.n)}</span><span><b>${w(x.amt)}</b> <small class="sub">원 · ${pct(x.amt, tot)}%</small></span></div>${bar(cls, x.amt, x.done, max, 1)}<div class="sub" style="margin-top:3px">${lab} ${w(x.done)}원 · 잔액 ${w(x.amt - x.done)}원</div></div>`).join("");
+};
+const pill = (t, c) => `<span class="pill" style="--c:${c}">${t}</span>`;
+const grouped = (rows, cols, sums) => {
+  const gs = [...new Set(rows.map((r) => r["구분"]))];
+  return `<div class="tw"><table><tr>${cols.map((c) => `<th class="${c.r ? "r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
+    const rs = rows.filter((r) => r["구분"] === g);
+    return `<tr class="grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs, f))}원`).join("  ·  ")}</span></td></tr>` + rs.map((r) => `<tr>${cols.map((c) => c.f(r)).join("")}</tr>`).join("");
+  }).join("") + `</table></div>`;
+};
+const mon = (v, cls) => `<td class="r m ${cls || ""}">${v == null || v === "" ? "" : w(v)}</td>`;
+function incTable() {
+  const rows = BD.income.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
+  if (!rows.length) return `<div class="sub">조건에 맞는 항목이 없어요.</div>`;
+  return grouped(rows, [
+    { l: "기업/기관", f: (r) => `<td><div class="m">${e(r["기관명"])}</div>${r["비고"] ? `<div class="o">${e(r["비고"])}</div>` : ""}</td>` },
+    { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="r z">${e(r["예정표기"] || "")}</td>`) },
+    { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "okc" : "z") },
+    { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "badc" : "z") },
+    { l: "상태", f: (r) => `<td>${r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 전", "#a52a2a") : pill("입금 완료", "#2f6b2a")}</td>` },
+  ], [["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
+}
+function expTable() {
+  const rows = BD.expense.filter((r) => (!F.expCat || r["구분"] === F.expCat) && (!F.expState || (F.expState === "paid" ? r["지급액"] > 0 : r["미지급액"] > 0)));
+  if (!rows.length) return `<div class="sub">조건에 맞는 항목이 없어요.</div>`;
+  return grouped(rows, [
+    { l: "항목 · 업체", f: (r) => `<td><div class="m">${e(r["세부"])}</div>${[r["업체"], r["비고"]].filter(Boolean).length ? `<div class="o">${e([r["업체"], r["비고"]].filter(Boolean).join(" · "))}</div>` : ""}</td>` },
+    { l: "금액", r: 1, f: (r) => mon(r["금액"], r["금액"] ? "" : "z") },
+    { l: "지급", r: 1, f: (r) => mon(r["지급액"], r["지급액"] ? "okc" : "z") },
+    { l: "잔액", r: 1, f: (r) => mon(r["미지급액"], r["미지급액"] > 0 ? "badc" : "z") },
+    { l: "지급기한", f: (r) => `<td>${r["지급기한"] ? pill(r["지급기한"].slice(2).replace(/-/g, "."), r["지급기한"] < "2027" ? "#8a5a16" : "#6b7280") : pill("미정", "#6b7280")}</td>` },
+  ], [["금액", "금액"], ["지급액", "지급"], ["미지급액", "잔액"]]);
+}
+function sched() {
+  let cum = 0;
+  return `<ul class="tl">${BD.schedule.slice().sort((a, b) => a["일자"].localeCompare(b["일자"])).map((r) => { cum += Number(r["금액"]) || 0;
+    return `<li class="${r["상태"] === "지급완료" ? "done" : ""}"><div class="d"><b>${e(r["일자"].slice(5).replace("-", "/"))}</b><span>${e(r["상태"])}</span></div><div><div class="m">${e(r["내용"])} · ${e(r["업체"])}</div>${r["비고"] ? `<div class="o">${e(r["비고"])}</div>` : ""}</div><div class="a"><b class="${r["상태"] === "지급완료" ? "okc" : ""}">${w(r["금액"])}원</b><small>누적 ${w(cum)}원</small></div></li>`; }).join("")}</ul>`;
+}
+const opt = (k, items) => `<select data-bdf="${k}">${items.map(([v, t]) => `<option value="${e(v)}"${F[k] === v ? " selected" : ""}>${e(t)}</option>`).join("")}</select>`;
+function renderBudget() {
+  const max = Math.max(K.예정, K.지출) || 1;
+  const box = document.getElementById("bdBoard"); if (!box) return;
+  const incCats = [...new Set(BD.income.map((r) => r["구분"]))], expCats = [...new Set(BD.expense.map((r) => r["구분"]))];
+  box.innerHTML = `<div class="bc hero"><div><div class="lab">예상 손익 (총 수입(예정) − 총 지출)</div><div class="big">${w(K.손익)}</div><div class="sub">${eok(K.손익)}원 · ${K.손익 < 0 ? "적자" : "흑자"}</div></div>
+    <div><div class="cmp"><div class="top"><span class="m">총 수입(예정)</span><span><b>${w(K.예정)}</b>원</span></div>${bar("inc", K.예정, K.입금, max)}<div class="sub" style="margin-top:3px">입금 완료 <b>${w(K.입금)}</b>원 · <b>${pct(K.입금, K.예정)}</b>%</div></div>
+    <div class="cmp"><div class="top"><span class="m">총 지출</span><span><b>${w(K.지출)}</b>원</span></div>${bar("exp", K.지출, K.지급, max)}<div class="sub" style="margin-top:3px">지급 완료 <b>${w(K.지급)}</b>원 · <b>${pct(K.지급, K.지출)}</b>%</div></div></div></div>
+  <div class="cards"><div class="card3" style="--c:var(--ok)"><div class="lab">미수금</div><div class="n">${w(K.미수)}<small>원</small></div><div class="sub">${eok(K.미수)}원</div></div>
+    <div class="card3" style="--c:var(--warn)"><div class="lab">미지급금</div><div class="n">${w(K.미지급)}<small>원</small></div><div class="sub">${eok(K.미지급)}원</div></div>
+    <div class="card3" style="--c:var(--bad)"><div class="lab">부족액</div><div class="n">${w(K.부족)}<small>원</small></div><div class="sub">${eok(K.부족)}원 · 총 수입(예정) 전액 입금 시</div></div></div>
+  <div class="two"><div class="bc"><h3>수입 구분별</h3>${cats(inc, "예정액", "입금액", "inc", "입금")}</div><div class="bc"><h3>지출 구분별</h3>${cats(BD.expense, "금액", "지급액", "exp", "지급")}</div></div>
+  <div class="bc"><div class="bar"><h3 style="margin:0">수입 내역</h3><span>${opt("incCat", [["", "구분 전체"], ...incCats.map((c) => [c, c])])} ${opt("incState", [["", "상태 전체"], ["done", "입금 완료"], ["due", "미수 있음"], ["ex", "수입 산정 제외"]])}</span></div><div id="bdInc">${incTable()}</div></div>
+  <div class="bc"><div class="bar"><h3 style="margin:0">지출 내역</h3><span>${opt("expCat", [["", "구분 전체"], ...expCats.map((c) => [c, c])])} ${opt("expState", [["", "상태 전체"], ["paid", "지급 있음"], ["due", "미지급 있음"]])}</span></div><div id="bdExp">${expTable()}</div></div>
+  <div class="bc"><h3>지급 일정</h3>${sched()}</div>`;
+}
+document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("[data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; const a = document.getElementById("bdInc"), b = document.getElementById("bdExp"); if (a) a.innerHTML = incTable(); if (b) b.innerHTML = expTable(); });
+window.renderBudget = renderBudget;
+renderBudget();
+}
 </script>
 </body>
 </html>
