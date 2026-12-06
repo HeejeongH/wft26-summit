@@ -4827,8 +4827,9 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   let pay = ""; try { pay = m.r ? agPay(m.r) : ""; } catch (e) {}
   const nk = normName(m.n), reg = (window.WFT_REG || []).filter((x) => normName(x["성명"]) === nk && x["현황"] !== "취소");
   const ex = reg.reduce((t, x) => t + (Number(x["입금예정액"]) || 0), 0), pd = reg.reduce((t, x) => t + (Number(x["입금액"]) || 0), 0), st = reg.map((x) => x["현황"]).filter(Boolean)[0] || "";
-  const when = reg.map((x) => x["입금일"]).filter(Boolean)[0] || "";
-  if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: when ? when.slice(5).replace("-", "/") + " 입금" : "" };
+  const when = reg.map((x) => x["입금일"]).filter(Boolean)[0] || "", grp = reg.map((x) => x["등록구분"]).filter((g) => g && !/개별/.test(g))[0] || "";
+  if (!ex && !pd && (reg.some((x) => /무료/.test(x["비고"] || "")) || /무료/.test(pay))) return { k: "free", t: "무료 등록", c: "#6b7280", amt: 0, sub: grp ? `${grp} 단체 대표 · 본인 무료` : "" };
+  if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: [when ? when.slice(5).replace("-", "/") + " 입금" : "", grp ? grp + " 단체 납부" : ""].filter(Boolean).join(" · ") };
   if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "등록 · 입금 전", c: "#dc2626", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
   return { k: "free", t: "초청·무료", c: "#6b7280", amt: 0, sub: "" };
 }
