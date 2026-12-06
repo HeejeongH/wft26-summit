@@ -5809,12 +5809,12 @@ function expTable() {
     { l: "지급기한", f: (r) => `<td>${r["지급기한"] ? pill(r["지급기한"].slice(2).replace(/-/g, "."), r["지급기한"] < "2027" ? "#8a5a16" : "#6b7280") : pill("미정", "#6b7280")}</td>` },
   ], [["금액", "금액"], ["지급액", "지급"], ["미지급액", "잔액"]]);
 }
-function projTable() {  // 과제별 재원 (구글시트 「예산_과제」)
-  const P = BD.proj || []; if (!P.length) return `<div class="bd-sub">「예산_과제」 탭에 과제를 적으면 여기 나와요.</div>`;
+function projTable() {  // 과제별 재원 (구글시트 「예산_수입」 4. 과제별 재원 구역)
+  const P = BD.proj || []; if (!P.length) return `<div class="bd-sub">「예산_수입」 맨 아래 「4. 과제별 재원」에 과제를 적으면 여기 나와요.</div>`;
   const nm = (k) => { const r = BD.income.find((x) => x["기관명"] === k); return SUBN[k] ? "서울대 · " + SUBN[k] : (r && r._label ? r._label.replace(/^└\s*/, "") : k); };
   const rows = P.map((p) => ({ ...p, 구분: nm(p.기관) }));
   const tot = sum(rows, "금액");
-  return `<div class="bd-sub" style="margin:-2px 0 8px">과제비로 들어오는 돈을 재원 기관별로 모았어요 · 합계 ${w(tot)}원 · 고칠 곳: 구글시트 「예산_과제」 탭</div>` + grouped(rows, [
+  return `<div class="bd-sub" style="margin:-2px 0 8px">과제비로 들어오는 돈을 재원 기관별로 모았어요 · 합계 ${w(tot)}원 · 고칠 곳: 구글시트 「예산_수입」 맨 아래 「4. 과제별 재원」</div>` + grouped(rows, [
     { l: "과제 · 쓰임", f: (r) => `<td><div class="bd-m">${e(r.과제)} ${r.쓰임 ? pill(e(r.쓰임), r.쓰임 === "등록" ? "#2563eb" : r.쓰임 === "전시" ? "#7c3aed" : r.쓰임 === "연사료" ? "#0f766e" : "#b45309") : ""}</div>${[r.계획, r.비고].filter(Boolean).length ? `<div class="bd-o">${e([r.계획, r.비고].filter(Boolean).join(" · "))}</div>` : ""}</td>` },
     { l: "기간", f: (r) => `<td style="white-space:nowrap;color:#6b7280">${e(r.기간 || "")}</td>` },
     { l: "비목", f: (r) => `<td style="color:#4b5563">${e(r.비목 || "")}</td>` },
@@ -5956,9 +5956,11 @@ renderBudget();
   const get = (gid) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; return csv(t).slice(1).filter((c) => c.some((v) => String(v).trim())); });
   let last = "";
-  const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26120604).catch(() => [])]).then(([I, R, X, P]) => {
-    const key = JSON.stringify([I, R, X, P]); if (key === last) return; last = key;
-    if (P.length) { const L = P.filter((c) => str(c[0]) || str(c[1])).map((c) => ({ 기관: str(c[0]) || "", 과제: str(c[1]) || "", 쓰임: str(c[2]), 기간: str(c[3]), 비목: str(c[4]), 계획: str(c[5]), 금액: num(c[6]) || 0, 잔액: num(c[7]), 비고: str(c[8]) })); BD.proj = L; }
+  const load = () => Promise.all([get(26120601), get(26113002), get(26120603)]).then(([I0, R, X]) => {
+    const key = JSON.stringify([I0, R, X]); if (key === last) return; last = key;
+    // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
+    const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
+    if (I0.length) BD.proj = PP.filter((c) => str(c[2]) || str(c[3])).map((c) => ({ 기관: str(c[2]) || "", 과제: str(c[3]) || "", 금액: num(c[4]) || 0, 계획: str(c[7]), 쓰임: str(c[12]), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }));
     if (I.length) {
       const L = I.map((c, i) => {
         const kind = String(c[1] || "").trim(), o = { no: i + 1, 구분: str(c[0]) || "", 기관명: str(c[2]) || "" };
