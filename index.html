@@ -4838,6 +4838,10 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   if (/^(VVIP|Special_VVIP|VIP|Special_VIP)$/.test(String(m.g || "").trim())) return { k: "inv", t: "초청", c: "#6b7280", amt: 0, sub: "" };
   return { k: "need", t: "확인 필요", c: "#dc2626", amt: 0, sub: "입금 명단에 없음" };
 }
+window.WFT_DAYS = (name) => {  // 취합 명단에서 이 사람이 오는 날 → "16·17일"
+  const ag = S.live && S.live.ag; if (!ag) return ""; const k = normName(name); const r = ag.find((x) => normName(x[1]) === k); if (!r) return "";
+  const D = [[4], [5, 6, 7], [8, 9, 10]].map((cs, i) => (cs.some((c) => r[c] === "●") ? ["15", "16", "17"][i] : "")).filter(Boolean); return D.length ? D.join("·") + "일" : "";
+};
 window.WFT_NEED = () => {  // 티켓 현황 기준 '입금 필요'(협의회·초청 아님, 등록비 기록 없음) 확정자 — 세션 상관없이 한 사람 한 번
   const ag = S.live && S.live.ag; if (!ag || !ag.length) return null;
   const seen = new Set(), out = [];
@@ -5709,10 +5713,15 @@ function taskList(t) {
   <div class="bd-tw"><table class="bd-t bd-mini"><tr>${t.cols.map((c) => `<th class="${/금액|잔액/.test(c) ? "bd-r" : ""}">${e(c)}</th>`).join("")}</tr>${t.rows.map((r) => `<tr>${r.map((v, i) => typeof v === "number" ? mon(v, i === amtI ? "" : "bd-z") : `<td${i === 0 ? ' class="bd-m"' : ""}>${e(v)}</td>`).join("")}</tr>`).join("")}
   <tr><td colspan="${amtI}" class="bd-m">합계</td>${mon(tot)}${t.cols.length > amtI + 1 ? "<td></td>" : ""}</tr></table></div>${t.note ? `<div class="bd-sub" style="margin-top:4px">${e(t.note)}</div>` : ""}</div>`;
 }
+const dayTxt = (x) => {  // 참석일은 날짜(16일·17일)로 통일
+  const d = String(x["참석일"] || "").trim(); if (/1[567]/.test(d)) return d.replace(/,\s*/g, "·");
+  const t = typeof window.WFT_DAYS === "function" ? window.WFT_DAYS(x["성명"]) : ""; if (t) return t;
+  return /^2/.test(String(x["등록일수"] || "")) ? "16·17일" : x["등록일수"] ? "날짜 미정" : "";
+};
 function regList(rg, key, nd) {
   nd = nd || []; const ex = sum(rg, "입금예정액") + nd.length * NEED_FEE, pd = sum(rg, "입금액"), rt = key && (BD.regTask || {})[key];
   return `<div class="bd-sub" style="margin:2px 0 6px">${rg.length + nd.length}명 · 예정 ${w(ex)}원 · 입금 ${w(pd)}원${ex - pd > 0 ? ` · <b class="bd-bad">미입금 ${w(ex - pd)}원</b>` : ""}${nd.length ? ` <span style="color:#dc2626">(확인 필요 ${nd.length}명 포함 · 1인 100만원 기준)</span>` : ""}${rt ? ` <span style="margin-left:8px;color:#6b7280">(과제별: ${rt.map(([n, a]) => `${e(n)} ${w(a)}`).join(" · ")})</span>` : ""}</div>
-  <div class="bd-tw"><table class="bd-t bd-mini"><tr><th>No</th><th>성명</th><th>소속 · 직급</th><th>참석일</th><th class="bd-r">예정</th><th class="bd-r">입금</th><th>현황</th><th>입금일</th></tr>${rg.map((x, i) => `<tr><td class="bd-z">${i + 1}</td><td class="bd-m">${e(x["성명"])}</td><td>${e([x["소속"], x["직급"]].filter(Boolean).join(" "))}</td><td>${e(x["참석일"] || x["등록일수"] || "")}</td>${mon(x["입금예정액"], x["입금예정액"] ? "" : "bd-z")}${mon(x["입금액"], x["입금액"] ? "bd-ok" : "bd-z")}<td>${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill("입금 예정", "#b45309") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}</td><td class="bd-z">${e(x["입금일"] || "")}</td></tr>`).join("")}${nd.map((x, i) => `<tr style="background:#fdf6f6"><td class="bd-z">${rg.length + i + 1}</td><td class="bd-m">${e(x.n)}</td><td>${e(x.o)}</td><td>${e(x.d || "")}</td>${mon(NEED_FEE)}${mon(0, "bd-z")}<td>${pill("확인 필요", "#dc2626")}</td><td class="bd-z"></td></tr>`).join("")}</table></div>`;
+  <div class="bd-tw"><table class="bd-t bd-mini"><tr><th>No</th><th>성명</th><th>소속 · 직급</th><th>참석일</th><th class="bd-r">예정</th><th class="bd-r">입금</th><th>현황</th><th>입금일</th></tr>${rg.map((x, i) => `<tr><td class="bd-z">${i + 1}</td><td class="bd-m">${e(x["성명"])}</td><td>${e([x["소속"], x["직급"]].filter(Boolean).join(" "))}</td><td>${e(dayTxt(x))}</td>${mon(x["입금예정액"], x["입금예정액"] ? "" : "bd-z")}${mon(x["입금액"], x["입금액"] ? "bd-ok" : "bd-z")}<td>${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill("입금 예정", "#b45309") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}</td><td class="bd-z">${e(x["입금일"] || "")}</td></tr>`).join("")}${nd.map((x, i) => `<tr style="background:#fdf6f6"><td class="bd-z">${rg.length + i + 1}</td><td class="bd-m">${e(x.n)}</td><td>${e(x.o)}</td><td>${e(x.d || "")}</td>${mon(NEED_FEE)}${mon(0, "bd-z")}<td>${pill("확인 필요", "#dc2626")}</td><td class="bd-z"></td></tr>`).join("")}</table></div>`;
 }
 const grouped = (rows, cols, sums) => {
   const gs = [...new Set(rows.map((r) => r["구분"]))];
