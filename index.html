@@ -5960,11 +5960,14 @@ renderBudget();
   const get = (gid) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; return csv(t).slice(1).filter((c) => c.some((v) => String(v).trim())); });
   let last = "";
+  // 예산_수입 과제명(D) · 입금 명단 예산 구분(P)에 쓰는 이름 → 사이트 내부 이름
+  const KMAP = { "푸드테크학과": "서울대_푸드테크학과", "블루푸드테크학과 (학과)": "서울대_블루푸드테크학과 (학과)", "블루푸드테크학과 (현장애로)": "서울대_블루푸드테크학과 (현장애로)", "푸드테크융합전공": "서울대_인력양성", "과천시 연구지원센터": "서울대_과천센터", "연구실 졸업생": "서울대_연구실_졸업", "최고책임자과정 (재학)": "서울대_최고책임자과정", "최고책임자과정 (졸업생)": "서울대_최고책임자과정_졸업" };
+  const km = (x) => KMAP[String(x || "").trim()] || x;
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603)]).then(([I0, R, X]) => {
     const key = JSON.stringify([I0, R, X]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
     const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
-    if (I0.length) BD.proj = PP.filter((c) => str(c[2]) || str(c[3])).map((c) => ({ 기관: str(c[2]) || "", 과제: str(c[3]) || "", 금액: num(c[4]) || 0, 계획: str(c[7]), 쓰임: str(c[12]), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }));
+    if (I0.length) BD.proj = PP.filter((c) => str(c[2]) || str(c[3])).map((c) => ({ 기관: km(str(c[2])) || "", 과제: str(c[3]) || "", 금액: num(c[4]) || 0, 계획: str(c[7]), 쓰임: str(c[12]), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }));
     if (I.length) {
       const L = I.map((c, i) => {
         const kind = String(c[1] || "").trim(), o = { no: i + 1, 구분: str(c[0]) || "", 기관명: str(c[2]) || "" };
@@ -5974,7 +5977,7 @@ renderBudget();
         o.미수액 = o.예정액 == null ? 0 : o.예정액 - o.입금액;
         if (kind === "묶음") { o._parent = true; o._id = str(c[9]) || "g" + i; }
         if (str(c[10])) o._pid = str(c[10]);
-        if (str(c[3])) o._label = str(c[3]);
+        if (str(c[3]) && /기존 회원 등록/.test(o.구분)) { o.기관명 = km(str(c[3])); if (str(c[10])) o._label = "└ " + str(c[3]); } else if (str(c[3])) o._label = str(c[3]);
         if (str(c[11])) o._gray = true;
         return o;
       });
@@ -5984,7 +5987,7 @@ renderBudget();
       const T = (v) => /^true$/i.test(String(v || "").trim());
       const STAR = /개인 납부|현장애로/, HJ = /현장애로/;
       const L = R.filter((c) => str(c[1]) && str(c[15]) && !/예산 구분/.test(c[15])).map((c) => {
-        const pk = str(c[15]), [key, sub] = pk.split(/\s*·\s*/), st0 = str(c[13]) || "", free = /무료/.test(st0), paid = /입금완료/.test(st0);
+        const pk0 = str(c[15]), [key0, sub] = pk0.split(/\s*·\s*/), key = km(key0), pk = key + (sub ? " · " + sub : ""), st0 = str(c[13]) || "", free = /무료/.test(st0), paid = /입금완료/.test(st0);
         const days = [T(c[5]) ? "15" : "", [6, 7, 8].some((k) => T(c[k])) ? "16" : "", [9, 10, 11].some((k) => T(c[k])) ? "17" : ""].filter(Boolean);
         const n = num(c[12]) || days.length, ex = free ? 0 : n * 1000000;
         return { _disp: key === "국민대(양희)" ? "이름 미정" : null, 등록구분: key, _pk: pk.replace(/\s*·\s*/g, " · "), 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
