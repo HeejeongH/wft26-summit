@@ -5694,7 +5694,7 @@ const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
 const F = { cat: "", tab: "inc", incCat: "", incState: "", expCat: "", expState: "" }, OPEN = new Set();
 const regKey = (n) => String(n || "").replace(/\s*-\s*개별등록$/, "(개별)").replace(/\s/g, "");
 const regOf = (r) => (/기존 회원 등록/.test(r["구분"]) ? (BD.reg || []).filter((x) => regKey(x["등록구분"]) === regKey(r["기관명"])) : []);
-const inc = BD.income.filter((r) => r["수입산정"] === "포함");
+const inc = BD.income.filter((r) => r["수입산정"] === "포함" && !r._parent);
 const K = { 예정: sum(inc, "예정액"), 입금: sum(inc, "입금액"), 지출: sum(BD.expense, "금액"), 지급: sum(BD.expense, "지급액") };
 K.미수 = K.예정 - K.입금; K.미지급 = K.지출 - K.지급; K.손익 = K.예정 - K.지출; K.부족 = Math.max(0, K.지출 - K.예정);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -5812,7 +5812,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
 window.renderBudget = renderBudget;
 { let tries = 0; const poll = setInterval(() => { tries++; const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (L || tries > 40) { clearInterval(poll); if (L) renderBudget(); } }, 1500); } window.WFT_REG = BD.reg || [];
-{ const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함"); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") }; }
+{ const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함" && !r._parent); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") }; }
 renderBudget();
 }
 </script>
