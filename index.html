@@ -4886,15 +4886,15 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     <button id="tkPdf" class="btn">PDF로 받기</button>
     <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
   </div>
+  <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
+  <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
   ${(() => { const T = tkFeeTotals(people), B = window.WFT_INC_REG || null, won = (n) => Number(n || 0).toLocaleString("ko-KR");
     const same = B && T.pd === B.pd && T.ex === B.ex;
-    return `<details style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#374151;line-height:1.7">
+    return `<details style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px;color:#374151;line-height:1.7">
       <summary style="cursor:pointer"><b style="color:#0b1733">전체 등록비</b> 입금 <b style="color:#047857">${won(T.pd)}원</b> · 미입금 <b style="color:#dc2626">${won(T.ex - T.pd)}원</b> · 합계 <b>${won(T.ex)}원</b>
       ${B ? ` <span style="font-size:12px">— 예산 탭 「1. 기존 회원 등록」 ${won(B.pd)} / ${won(B.ex - B.pd)} / ${won(B.ex)}원 ${same ? '<b style="color:#047857">✓ 같아요</b>' : '<b style="color:#b45309">⚠ 다름</b>'}</span>` : ""}</summary>
       <div style="font-size:12.5px;margin-top:6px">· 티켓 명단에 있는 사람 ${T.inN}건: 입금 ${won(T.inPd)}원 · 미입금 ${won(T.inDue)}원<br>
       · 티켓 명단에서 이름이 안 잡힌 등록 ${T.outN}건: 입금 ${won(T.outPd)}원 · 미입금 ${won(T.outDue)}원${T.outN ? `<br><span style="color:#6b7280">${esc(T.outNames.join(", "))}</span>` : ""}</div></details>`; })()}
-  <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
-  <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
   <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸 · 체크(참석·미정·불참 바꾸기)는 「체크하러 가기」에서 해요.</div>`;
 }
 async function tkSesPdf() {
