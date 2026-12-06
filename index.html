@@ -5734,7 +5734,7 @@ function regList(rg, key, nd, ind, nc) {  // 펼친 명단: 바깥 표의 예정
   const nm = (NO, n, extra, o, dim) => `<td style="padding:5px 9px 5px ${ind}px"><div style="display:flex;align-items:baseline;gap:10px;font-size:12.5px;${dim ? "color:#9ca3af;" : ""}"><span style="flex:none;width:22px;color:#9ca3af;text-align:right">${NO}</span><span style="flex:none;width:210px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(n)}${extra || ""}${phChip(n)}</span><span style="color:${dim ? "#9ca3af" : "#4b5563"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(o)}</span></div></td>`;
   const sm = (v, c) => `<td class="bd-r" style="padding:5px 9px;font-size:12.5px;${c ? "color:" + c : ""}">${v}</td>`;
   const tagH = (t) => ` <span style="font-size:10.5px;font-weight:600;color:#6b7280;background:#f1f3f8;border-radius:5px;padding:0 5px">${e(t)}</span>`;
-  const it = [...rg.map((x) => { const a = Number(x["입금예정액"]) || 0, p = Number(x["입금액"]) || 0; return { a: a || p, tbd: x["성명"] === "이름 미정", h: (NO) => `<tr class="bd-det" style="background:#fbfcfe">${nm(NO, x["성명"], (x._tag ? tagH(x._tag) : "") + (x._star ? ` <span style="color:#d97706" title="${e(x._star)}">★</span>` : ""), [x["소속"], x["직급"]].filter(Boolean).join(" "))}${sm(w(a), a ? "" : "#9ca3af")}${sm(w(p), p ? "var(--ok)" : "#9ca3af")}${sm(w(Math.max(0, a - p)), a - p > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:5px 9px;white-space:nowrap">${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill("입금 예정", "#b45309") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}${x["입금일"] ? ` <span style="font-size:10.5px;color:#9ca3af">${e(String(x["입금일"]).slice(5).replace("-", "/"))}</span>` : ""}</td></tr>` }; }),
+  const it = [...rg.map((x) => { const a = Number(x["입금예정액"]) || 0, p = Number(x["입금액"]) || 0; return { a: a || p, tbd: /이름 미정|○○○|OOO|^\(미정\)$/.test(x["성명"]), h: (NO) => `<tr class="bd-det" style="background:#fbfcfe">${nm(NO, x["성명"], (x._tag ? tagH(x._tag) : "") + (x._star ? ` <span style="color:#d97706" title="${e(x._star)}">★</span>` : ""), [x["소속"], x["직급"]].filter(Boolean).join(" "))}${sm(w(a), a ? "" : "#9ca3af")}${sm(w(p), p ? "var(--ok)" : "#9ca3af")}${sm(w(Math.max(0, a - p)), a - p > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:5px 9px;white-space:nowrap">${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill("입금 예정", "#b45309") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}${x["입금일"] ? ` <span style="font-size:10.5px;color:#9ca3af">${e(String(x["입금일"]).slice(5).replace("-", "/"))}</span>` : ""}</td></tr>` }; }),
     ...nd.map((x) => { const a = feeOf(x); return { a, h: (NO) => `<tr class="bd-det" style="background:${x.free ? "#fbfcfe" : "#fdf6f6"}">${nm(NO, x.n, SN[x.n] ? ` <span style="color:#d97706" title="${e(SN[x.n])}">★</span>` : "", String(x.o || "").replace(/^(서울대_\S+|최고책임자과정(\(졸업\))?) · /, ""))}${sm(w(a), a ? "" : "#9ca3af")}${sm("0", "#9ca3af")}${sm(w(a), a ? "#b91c1c" : "#9ca3af")}<td style="padding:5px 9px">${x.free ? pill(x.freeLabel || "무료", "#6b7280") : SN[x.n] || x.bob ? pill("입금 예정", "#b45309") : pill("확인 필요", "#dc2626")}</td></tr>` }; })].map((x, i) => ({ ...x, i: i + (x.tbd ? 1e4 : 0) })).sort((p, q) => q.a - p.a || p.i - q.i);
   const pad = nc > 5 ? `<td colspan="${nc - 5}"></td>` : "";
   return head + it.map((x, i) => x.h(i + 1).replace(/<\/tr>$/, pad + "</tr>")).join("") + dp.map((x) => `<tr class="bd-det" style="background:#fbfcfe">${nm("-", x.n, "", x.o, 1)}${sm("(중복)", "#9ca3af")}${sm("-", "#9ca3af")}${sm("", "")}<td style="padding:5px 9px;font-size:11px;color:#9ca3af;white-space:nowrap">${e(shortAt(x.at))}에서 계산</td>${pad}</tr>`).join("");
@@ -5956,7 +5956,7 @@ renderBudget();
   const get = (gid) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; return csv(t).slice(1).filter((c) => c.some((v) => String(v).trim())); });
   let last = "";
-  const load = () => Promise.all([get(26120601), get(26120602), get(26120603), get(26120604).catch(() => [])]).then(([I, R, X, P]) => {
+  const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26120604).catch(() => [])]).then(([I, R, X, P]) => {
     const key = JSON.stringify([I, R, X, P]); if (key === last) return; last = key;
     if (P.length) { const L = P.filter((c) => str(c[0]) || str(c[1])).map((c) => ({ 기관: str(c[0]) || "", 과제: str(c[1]) || "", 쓰임: str(c[2]), 기간: str(c[3]), 비목: str(c[4]), 계획: str(c[5]), 금액: num(c[6]) || 0, 잔액: num(c[7]), 비고: str(c[8]) })); BD.proj = L; }
     if (I.length) {
@@ -5974,9 +5974,18 @@ renderBudget();
       });
       BD.income.length = 0; L.forEach((o) => BD.income.push(o));
     }
-    if (R.length) {
-      const L = R.filter((c) => str(c[0]) && str(c[1])).map((c) => ({ 등록구분: str(c[0]), 성명: str(c[1]), 소속: str(c[2]), 직급: str(c[3]), 등록일수: str(c[4]), 참석일: str(c[5]), 입금예정액: num(c[6]) || 0, 입금액: num(c[7]) || 0, 현황: str(c[8]), 입금일: iso(c[9]), 비고: str(c[10]), _star: str(c[11]), _tag: str(c[12]) }));
-      BD.reg.length = 0; L.forEach((o) => BD.reg.push(o));
+    if (R.length) {  // 등록자 = 「입금 명단」 (P열 예산 구분이 있는 사람만). 금액 = 매수 × 100만원, 무료는 0
+      const T = (v) => /^true$/i.test(String(v || "").trim());
+      const STAR = /개인 납부|현장애로/;
+      const L = R.filter((c) => str(c[1]) && str(c[15]) && !/예산 구분/.test(c[15])).map((c) => {
+        const pk = str(c[15]), [key, sub] = pk.split(/\s*·\s*/), st0 = str(c[13]) || "", free = /무료/.test(st0), paid = /입금완료/.test(st0);
+        const days = [T(c[5]) ? "15" : "", [6, 7, 8].some((k) => T(c[k])) ? "16" : "", [9, 10, 11].some((k) => T(c[k])) ? "17" : ""].filter(Boolean);
+        const n = num(c[12]) || days.length, ex = free ? 0 : n * 1000000;
+        return { 등록구분: key, 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
+          입금예정액: ex, 입금액: paid ? ex : 0, 현황: free ? "무료" : paid ? "입금완료" : "미입금(예정)", 입금일: null, 비고: str(c[14]),
+          _star: sub && STAR.test(sub) ? (/현장애로/.test(sub) ? "블루푸드 현장애로 (기업 등록, 1인 200만원)" : sub) : null, _tag: sub && !STAR.test(sub) ? sub : null };
+      });
+      if (L.length) { BD.reg.length = 0; L.forEach((o) => BD.reg.push(o)); }
     }
     if (X.length) {
       const L = X.filter((c) => str(c[0]) || str(c[1])).map((c, i) => { const a = num(c[3]) || 0, p = num(c[5]) || 0; return { no: i + 1, 구분: str(c[0]) || "", 세부: str(c[1]), 업체: str(c[2]), 금액: a, 지급기한: iso(c[4]), 지급액: p, 미지급액: a - p, 비고: str(c[6]) }; });
