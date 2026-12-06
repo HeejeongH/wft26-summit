@@ -5969,7 +5969,7 @@ renderBudget();
     const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
     if (I0.length) {  // 과제별 재원 = 과제명(D)이 있는 후원 행 + 서울대(이기원) 등록비 하위 행
       let sec = ""; BD.proj = I.map((c) => { const g = String(c[0] || ""), k = String(c[1] || "").trim(); if (k === "소제목") { sec = str(c[2]) || ""; return null; }
-        if (!str(c[3]) || k === "묶음") return null; const reg = /기존 회원 등록/.test(g); if (reg && (str(c[10]) !== "snu" || !num(c[4]))) return null; if (!reg && !/후원/.test(g)) return null;
+        if (!str(c[3]) || k === "묶음") return null; const reg = /기존 회원 등록/.test(g); if (reg && (str(c[2]) !== "서울대(이기원)" || !num(c[4]))) return null; if (!reg && !/후원/.test(g)) return null;
         return { 기관: reg ? (str(c[2]) || "") + " (등록비)" : str(c[2]) || "", 과제: str(c[3]), 금액: num(c[4]) || 0, 계획: reg ? null : str(c[7]), 쓰임: str(c[12]) || (reg ? "등록" : /연사료/.test(sec) ? "연사료" : /홍보/.test(sec) ? "홍보" : /전시/.test(sec) ? "전시" : "기타"), 기간: str(c[13]), 비목: str(c[14]), 잔액: num(c[15]), 비고: str(c[16]) }; }).filter(Boolean);
     }
     if (I.length) {
@@ -5981,11 +5981,19 @@ renderBudget();
         o.미수액 = o.예정액 == null ? 0 : o.예정액 - o.입금액;
         if (kind === "묶음") { o._parent = true; o._id = str(c[9]) || "g" + i; }
         if (str(c[10])) o._pid = str(c[10]);
-        if (str(c[3]) && /기존 회원 등록/.test(o.구분)) { o.기관명 = km(str(c[3])); if (str(c[10])) o._label = "└ " + str(c[3]); } else if (str(c[3])) o.비고 = [str(c[3]), o.비고].filter(Boolean).join(" · ");
+        if (str(c[3]) && /기존 회원 등록/.test(o.구분)) { o._grp = str(c[2]); o.기관명 = km(str(c[3])); o._label = "└ " + str(c[3]); delete o._pid; } else if (str(c[3])) o.비고 = [str(c[3]), o.비고].filter(Boolean).join(" · ");
         if (str(c[11])) o._gray = true;
         return o;
       });
-      BD.income.length = 0; L.forEach((o) => BD.income.push(o));
+      // 등록 구역: 과제명(D)이 있는 행은 기관명(C)끼리 묶음 — 노란 묶음 행 없이도 상위 줄을 자동으로 만듦
+      const L2 = []; let cur = null;
+      L.forEach((o) => {
+        if (o._parent && /기존 회원 등록/.test(o.구분)) return;
+        if (o._grp) { if (!cur || cur._id !== o._grp) { cur = { no: o.no, 구분: o.구분, 기관명: o._grp, 예정액: 0, 입금액: 0, 미수액: 0, 수입산정: "포함", _parent: true, _id: o._grp }; L2.push(cur); } o._pid = o._grp; }
+        else cur = null;
+        L2.push(o);
+      });
+      BD.income.length = 0; L2.forEach((o) => BD.income.push(o));
     }
     if (R.length) {  // 등록자 = 「입금 명단」 (P열 예산 구분이 있는 사람만). 금액 = 매수 × 100만원, 무료는 0
       const T = (v) => /^true$/i.test(String(v || "").trim());
