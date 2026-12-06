@@ -5750,7 +5750,7 @@ function incTable() {
   const rows = ALLI.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
   if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
-    { l: "기업/기관", f: (r) => { const sg = singleOf(r) || []; return `<td><div class="bd-m bd-nm">${e(r["기관명"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>`; } },
+    { l: "기업/기관", f: (r) => { const sg = singleOf(r) || []; const sub = r["기관명"] === "서울대_푸드테크학과"; return `<td${sub ? ' style="padding-left:28px"' : ""}><div class="bd-m bd-nm"${sub ? ' style="font-weight:600;color:#374151"' : ""}>${sub ? "└ 푸드테크학과" : e(r["기관명"])}</div>${r["비고"] && !sub ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>`; } },
     { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
