@@ -5860,7 +5860,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   }).join("");
   const kbox = (l, v, c) => `<div style="flex:1;border:1px solid ${LINE};border-top:3px solid ${c};border-radius:6px;padding:7px 10px"><div style="font-size:10px;color:${G}">${l}</div><div style="font-size:15px;font-weight:800;color:#0b1733;font-variant-numeric:tabular-nums">${w(v)}<span style="font-size:10px;font-weight:500;color:${G}"> 원</span></div></div>`;
   const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;padding:36px 40px;box-sizing:border-box;color:#0b1733;font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;line-height:1.35";
-  host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${NAV};padding-bottom:8px"><div><div style="font-size:10.5px;color:${NAV};font-weight:700;letter-spacing:.04em">WFT26 SUMMIT · 예산</div><div style="font-size:20px;font-weight:800;margin-top:2px">수입 내역 · 등록자 명단</div></div><div style="font-size:10px;color:${G}">${d.toLocaleString("ko-KR")} 기준</div></div>
+  host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${NAV};padding-bottom:8px"><div><div style="font-size:10.5px;color:${NAV};font-weight:700;letter-spacing:.04em">예산 · 수입 내역</div><div style="font-size:20px;font-weight:800;margin-top:2px">WFT26 Summit_등록, 가입, 후원_${String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0")}</div></div><div style="font-size:10px;color:${G}">${d.toLocaleString("ko-KR")} 기준</div></div>
     <div style="height:10px"></div>
     <div data-cut style="font-size:14px;font-weight:800;margin:18px 0 4px">1. 수입 요약</div>${summary}
     <div data-cut data-break style="font-size:14px;font-weight:800;margin:0 0 0;padding-top:4px">2. 상세 내역</div><div data-cut style="font-size:12.5px;font-weight:800;color:${NAV};margin:10px 0 0">1. 기존 회원 등록 <span style="font-size:10px;font-weight:500;color:${G}">(등록자 명단 · 금액 높은 순 · 하루 100만원 기준)</span></div>${lists}${other}`;
@@ -5887,7 +5887,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
       pg++; y = end;
     }
     for (let p = 1; p <= pg; p++) { pdf.setPage(p); pdf.setFontSize(8); pdf.setTextColor(150); pdf.text(`${p} / ${pg}`, pw / 2, ph - 12, { align: "center" }); }
-    const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), fn = `WFT26_수입내역_등록자명단_${ymd}.pdf`;
+    const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), fn = `WFT26 Summit_등록, 가입, 후원_${ymd}.pdf`;
     if (typeof gmSaveFile === "function") await gmSaveFile(fn, pdf.output("blob")); else pdf.save(fn);
   } catch (e2) { console.error("bdPdf", e2); if (!e2 || e2.code !== "declined") alert("PDF를 만들지 못했어요."); }
   host.remove(); const b2 = document.getElementById("bdPdf"); if (b2) { b2.disabled = false; b2.textContent = "명단 PDF"; }
