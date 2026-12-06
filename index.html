@@ -5821,23 +5821,20 @@ async function bdPdf() {  // 수입 내역 + 모든 명단을 펼친 상태로 P
   box.appendChild(host); if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
   try {
     await document.fonts.ready;
-    const canvas = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff" });
     const pdf = new jspdf.jsPDF({ unit: "pt", format: "a4", compress: true });
-    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), per = Math.floor(canvas.width * ph / pw);
-    const top = host.getBoundingClientRect().top, sc = canvas.width / host.offsetWidth;
-    const cuts = [...host.querySelectorAll("tr")].map((x) => Math.round((x.getBoundingClientRect().bottom - top) * sc));
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), W = host.offsetWidth, per = Math.floor(W * ph / pw), H = host.scrollHeight;
+    const top = host.getBoundingClientRect().top, cuts = [...host.querySelectorAll("tr")].map((x) => Math.round(x.getBoundingClientRect().bottom - top));
     let y = 0, first = true;
-    while (y < canvas.height - 2) {
-      let end = Math.min(canvas.height, y + per);
-      if (end < canvas.height) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
-      const part = document.createElement("canvas"); part.width = canvas.width; part.height = end - y;
-      part.getContext("2d").drawImage(canvas, 0, y, canvas.width, end - y, 0, 0, canvas.width, end - y);
+    while (y < H - 2) {  // 한 쪽씩 잘라서 찍기 (긴 명단도 캔버스 크기 제한에 안 걸리게)
+      let end = Math.min(H, y + per);
+      if (end < H) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
+      const part = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff", x: 0, y, width: W, height: end - y, windowWidth: W, windowHeight: H, scrollX: 0, scrollY: 0 });
       if (!first) pdf.addPage(); first = false;
-      pdf.addImage(part.toDataURL("image/jpeg", 0.82), "JPEG", 0, 0, pw, (end - y) * pw / canvas.width); y = end;
+      pdf.addImage(part.toDataURL("image/jpeg", 0.82), "JPEG", 0, 0, pw, (end - y) * pw / W); y = end;
     }
     const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), fn = `WFT26_수입내역_등록자명단_${ymd}.pdf`;
     if (typeof gmSaveFile === "function") await gmSaveFile(fn, pdf.output("blob")); else pdf.save(fn);
-  } catch (e2) { if (!e2 || e2.code !== "declined") alert("PDF를 만들지 못했어요."); }
+  } catch (e2) { console.error("bdPdf", e2); if (!e2 || e2.code !== "declined") alert("PDF를 만들지 못했어요."); }
   host.remove(); const b2 = document.getElementById("bdPdf"); if (b2) { b2.disabled = false; b2.textContent = "명단 PDF"; }
 }
 function needExtra() { const NR = needRows(); return NR.reduce((t, r) => t + feeSum(r._need), 0) + Object.values(NEED_SINGLE).reduce((t, a) => t + feeSum(a), 0); }
