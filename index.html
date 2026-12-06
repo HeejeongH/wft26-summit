@@ -4831,7 +4831,10 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   if (!ex && !pd && (reg.some((x) => /무료/.test(x["비고"] || "")) || /무료/.test(pay))) return { k: "free", t: "무료 등록", c: "#6b7280", amt: 0, sub: grp ? `${grp} 단체 대표 · 본인 무료` : "" };
   if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: [when ? when.slice(5).replace("-", "/") + " 입금" : "", grp ? grp + " 단체 납부" : ""].filter(Boolean).join(" · ") };
   if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "등록 · 입금 전", c: "#dc2626", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
-  return { k: "none", t: "등록비 기록 없음", c: "#9ca3af", amt: 0, sub: "" };
+  let hy = /협의회/.test(String(m.o || "") + String(m.t || ""));
+  try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] === 0 && /협의회/.test(g[1] || "")) hy = true; } catch (e) {}
+  if (hy) return { k: "hy", t: "협의회 · 입금 없음", c: "#6b7280", amt: 0, sub: "" };
+  return { k: "need", t: "입금 필요", c: "#dc2626", amt: 0, sub: "금액 기입 필요" };
 }
 function tkFeeTotals(people) {  // 예산 파일 등록 명단(등록비)을 티켓 명단 사람과 이름으로 맞춰 봄 → 맞은 것 + 안 맞은 것 = 예산 탭 합계
   const names = new Set(people.map(({ m }) => normName(m.n)));
@@ -4877,7 +4880,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     @media(max-width:900px){.tkcols{grid-template-columns:minmax(0,1fr)}.tkseg{display:flex}.tkbox{display:none}.tkbox.on{display:block}}</style>
   <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px">${tabs}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 전 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · 무료 등록 ${okX.filter((x) => x.pay && x.pay.k === "free").length} · 기록 없음 ${okX.filter((x) => x.pay && x.pay.k === "none").length})</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
+    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 전 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · <b style="color:#dc2626">입금 필요 ${okX.filter((x) => x.pay && x.pay.k === "need").length}</b> · 협의회 ${okX.filter((x) => x.pay && x.pay.k === "hy").length} · 무료 등록 ${okX.filter((x) => x.pay && x.pay.k === "free").length})</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
     <span style="flex:1"></span>
     <button id="tkPdf" class="btn">PDF로 받기</button>
     <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
