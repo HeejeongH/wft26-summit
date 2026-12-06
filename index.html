@@ -5920,8 +5920,55 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
 window.renderBudget = renderBudget;
 { let tries = 0; const poll = setInterval(() => { tries++; const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (L || tries > 40) { clearInterval(poll); if (L) renderBudget(); } }, 1500); } window.WFT_REG = BD.reg || [];
-{ const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함" && !r._parent); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") }; }
+function bdRecalc() {
+  inc.length = 0; BD.income.filter((r) => r["수입산정"] === "포함" && !r._parent).forEach((r) => inc.push(r));
+  K.예정 = sum(inc, "예정액"); K.입금 = sum(inc, "입금액"); K.지출 = sum(BD.expense, "금액"); K.지급 = sum(BD.expense, "지급액");
+  K.미수 = K.예정 - K.입금; K.미지급 = K.지출 - K.지급; K.손익 = K.예정 - K.지출; K.부족 = Math.max(0, K.지출 - K.예정);
+  window.WFT_REG = BD.reg || [];
+  const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함" && !r._parent); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") };
+}
+bdRecalc();
 renderBudget();
+// 12.06: 예산 금액은 구글시트 「예산_수입」·「예산_등록자」·「예산_지출」 탭에서 실시간으로 읽음 (실패하면 위의 저장값 그대로)
+{
+  const SID = "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM";
+  const csv = (s) => { const rows = []; let row = [], f = "", q = false; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; } else f += c; } if (f !== "" || row.length) { row.push(f); rows.push(row); } return rows; };
+  const num = (x) => { const t = String(x == null ? "" : x).replace(/[,\s원]/g, ""); return t === "" || !isFinite(+t) ? null : +t; };
+  const str = (x) => { const t = String(x == null ? "" : x).trim(); return t === "" ? null : t; };
+  const iso = (x) => { const m = String(x || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : str(x); };
+  const get = (gid) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; return csv(t).slice(1).filter((c) => c.some((v) => String(v).trim())); });
+  let last = "";
+  const load = () => Promise.all([get(26120601), get(26120602), get(26120603)]).then(([I, R, X]) => {
+    const key = JSON.stringify([I, R, X]); if (key === last) return; last = key;
+    if (I.length) {
+      const L = I.map((c, i) => {
+        const kind = String(c[1] || "").trim(), o = { no: i + 1, 구분: str(c[0]) || "", 기관명: str(c[2]) || "" };
+        if (kind === "소제목") { o._div = true; return o; }
+        o.예정액 = num(c[4]); o.입금액 = num(c[5]) || 0; o.수입산정 = str(c[6]) || "포함"; o.비고 = str(c[7]); o.예정표기 = str(c[8]);
+        if (o.예정액 == null && !o.예정표기) o.예정액 = 0;
+        o.미수액 = o.예정액 == null ? 0 : o.예정액 - o.입금액;
+        if (kind === "묶음") { o._parent = true; o._id = str(c[9]) || "g" + i; }
+        if (str(c[10])) o._pid = str(c[10]);
+        if (str(c[3])) o._label = str(c[3]);
+        if (str(c[11])) o._gray = true;
+        return o;
+      });
+      BD.income.length = 0; L.forEach((o) => BD.income.push(o));
+    }
+    if (R.length) {
+      const L = R.filter((c) => str(c[0]) && str(c[1])).map((c) => ({ 등록구분: str(c[0]), 성명: str(c[1]), 소속: str(c[2]), 직급: str(c[3]), 등록일수: str(c[4]), 참석일: str(c[5]), 입금예정액: num(c[6]) || 0, 입금액: num(c[7]) || 0, 현황: str(c[8]), 입금일: iso(c[9]), 비고: str(c[10]), _star: str(c[11]), _tag: str(c[12]) }));
+      BD.reg.length = 0; L.forEach((o) => BD.reg.push(o));
+    }
+    if (X.length) {
+      const L = X.filter((c) => str(c[0]) || str(c[1])).map((c, i) => { const a = num(c[3]) || 0, p = num(c[5]) || 0; return { no: i + 1, 구분: str(c[0]) || "", 세부: str(c[1]), 업체: str(c[2]), 금액: a, 지급기한: iso(c[4]), 지급액: p, 미지급액: a - p, 비고: str(c[6]) }; });
+      BD.expense.length = 0; L.forEach((o) => BD.expense.push(o));
+    }
+    bdRecalc(); renderBudget(); window.WFT_BUDGET_LIVE = Date.now();
+    try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {}
+  }).catch(() => {});
+  load(); setInterval(() => { if (!document.hidden) load(); }, 90000);
+}
 }
 </script>
 </body>
