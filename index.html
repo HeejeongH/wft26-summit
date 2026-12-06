@@ -5724,7 +5724,8 @@ const grouped = (rows, cols, sums) => {
 const NEED_FEE = 1000000;
 function needRows() {
   const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
-  const M = new Map(); L.forEach((x) => { const k = x.o.replace(/\s+/g, " "); if (!M.has(k)) M.set(k, []); M.get(k).push(x.n); });
+  const orgOf = (o) => { const t = String(o).replace(/\(.*?\)/g, " ").trim().split(/\s+/); while (t.length > 1 && /(장|원|관|생|사|턴|대표|이사|위원|책임|선임|교수|대리|매니저|비서|담당|CEO|CTO|CFO)$/.test(t[t.length - 1])) t.pop(); return t.join(" "); };
+  const M = new Map(); L.forEach((x) => { const k = orgOf(x.o); if (!M.has(k)) M.set(k, []); M.get(k).push(x.n); });
   return [...M.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
 }
 function incTable() {
