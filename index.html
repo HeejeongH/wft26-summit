@@ -4842,7 +4842,7 @@ window.WFT_NEED = () => {  // 티켓 현황 기준 '입금 필요'(협의회·�
   const ag = S.live && S.live.ag; if (!ag || !ag.length) return null;
   const seen = new Set(), out = [];
   ag.forEach((r) => { if (![4, 5, 6, 7, 8, 9, 10].some((c) => r[c] === "●")) return; const m = { n: r[1], o: r[2], t: "", g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r };
-    const k = normName(m.n); if (!k || seen.has(k)) return; seen.add(k); let p; try { p = tkPayOf(m); } catch (e) { return; } if (p.k === "need") { const D = [[4], [5, 6, 7], [8, 9, 10]].map((cs, i) => (cs.some((c) => r[c] === "●") ? ["15", "16", "17"][i] : "")).filter(Boolean); out.push({ n: m.n, o: String(m.o || "").trim() || "소속 미상", d: D.length ? D.join("·") + "일" : "" }); } });
+    const k = normName(m.n); if (!k || seen.has(k)) return; seen.add(k); let p; try { p = tkPayOf(m); } catch (e) { return; } if (p.k === "need") { const D = [[4], [5, 6, 7], [8, 9, 10]].map((cs, i) => (cs.some((c) => r[c] === "●") ? ["15", "16", "17"][i] : "")).filter(Boolean); const ft = /푸드테크학과/.test(String(r[3] || "") + String(r[0] || "")); out.push({ n: m.n, o: (ft ? "서울대_푸드테크학과 · " : "") + (String(m.o || "").trim() || "소속 미상"), d: D.length ? D.join("·") + "일" : "", ft }); } });
   return out;
 };
 function tkFeeTotals(people) {  // 예산 파일 등록 명단(등록비)을 티켓 명단 사람과 이름으로 맞춰 봄 → 맞은 것 + 안 맞은 것 = 예산 탭 합계
@@ -5728,10 +5728,10 @@ function needRows() {
   NEED_SINGLE.uni = []; NEED_SINGLE.biz = []; NEED_SINGLE.snu = [];
   const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
   const orgOf = (o) => { const t = String(o).replace(/\(.*?\)/g, " ").trim().split(/\s+/); while (t.length > 1 && /(장|원|관|생|사|턴|대표|이사|위원|책임|선임|교수|대리|매니저|비서|담당|CEO|CTO|CFO)$/.test(t[t.length - 1])) t.pop(); return t.join(" "); };
-  const M = new Map(); L.forEach((x) => { const k = orgOf(x.o); if (!M.has(k)) M.set(k, []); M.get(k).push(x); });
+  const M = new Map(); L.forEach((x) => { const k = x.ft ? "서울대_푸드테크학과" : orgOf(x.o); if (!M.has(k)) M.set(k, []); M.get(k).push(x); });
   NEED_SINGLE.uni = []; NEED_SINGLE.biz = []; NEED_SINGLE.snu = [];
   const pub = (o) => /대학|학교|도$|시$|군$|청|부$|센터|대사관|공단|공사|재단|협회|연구|진흥원|금융원|기관|국회|정부/.test(o);
-  const snu = (o) => /^서울대|과천시 푸드테크/.test(o);  // 서울대·과천센터 → 서울대(이기원) 줄
+  const snu = (o) => /^서울대|과천시 푸드테크/.test(o);  // 서울대_푸드테크학과 포함  // 서울대·과천센터 → 서울대(이기원) 줄
   const toInd = ([o, ns]) => snu(o) || ns.length === 1 || !pub(o);  // 1명이거나 기업이면 개별등록 줄로
   [...M.entries()].filter(toInd).forEach(([o, ns]) => ns.forEach((x) => (snu(o) ? NEED_SINGLE.snu : /대학|학교/.test(o) ? NEED_SINGLE.uni : NEED_SINGLE.biz).push(x)));
   return [...M.entries()].filter((en) => !toInd(en)).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
