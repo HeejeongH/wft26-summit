@@ -5807,8 +5807,38 @@ function detail() {
   const tab = (k, t, n) => `<button type="button" class="bd-tab${F.tab === k ? " bd-on" : ""}" data-bdtab="${k}">${t}<small>${n}</small></button>`;
   const flt = isInc ? opt("incCat", [["", "구분 전체"], ...incCats.map((c) => [c, c])]) + opt("incState", [["", "상태 전체"], ["done", "입금 완료"], ["due", "미수 있음"], ["ex", "수입 산정 제외"]])
     : opt("expCat", [["", "구분 전체"], ...expCats.map((c) => [c, c])]) + opt("expState", [["", "상태 전체"], ["paid", "지급 있음"], ["due", "미지급 있음"]]);
-  return `<div class="bd-head"><div class="bd-tabs">${tab("inc", "수입 내역", BD.income.filter((r) => !r._div).length + "건")}${tab("exp", "지출 내역", BD.expense.length + "건")}</div><div class="bd-flt">${flt}</div></div>
+  return `<div class="bd-head"><div class="bd-tabs">${tab("inc", "수입 내역", BD.income.filter((r) => !r._div).length + "건")}${tab("exp", "지출 내역", BD.expense.length + "건")}</div><div class="bd-flt">${flt}${isInc ? `<button type="button" id="bdPdf" style="border:1px solid #1e3a8a;background:#1e3a8a;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer">명단 PDF</button>` : ""}</div></div>
     ${isInc ? `<div class="bd-sub" style="margin:-2px 0 8px">▸ 표시된 기관을 누르면 등록자 명단이나 과제 내역이 펼쳐져요.</div>` : ""}${isInc ? incTable() : expTable()}`;
+}
+async function bdPdf() {  // 수입 내역 + 모든 명단을 펼친 상태로 PDF
+  const btn = document.getElementById("bdPdf"); if (!window.html2canvas || !window.jspdf) { alert("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."); return; }
+  const prev = new Set(OPEN); BD.income.forEach((r) => OPEN.add("i" + r.no)); needRows().forEach((r) => OPEN.add("i" + r.no));
+  const html = incTable(); OPEN.clear(); prev.forEach((k) => OPEN.add(k));
+  const d = new Date(), box = document.getElementById("bdBoard");
+  const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:1000px;background:#fff;padding:30px 34px;box-sizing:border-box";
+  host.innerHTML = `<div style="font-size:22px;font-weight:800;color:#0b1733">WFT26 Summit 수입 내역 · 등록자 명단</div><div style="font-size:12px;color:#666;margin:4px 0 14px">${d.toLocaleString("ko-KR")} 기준 · 총 수입(예정) ${w(K.예정)}원 · 입금 ${w(K.입금)}원 · 미수 ${w(K.미수)}원</div>${html}`;
+  host.querySelectorAll(".bd-tw").forEach((x) => (x.style.overflow = "visible")); host.querySelectorAll("tr").forEach((x) => (x.title = ""));
+  box.appendChild(host); if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
+  try {
+    await document.fonts.ready;
+    const canvas = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff" });
+    const pdf = new jspdf.jsPDF({ unit: "pt", format: "a4", compress: true });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), per = Math.floor(canvas.width * ph / pw);
+    const top = host.getBoundingClientRect().top, sc = canvas.width / host.offsetWidth;
+    const cuts = [...host.querySelectorAll("tr")].map((x) => Math.round((x.getBoundingClientRect().bottom - top) * sc));
+    let y = 0, first = true;
+    while (y < canvas.height - 2) {
+      let end = Math.min(canvas.height, y + per);
+      if (end < canvas.height) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
+      const part = document.createElement("canvas"); part.width = canvas.width; part.height = end - y;
+      part.getContext("2d").drawImage(canvas, 0, y, canvas.width, end - y, 0, 0, canvas.width, end - y);
+      if (!first) pdf.addPage(); first = false;
+      pdf.addImage(part.toDataURL("image/jpeg", 0.82), "JPEG", 0, 0, pw, (end - y) * pw / canvas.width); y = end;
+    }
+    const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), fn = `WFT26_수입내역_등록자명단_${ymd}.pdf`;
+    if (typeof gmSaveFile === "function") await gmSaveFile(fn, pdf.output("blob")); else pdf.save(fn);
+  } catch (e2) { if (!e2 || e2.code !== "declined") alert("PDF를 만들지 못했어요."); }
+  host.remove(); const b2 = document.getElementById("bdPdf"); if (b2) { b2.disabled = false; b2.textContent = "명단 PDF"; }
 }
 function needExtra() { const NR = needRows(); return NR.reduce((t, r) => t + feeSum(r._need), 0) + Object.values(NEED_SINGLE).reduce((t, a) => t + feeSum(a), 0); }
 function renderBudget() {
@@ -5831,6 +5861,7 @@ function renderBudget() {
 const redrawDetail = () => { const d = document.getElementById("bdDetail"); if (d) d.innerHTML = detail(); };
 document.addEventListener("click", (ev) => {
   const c = ev.target.closest && ev.target.closest("#bdBoard [data-bdcat]"); if (c) { F.cat = F.cat === c.dataset.bdcat ? "" : c.dataset.bdcat; renderBudget(); return; }
+  if (ev.target.closest && ev.target.closest("#bdPdf")) { bdPdf(); return; }
   const t = ev.target.closest && ev.target.closest("#bdBoard [data-bdtab]"); if (t) { F.tab = t.dataset.bdtab; redrawDetail(); return; }
   const r = ev.target.closest && ev.target.closest("#bdBoard [data-bdreg]"); if (r) { const k = r.dataset.bdreg; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); redrawDetail(); }
 });
