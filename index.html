@@ -4837,6 +4837,13 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   if (/^(VVIP|Special_VVIP|VIP|Special_VIP)$/.test(String(m.g || "").trim())) return { k: "inv", t: "초청", c: "#6b7280", amt: 0, sub: "" };
   return { k: "need", t: "입금 필요", c: "#dc2626", amt: 0, sub: "금액 기입 필요" };
 }
+window.WFT_NEED = () => {  // 티켓 현황 기준 '입금 필요'(협의회·초청 아님, 등록비 기록 없음) 확정자 — 세션 상관없이 한 사람 한 번
+  const ag = S.live && S.live.ag; if (!ag || !ag.length) return null;
+  const seen = new Set(), out = [];
+  ag.forEach((r) => { if (![4, 5, 6, 7, 8, 9, 10].some((c) => r[c] === "●")) return; const m = { n: r[1], o: r[2], t: "", g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r };
+    const k = normName(m.n); if (!k || seen.has(k)) return; seen.add(k); let p; try { p = tkPayOf(m); } catch (e) { return; } if (p.k === "need") out.push({ n: m.n, o: String(m.o || "").trim() || "소속 미상" }); });
+  return out;
+};
 function tkFeeTotals(people) {  // 예산 파일 등록 명단(등록비)을 티켓 명단 사람과 이름으로 맞춰 봄 → 맞은 것 + 안 맞은 것 = 예산 탭 합계
   const names = new Set(people.map(({ m }) => normName(m.n)));
   const base = (n) => normName(String(n || "").replace(/\(.*?\)|OOO|ooo|ㅇㅇㅇ|○○○|\//g, ""));
@@ -5710,19 +5717,26 @@ const grouped = (rows, cols, sums) => {
   const gs = [...new Set(rows.map((r) => r["구분"]))];
   return `<div class="bd-tw"><table class="bd-t"><tr>${cols.map((c) => `<th class="${c.r ? "bd-r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
     const rs = rows.filter((r) => r["구분"] === g);
-    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외"), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] ? regOf(r) : [], tk = r["기관명"] ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), can = rg.length || tk;
-      return `<tr${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? `<tr class="bd-det"><td colspan="${cols.length}">${tk ? taskList(tk) : ""}${rg.length ? regList(rg, r["기관명"]) : ""}</td></tr>` : ""); }).join("");
+    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외" && !x._need), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}${rs.some((x) => x._need) ? ` <b style="color:#dc2626">· 입금 필요 ${rs.filter((x) => x._need).reduce((t, x) => t + x._need.length, 0)}명까지 다 내면 예정 ${w(sum(rs.filter((x) => x["수입산정"] !== "제외"), "예정액"))}원</b>` : ""}</span></td></tr>` + rs.map((r) => { const rg = r["기관명"] && !r._need ? regOf(r) : [], tk = r["기관명"] && !r._need ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), can = rg.length || tk || r._need;
+      return `<tr${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? `<tr class="bd-det"><td colspan="${cols.length}">${r._need ? `<div class="bd-sub" style="margin:2px 0 4px">입금 필요 ${r._need.length}명 (티켓 현황 확정자 중 등록비 기록 없음 · 협의회·초청 제외)</div><div style="font-size:13px;line-height:1.7">${r._need.map(e).join(" · ")}</div>` : ""}${tk ? taskList(tk) : ""}${rg.length ? regList(rg, r["기관명"]) : ""}</td></tr>` : ""); }).join("");
   }).join("") + `</table></div>`;
 };
+const NEED_FEE = 1000000;
+function needRows() {
+  const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (!L || !L.length) return [];
+  const M = new Map(); L.forEach((x) => { const k = x.o.replace(/\s+/g, " "); if (!M.has(k)) M.set(k, []); M.get(k).push(x.n); });
+  return [...M.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko")).map(([o, ns], i) => ({ no: "n" + i, 구분: "1. 기존 회원 등록", 기관명: o, 예정액: ns.length * NEED_FEE, 입금액: 0, 미수액: ns.length * NEED_FEE, 수입산정: "포함", 비고: `입금 필요 ${ns.length}명 · 1인 100만원 기준 (명단 기준, 예산 파일에 없음)`, _need: ns }));
+}
 function incTable() {
-  const rows = BD.income.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
+  const NR = needRows(); const ALLI = [...BD.income.slice(0, BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"]))), ...NR, ...BD.income.slice(BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"])))];
+  const rows = ALLI.filter((r) => (!F.incCat || r["구분"] === F.incCat) && (!F.incState || (F.incState === "done" ? r["입금액"] > 0 && !r["미수액"] : F.incState === "due" ? r["미수액"] > 0 : r["수입산정"] === "제외")));
   if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
     { l: "기업/기관", f: (r) => `<td><div class="bd-m bd-nm">${e(r["기관명"])}</div>${r["비고"] ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>` },
     { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
-    { l: "상태", f: (r) => `<td>${r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 전", "#a52a2a") : pill("입금 완료", "#2f6b2a")}</td>` },
+    { l: "상태", f: (r) => `<td>${r._need ? pill("입금 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 전", "#a52a2a") : pill("입금 완료", "#2f6b2a")}</td>` },
   ], [["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
 }
 function expTable() {
@@ -5774,7 +5788,8 @@ document.addEventListener("click", (ev) => {
   const r = ev.target.closest && ev.target.closest("#bdBoard [data-bdreg]"); if (r) { const k = r.dataset.bdreg; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); redrawDetail(); }
 });
 document.addEventListener("change", (ev) => { const s = ev.target.closest && ev.target.closest("#bdBoard [data-bdf]"); if (!s) return; F[s.dataset.bdf] = s.value; redrawDetail(); });
-window.renderBudget = renderBudget; window.WFT_REG = BD.reg || [];
+window.renderBudget = renderBudget;
+{ let tries = 0; const poll = setInterval(() => { tries++; const L = typeof window.WFT_NEED === "function" ? window.WFT_NEED() : null; if (L || tries > 40) { clearInterval(poll); if (L) { const d = document.getElementById("bdDetail"); if (d) d.innerHTML = detail(); } } }, 1500); } window.WFT_REG = BD.reg || [];
 { const ri = BD.income.filter((r) => /기존 회원 등록/.test(r["구분"]) && r["수입산정"] === "포함"); window.WFT_INC_REG = { ex: sum(ri, "예정액"), pd: sum(ri, "입금액") }; }
 renderBudget();
 }
