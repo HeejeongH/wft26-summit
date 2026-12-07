@@ -5747,7 +5747,7 @@ const grouped = (rows, cols, sums) => {
   const gs = [...new Set(rows.map((r) => r["구분"]))];
   return `<div class="bd-tw"><table class="bd-t"><tr>${cols.map((c) => `<th class="${c.r ? "bd-r" : ""}">${c.l}</th>`).join("")}</tr>` + gs.map((g) => {
     const rs = rows.filter((r) => r["구분"] === g);
-    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외" && !x._parent), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}${(() => { const nN = rs.filter((x) => x._need).reduce((t, x) => t + x._need.length, 0) + rs.reduce((t, x) => t + (x._pay ? 0 : (singleOf(x) || []).filter((y) => !y.free && !y.bob).length), 0); if (rs.some((x) => x._pay)) return ` <span style="color:#6b7280">(구글시트 「납부대상」 기준 · 이중납부: 한 번 낸 돈은 그 줄에만 잡힘 · 동문 줄은 다른 줄과 사람이 겹칠 수 있음)</span>`; return nN ? ` <span style="color:#dc2626">(확인 필요 ${nN}명 · 하루 100만원 포함)</span>` : ""; })()}</span></td></tr>` + rs.map((r) => { if (r._div) return `<tr><td colspan="${cols.length}" style="padding:10px 9px 4px;font-size:12px;font-weight:800;color:#1e3a8a;letter-spacing:.02em;border-bottom:2px solid #c7d2fe">${e(r["기관명"])}</td></tr>`; const rg = r["기관명"] && !r._need && !r._parent ? regOf(r) : [], tk = r["기관명"] && !r._need ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), sg = singleOf(r) || [], dpn = (DUP[r["기관명"]] || []).length, can = rg.length || tk || r._need || sg.length || dpn;
+    return `<tr class="bd-grp"><td colspan="${cols.length}">${e(g)}<span>${sums.filter(([f]) => f !== "목표액" || sum(rs, f)).map(([f, l]) => `${l} ${w(sum(rs.filter((x) => x["수입산정"] !== "제외" && !x._parent), f))}원`).join("  ·  ")}${rs.some((x) => x["수입산정"] === "제외") ? " (산정 제외 항목 빼고)" : ""}${(() => { const nN = rs.filter((x) => x._need).reduce((t, x) => t + x._need.length, 0) + rs.reduce((t, x) => t + (x._pay ? 0 : (singleOf(x) || []).filter((y) => !y.free && !y.bob).length), 0); if (rs.some((x) => x._pay)) return ` <span style="color:#6b7280">(구글시트 「납부대상」 기준 · 이중납부: 한 번 낸 돈은 그 줄에만 잡힘 · 동문 줄은 다른 줄과 사람이 겹칠 수 있음)</span>`; return nN ? ` <span style="color:#dc2626">(확인 필요 ${nN}명 · 하루 100만원 포함)</span>` : ""; })()}</span></td></tr>` + rs.map((r) => { if (r._div) return `<tr><td colspan="${cols.length}" style="padding:10px 9px 4px;font-size:12px;font-weight:800;color:#1e3a8a;letter-spacing:.02em;border-bottom:2px solid #c7d2fe">${e(r["기관명"])}</td></tr>`; const rg = r["기관명"] && !r._need && !r._parent ? regOf(r) : [], tk = r["기관명"] && !r._need ? (BD.task || {})[r["구분"] + "|" + r["기관명"]] : null, k = "i" + r.no, op = OPEN.has(k), sg = singleOf(r) || [], dpn = (DUP[r["기관명"]] || []).length, can = rg.length || tk || r._need || sg.length || dpn;
       return `<tr${r._gray ? ' style="opacity:.55"' : ""}${can ? ` class="bd-clk${op ? " bd-open" : ""}" data-bdreg="${k}" title="눌러서 ${rg.length ? "등록자 명단" : ""}${rg.length && tk ? "·" : ""}${tk ? "과제 내역" : ""} 보기"` : ""}>${cols.map((c) => c.f(r)).join("")}</tr>` + (can && op ? (tk ? `<tr class="bd-det"><td colspan="${cols.length}" style="padding-left:${r._pid ? 104 : 64}px">${taskList(tk)}</td></tr>` : "") + (r._need ? regList([], r["기관명"], r._need, r._pid ? 104 : 64, cols.length) : !r._need && (rg.length || sg.length || dpn) ? regList(rg, r["기관명"], sg, r._pid || SUBN[r["기관명"]] ? 104 : 64, cols.length) : "") : ""); }).join("");
   }).join("") + `</table></div>`;
 };
@@ -5796,11 +5796,12 @@ function incTable() {
   if (!rows.length) return `<div class="bd-sub">조건에 맞는 항목이 없어요.</div>`;
   return grouped(rows, [
     { l: "기업/기관", f: (r) => { const sg = singleOf(r) || []; const SUBL = { 서울대_푸드테크학과: "└ 푸드테크학과", 서울대_블루푸드테크학과: "└ 블루푸드테크학과", 서울대_과천센터: "└ 과천시 연구지원센터", 서울대_최고책임자과정: "└ 최고책임자과정 (재학)", 서울대_최고책임자과정_졸업: "└ 최고책임자과정 (졸업생)", 서울대_연구실_졸업: "└ 연구실 졸업생", 서울대_인력양성: "└ 푸드테크융합전공", 서울대_기타과제: "└ 연구실", 서울대_현장애로: "└ 블루푸드 현장애로 (기업 등록)" }, sub = r._nm ? "" : r._label || SUBL[r["기관명"]] || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r._pid ? "└ " + r["기관명"] : ""); return `<td${sub ? ' style="padding-left:28px"' : ""}><div class="bd-m bd-nm"${sub ? ' style="font-weight:600;color:#374151"' : ""}>${sub ? sub : e(r._nm || r["기관명"])}${/기존 회원 등록/.test(r["구분"]) ? deptChips(r["기관명"]) : ""}${r._cat ? ` <span style="font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:4px;color:#7c2d12;background:#ffedd5">${e(r._cat)}</span>` : ""}</div>${r["비고"] && !sub ? `<div class="bd-o">${e(r["비고"])}</div>` : ""}</td>`; } },
+    { l: "목표", r: 1, f: (r) => mon(r["목표액"], "bd-z") },
     { l: "예정", r: 1, f: (r) => (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
     { l: "상태", f: (r) => `<td>${!r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] ? '<span class="bd-z">—</span>' : r._need ? pill("확인 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 예정", "#b45309") : pill("입금 완료", "#2f6b2a")}</td>` },
-  ], [["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
+  ], [["목표액", "목표"], ["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
 }
 function expTable() {
   const rows = BD.expense.filter((r) => (!F.expCat || r["구분"] === F.expCat) && (!F.expState || (F.expState === "paid" ? r["지급액"] > 0 : r["미지급액"] > 0)));
@@ -6005,8 +6006,8 @@ renderBudget();
         if (grp !== g) { g = grp; out.push({ no: "pd" + i, 구분: "1. 기존 회원 등록", 기관명: grp, _div: true }); }
         const nm = b === "동문" ? cc : d ? (/\(/.test(d) || !nmE ? d : `${d} (${nmE})`) : cc;
         const Lk = str(c[11]), tgt = num(c[6]), ex = num(c[7]) || 0, pd = num(c[8]) || 0;
-        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _pay: true, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
-          비고: [b === "과제" ? cc : "", tgt ? `목표 ${tgt.toLocaleString("ko-KR")}원` : "", str(c[12])].filter(Boolean).join(" · ") || null });
+        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _pay: true, 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
+          비고: [b === "과제" ? cc : "", str(c[12])].filter(Boolean).join(" · ") || null });
       });
       if (out.length) { const rest = BD.income.filter((r) => !/기존 회원 등록/.test(r["구분"])); BD.income.length = 0; [...out, ...rest].forEach((o) => BD.income.push(o)); BD._pay = true; }
     }
