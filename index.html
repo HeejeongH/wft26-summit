@@ -5984,7 +5984,8 @@ renderBudget();
       if (!/^\d+$/.test(t(c[0]))) return;
       const D = t(c[3]), E = t(c[4]), F = t(c[5]), T0 = t(c[cT]), g3 = PAY_G3[D], au = !T0 && !!g3 && !!E;
       const T = au ? (F ? `${F} (${E})` : E) : T0; if (!T) return;
-      let u = U.get(T); if (!u) U.set(T, (u = { i, T, s: au ? g3[0] : "", rows: [] }));
+      const k = (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, s: au ? g3[0] : "", rows: [] }));
+      if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
       if (!u.s && t(c[cS])) u.s = t(c[cS]);
       u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : num(c[cV]), X: t(c[cX]), au, P: num(c[15]) || 0, st: t(c[cY]) });
     });
