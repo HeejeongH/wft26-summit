@@ -5851,7 +5851,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   const parentOf = (r) => (r._pid ? AUG.find((x) => x._id === r._pid) : null);
   const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
   const num = (v, c) => `<td style="text-align:right;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
-  const th = (t, r) => `<th style="text-align:${r ? "right" : "left"};padding:6px 8px;font-size:10.5px;font-weight:700;color:${G};border-bottom:1.5px solid ${NAV}">${t}</th>`;
+  const th = (t, r) => `<th style="position:static;background:#fff;text-align:${r ? "right" : "left"};padding:6px 8px;font-size:10.5px;font-weight:700;color:${G};border-bottom:1.5px solid ${NAV}">${t}</th>`;
   const gs = [...new Set(AUG.map((r) => r["구분"]))];
   const summary = `<table id="pdfSum" style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed"><colgroup><col><col style="width:92px"><col style="width:92px"><col style="width:92px"><col style="width:64px"></colgroup><tr>${th("기관")}${th("예정", 1)}${th("입금", 1)}${th("잔액", 1)}${th("상태")}</tr>` + gs.map((g) => {
     const rs = AUG.filter((r) => r["구분"] === g), ok = rs.filter((x) => x["수입산정"] !== "제외" && !x._parent && !x._div);
@@ -5890,7 +5890,8 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   box.appendChild(host);
   { const pwPt = 595.28, phPt = 841.89, pagePx = Math.floor((phPt - 26) * host.offsetWidth / pwPt) - 10, sumT = document.getElementById("pdfSum"), brk = host.querySelector("[data-break]");
     const htop = host.getBoundingClientRect().top; let fs = 11;
-    while (brk.getBoundingClientRect().top - htop > pagePx && fs > 7.5) { fs -= 0.25; sumT.style.fontSize = fs + "px"; } }  // 요약표가 1쪽에 다 들어가게 글자 크기 맞춤
+    while (brk.getBoundingClientRect().top - htop > pagePx && fs > 9.5) { fs -= 0.25; sumT.style.fontSize = fs + "px"; }
+    if (brk.getBoundingClientRect().top - htop > pagePx) sumT.style.fontSize = "11px"; }  // 한 쪽에 안 들어가면 글자 줄이지 말고 여러 쪽으로  // 요약표가 1쪽에 다 들어가게 글자 크기 맞춤
   if (btn) { btn.disabled = true; btn.textContent = "PDF 만드는 중…"; }
   try {
     await document.fonts.ready;
