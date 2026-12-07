@@ -5978,17 +5978,17 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^납부 단위/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^(납부 )?단계/, 18), cT = col(/^납부 단위/, 19), cS = col(/^납부 대상/, 20), cU = col(/^예산 구분/, 21), cV = col(/^목표액/, 22), cX = col(/^납부 비고/, 23);
+    const cY = col(/^(납부 )?단계/, 18), cT = col(/^납부 단위/, 19), cS = 3, cU = col(/^예산 구분/, 20), cV = col(/^목표액/, 21), cX = col(/^납부 비고/, 22);  // 납부 대상 = D열 세부 구분 (목표액이 있는 줄)
     // 납부 단위(T)가 같은 줄끼리 한 묶음 — 납부 대상·예산 구분·목표액·비고는 대표 줄에만
     (OPR || []).forEach((c, i) => {
       if (!/^\d+$/.test(t(c[0]))) return;
-      const D = t(c[3]), E = t(c[4]), F = t(c[5]), T0 = t(c[cT]), solo = !T0 && !!t(c[cS]), g3 = PAY_G3[D], au = !T0 && !solo && !!g3 && !!E;
+      const D = t(c[3]), E = t(c[4]), F = t(c[5]), T0 = t(c[cT]), pay = t(c[cV]) !== "", solo = !T0 && pay, g3 = PAY_G3[D], au = !T0 && !solo && !!g3 && !!E;
       // 납부 단위가 비어 있고 납부 대상이 있으면 그 사람 혼자 한 단위 (소속·이름으로 표시)
       const T = au || solo ? (F && F !== E ? `${F} (${E})` : E) : T0; if (!T) return;
       const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
-      if (!u.s && t(c[cS])) u.s = t(c[cS]);
-      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : num(c[cV]), X: t(c[cX]), au, P: num(c[15]) || 0, st: t(c[cY]) });
+      if (!u.s && pay) u.s = t(c[cS]);
+      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: num(c[15]) || 0, st: t(c[cY]) });
     });
     const IR = (R || []).map((c) => ({ b: t(c[1]), p: t(c[15]).replace(/\s*·.*$/, "").trim(), m: num(c[12]) || 0, n: t(c[13]) })).filter((r) => r.b);
     const units = [...U.values()].filter((u) => u.s), keys = new Set(units.map((u) => (u.rows.find((r) => r.U) || {}).U || ""));
