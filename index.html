@@ -5982,9 +5982,10 @@ renderBudget();
     // 납부 단위(T)가 같은 줄끼리 한 묶음 — 납부 대상·예산 구분·목표액·비고는 대표 줄에만
     (OPR || []).forEach((c, i) => {
       if (!/^\d+$/.test(t(c[0]))) return;
-      const D = t(c[3]), E = t(c[4]), F = t(c[5]), T0 = t(c[cT]), g3 = PAY_G3[D], au = !T0 && !!g3 && !!E;
-      const T = au ? (F ? `${F} (${E})` : E) : T0; if (!T) return;
-      const k = (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, s: au ? g3[0] : "", rows: [] }));
+      const D = t(c[3]), E = t(c[4]), F = t(c[5]), T0 = t(c[cT]), solo = !T0 && !!t(c[cS]), g3 = PAY_G3[D], au = !T0 && !solo && !!g3 && !!E;
+      // 납부 단위가 비어 있고 납부 대상이 있으면 그 사람 혼자 한 단위 (소속·이름으로 표시)
+      const T = au || solo ? (F && F !== E ? `${F} (${E})` : E) : T0; if (!T) return;
+      const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
       if (!u.s && t(c[cS])) u.s = t(c[cS]);
       u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : num(c[cV]), X: t(c[cX]), au, P: num(c[15]) || 0, st: t(c[cY]) });
@@ -6003,7 +6004,7 @@ renderBudget();
       if (dong) { const own = mine.filter((r) => r.p === key), oth = mine.filter((r) => r.p && r.p !== key); H = own.length ? sm(own.filter((r) => r.n !== "무료")) : oth.length ? 0 : rows.reduce((a, r) => a + r.P, 0) * 1000000; }
       else H = sm(mine.filter((r) => km(r) && r.n !== "무료"));
       const I = sm(mine.filter((r) => km(r) && r.n === "입금완료"));
-      const T = u.T.replace(/ · .*$/, ""), Dc = dong ? T.replace(/ \(.*\)$/, "") : T, cen = u.s === CENTER;
+      const T = u.T.replace(/ · .*$/, ""), Dc = dong || u.solo ? T.replace(/ \(.*\)$/, "") : T, cen = u.s === CENTER;
       const Ec = cen ? t(rep.F + " " + rep.X) : Dc === rep.E ? "" : rep.E;
       const o = ord(u.s), gu = o < 5 ? "대학 및 학과" : o === 5 ? "연구센터" : o < 8 ? "협의회 임원" : o < 11 ? u.s : o === 99 ? "개별 등록" : "과제";
       return [rep.st || (o < 8 ? "1단계 의무" : "2단계 협조"), gu, u.s, Dc, Ec, "", G, H, I, Math.max(0, G - H), [...names].join(", "), PAY_L.has(key) ? key : "", cen ? "" : rep.X];
