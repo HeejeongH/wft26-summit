@@ -5975,19 +5975,25 @@ renderBudget();
   const PAY_L = new Set(["포항공대(박주홍)", "경북대(정영훈)", "전남대(김수정)", "푸드테크학과", "고려대 세종(김영준)", "한양대(김재현)", "경희대(한정우)", "전주대(전효진)", "전북대(김광표)", "부산대(김선범)", "블루푸드테크학과 (학과)", "블루푸드테크학과 (현장애로)", "경상국립대(황희정)", "부산대 블루푸드(김혜미)", "연세대(김성보)"]);
   const PAY_G3 = { "서울대 연구실(졸업생)": ["서울대 연구실 졸업생", "연구실 졸업생"], "최고책임자과정(재학)": ["최고책임자과정 재학", "최고책임자과정 (재학)"], "최고책임자과정(졸업생)": ["최고책임자과정 동문", "최고책임자과정 (졸업생)"] };
   const CENTER = "지자체 푸드테크 연구지원센터";
+  // 12.07: 납부 단위 열을 세부 구분(D)에 합침 — D가 같은 줄끼리 한 묶음. 납부 단위 이름(예: 「서울대 (이기원) · 융합전공」)이면 범주는 이름으로 판정
+  const CAT_OF = (D) => /· 융합전공$/.test(D) ? "푸드테크 융합전공" : /· 푸드테크학과$/.test(D) ? "푸드테크학과 (계약학과)" : /· 블루푸드(테크학과| 현장애로)$/.test(D) ? "블루푸드테크학과 (계약학과)" : /· 사업화교육$/.test(D) ? "푸드테크 사업화 교육 주임교수" : /· 식품부산물 과제$/.test(D) ? "(전체)"
+    : /^(과천|춘천|나주|익산|포항|의성|구미|제주) \(/.test(D) ? CENTER : D === "밥스누" ? "회장단 · 이사 이상 임원사" : D === "국민대 (양희)" ? "식물성 단백원료 통합정보" : D === "정성근" ? "서울대 연구실 졸업생" : D;
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
-    const hr = (OPR || []).find((c) => c.some((v) => /^납부 단위/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^(납부 )?단계/, 4), cT = col(/^납부 단위/, 5), cS = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 20), cV = col(/^목표액/, 21), cX = col(/^납부 비고/, 22), cD = cS, cE = col(/^성명/, 6), cF = col(/^소속/, 7), cP = col(/^매수/, 17);  // 열 위치는 3행 제목으로 찾음  // 납부 대상 = D열 세부 구분 (목표액이 있는 줄)
-    // 납부 단위(T)가 같은 줄끼리 한 묶음 — 납부 대상·예산 구분·목표액·비고는 대표 줄에만
-    (OPR || []).forEach((c, i) => {
-      if (!/^\d+$/.test(t(c[0]))) return;
-      const D = t(c[cD]), E = t(c[cE]), F = t(c[cF]), T0 = t(c[cT]), pay = t(c[cV]) !== "", solo = !T0 && pay, g3 = PAY_G3[D], au = !T0 && !solo && !!g3 && !!E;
-      // 납부 단위가 비어 있고 납부 대상이 있으면 그 사람 혼자 한 단위 (소속·이름으로 표시)
-      const T = au || solo ? (F && F !== E ? `${F} (${E})` : E) : T0; if (!T) return;
+    const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
+    const cY = col(/^(납부 )?단계/, 4), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^납부 비고/, 21), cE = col(/^성명/, 5), cF = col(/^소속/, 6), cP = col(/^매수/, 16);  // 열 위치는 3행 제목으로 찾음
+    const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단 (두 번째 줄은 연번이 비어 있음)
+    const NP = new Map(), NR = new Map(); RW.forEach((r) => { if (!r.D) return; NR.set(r.D, (NR.get(r.D) || 0) + 1); if (r.pay) NP.set(r.D, (NP.get(r.D) || 0) + 1); });
+    RW.forEach(({ c, i, D, E, pay }) => {
+      if (!D || !E) return;
+      const F = t(c[cF]), np = NP.get(D) || 0, cat = CAT_OF(D), lab = cat !== D;
+      // 납부자 1명 + (여러 줄이거나 납부 단위 이름) → 한 묶음 / 그 밖의 납부 줄 → 혼자 한 단위 / 납부자 없는 연구실 졸업생·최고책임자과정 → 1인 1줄 자동
+      const unit = np === 1 && (lab || (NR.get(D) || 0) > 1), solo = pay && !unit, g3 = PAY_G3[D], au = !np && !!g3;
+      if (!unit && !solo && !au) return;
+      const T = unit ? D : (F && F !== E ? `${F} (${E})` : E);
       const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
-      if (!u.s && pay) u.s = t(c[cS]);
+      if (!u.s && pay) u.s = unit ? cat : D;
       u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: num(c[cP]) || 0, st: t(c[cY]) });
     });
     const IR = (R || []).map((c) => ({ b: t(c[1]), p: t(c[15]).replace(/\s*·.*$/, "").trim(), m: num(c[12]) || 0, n: t(c[13]) })).filter((r) => r.b);
@@ -6012,8 +6018,8 @@ renderBudget();
   };
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26113001).catch(() => [])]).then(([I0, R, X, OPR]) => {
     const PAY = payFromOps(OPR, R);
-    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 6), oF = oc(/^소속/, 7), oG = oc(/^부서|^직책/, 8), oP = oc(/^매수/, 17);
-    (OPR || []).forEach((c) => { const n = String(c[oE] || "").trim(), k = Number(c[oP]) || 0; if (n && k > 0 && /^\d+$/.test(String(c[0] || "").trim())) BD.ops[n] = { k, o: [c[oF], c[oG]].filter(Boolean).join(" ") }; });  // 운영 명단 매수(유료)
+    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 5), oF = oc(/^소속/, 6), oG = oc(/^부서|^직책/, 7), oP = oc(/^매수/, 16);
+    (OPR || []).forEach((c) => { const n = String(c[oE] || "").trim(), k = Number(c[oP]) || 0; if (n && k > 0 && /^\d+$/.test(String(c[0] || "").trim()) && !BD.ops[n]) BD.ops[n] = { k, o: [c[oF], c[oG]].filter(Boolean).join(" ") }; });  // 운영 명단 매수(유료)
     const key = JSON.stringify([I0, R, X, PAY]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
     const isP = (c) => /^4\./.test(String(c[0] || "").trim()), I = I0.filter((c) => !isP(c)), PP = I0.filter((c) => isP(c) && String(c[1] || "").trim() === "과제");
