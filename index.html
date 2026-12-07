@@ -5847,7 +5847,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   const btn = document.getElementById("bdPdf"); if (!window.html2canvas || !window.jspdf) { alert("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."); return; }
   const AUG = incRows(), d = new Date(), box = document.getElementById("bdBoard"), SN = BD.starNames || {};
   const NAV = "#1e3a8a", G = "#6b7280", LINE = "#e5e7eb";
-  const lab = (r) => r._label || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r._pid ? "└ " + r["기관명"] : r["기관명"]);
+  const lab = (r) => r._nm || r._label || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r._pid ? "└ " + r["기관명"] : r["기관명"]);
   const parentOf = (r) => (r._pid ? AUG.find((x) => x._id === r._pid) : null);
   const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
   const num = (v, c) => `<td style="text-align:right;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
@@ -5857,7 +5857,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
     const rs = AUG.filter((r) => r["구분"] === g), ok = rs.filter((x) => x["수입산정"] !== "제외" && !x._parent && !x._div);
     return `<tr><td colspan="5" style="padding:9px 8px 5px;font-weight:800;font-size:12.5px;color:${NAV};border-bottom:1px solid ${LINE}">${e(g)} <span style="font-weight:500;color:${G};font-size:10.5px;margin-left:6px">예정 ${w(sum(ok, "예정액"))} · 입금 ${w(sum(ok, "입금액"))} · 잔액 ${w(sum(ok, "미수액"))}</span></td></tr>` + rs.map((r) => {
       if (r._div) return `<tr><td colspan="5" style="padding:7px 8px 3px;font-size:10.5px;font-weight:700;color:#4b5563">${e(r["기관명"])}</td></tr>`;
-      const sub = !!r._pid || !!SUBN[r["기관명"]], [st, sc] = stOf(r), gray = r._gray || r["수입산정"] === "제외";
+      const sub = !r._nm && (!!r._pid || !!SUBN[r["기관명"]]), [st, sc] = stOf(r), gray = r._gray || r["수입산정"] === "제외";
       return `<tr style="${gray ? "color:#9ca3af;" : ""}border-bottom:1px solid #f1f3f8"><td style="padding:3px 8px 3px ${sub ? 26 : 8}px;${sub ? "" : "font-weight:700;"}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:430px">${e(lab(r))}${r["비고"] && !sub && !r._need ? `<span style="font-size:.82em;color:#9ca3af;font-weight:400;margin-left:8px">${e(r["비고"])}</span>` : ""}</td>${r["예정액"] != null ? num(r["예정액"]) : `<td style="text-align:right;padding:3px 8px;color:#9ca3af">${e(r["예정표기"] || "")}</td>`}${num(r["입금액"], r["입금액"] ? "#047857" : "#9ca3af")}${num(r["미수액"], r["미수액"] > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:3px 8px;font-size:10px;font-weight:700;color:${gray ? "#9ca3af" : sc}">${st}</td></tr>`; }).join("");
   }).join("") + `</table>`;
   const lists = AUG.filter((r) => !r._div && !r._parent && /기존 회원 등록/.test(r["구분"])).map((r) => {
