@@ -5985,15 +5985,22 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^(납부 )?단계/, 4), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^납부 비고/, 21), cE = col(/^성명/, 5), cF = col(/^소속/, 6), cP = col(/^매수/, 16);  // 열 위치는 3행 제목으로 찾음
+    const cY = col(/^(납부 )?단계/, 4), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 20), cV = col(/^목표액/, 21), cX = col(/^(납부 )?비고/, 22), cE = col(/^성명/, 5), cF = col(/^소속/, 6), cP = col(/^매수/, 16), cI = col(/^동행/, 8);  // 열 위치는 3행 제목으로 찾음
     const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단 (두 번째 줄은 연번이 비어 있음)
     const NP = new Map(), NR = new Map(); RW.forEach((r) => { if (!r.D) return; NR.set(r.D, (NR.get(r.D) || 0) + 1); if (r.pay) NP.set(r.D, (NP.get(r.D) || 0) + 1); });
-    RW.forEach(({ c, i, D, E, pay }) => {
+    // 같은 세부 구분에 납부자가 여럿이면 각자 따로 — 납부하지 않는 줄은 동행(초청자)이 그 납부자인 경우 그 사람 묶음에 넣음
+    const INV = new Map(), PI = new Map();
+    RW.forEach((r) => { const v = t(r.c[cI]); if (v && !INV.has(r.E)) INV.set(r.E, v); if (r.pay) PI.set(r.D + "|" + r.E, r.i); });
+    [...RW.filter((r) => r.pay), ...RW.filter((r) => !r.pay)].forEach(({ c, i, D, E, pay }) => {
       if (!D || !E) return;
       const F = t(c[cF]), np = NP.get(D) || 0, cat = CAT_OF(D), lab = cat !== D;
       // 납부자 1명 + (여러 줄이거나 납부 단위 이름) → 한 묶음 / 그 밖의 납부 줄 → 혼자 한 단위 / 납부자 없는 연구실 졸업생·최고책임자과정 → 1인 1줄 자동
       const unit = np === 1 && (lab || (NR.get(D) || 0) > 1), solo = pay && !unit, g3 = PAY_G3[D], au = !np && !!g3;
-      if (!unit && !solo && !au) return;
+      if (!unit && !solo && !au) {
+        const pi = np > 1 ? PI.get(D + "|" + (t(c[cI]) || INV.get(E) || "")) : null, pu = pi != null ? U.get("#" + pi) : null;
+        if (pu && !pu.rows.some((r) => r.E === E)) pu.rows.push({ E, F, U: "", V: null, X: "", au: false, P: num(c[cP]) || 0, st: "" });
+        return;
+      }
       const T = unit ? D : (F && F !== E ? `${F} (${E})` : E);
       const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
