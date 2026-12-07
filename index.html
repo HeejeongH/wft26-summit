@@ -6005,7 +6005,7 @@ renderBudget();
         if (!/^[12]단계/.test(st) || (!d && !cc)) return;
         const grp = b === "과제" ? "과제 참여기관" : b === "동문" ? "동문" : cc;
         if (grp !== g) { g = grp; out.push({ no: "pd" + i, 구분: "1. 기존 회원 등록", 기관명: grp, _div: true }); }
-        const nm = b === "동문" ? cc : d ? (/\(/.test(d) || !nmE ? d : `${d} (${nmE})`) : cc;
+        const nm = b === "동문" ? cc : d ? (/\(/.test(d) || !nmE ? d : `${d} (${nmE.replace(/\s*\(.*\)\s*$/, "")})`) : cc;
         const Lk = str(c[11]), tgt = num(c[6]), ex = num(c[7]) || 0, pd = num(c[8]) || 0;
         out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _pay: true, _lk: !!Lk, _k: new Set((str(c[10]) || "").split(/\s*,\s*/).filter(Boolean)), 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
           비고: b === "과제" ? cc : null });  // 납부대상 비고(M열)는 사이트에 안 보임 — 과제 줄만 과제명
