@@ -5978,7 +5978,7 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^납부 단위/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^단계/, 18), cT = col(/^납부 단위/, 19), cS = col(/^납부 대상/, 20), cU = col(/^예산 구분/, 21), cV = col(/^목표액/, 22), cX = col(/^납부 비고/, 23);
+    const cY = col(/^(납부 )?단계/, 18), cT = col(/^납부 단위/, 19), cS = col(/^납부 대상/, 20), cU = col(/^예산 구분/, 21), cV = col(/^목표액/, 22), cX = col(/^납부 비고/, 23);
     // 납부 단위(T)가 같은 줄끼리 한 묶음 — 납부 대상·예산 구분·목표액·비고는 대표 줄에만
     (OPR || []).forEach((c, i) => {
       if (!/^\d+$/.test(t(c[0]))) return;
