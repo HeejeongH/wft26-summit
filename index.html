@@ -5803,7 +5803,7 @@ function incTable() {
     { l: "예정", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
-    { l: "상태", f: (r) => `<td>${!r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] ? '<span class="bd-z">—</span>' : r._need ? pill("확인 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 예정", "#b45309") : pill("입금 완료", "#2f6b2a")}</td>` },
+    { l: "상태", f: (r) => `<td>${r._dup ? '<span class="bd-z">—</span>' : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] && (Number(r["목표액"]) || 0) > 0 ? pill("연락 필요", "#dc2626") : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] ? '<span class="bd-z">—</span>' : r._need ? pill("확인 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 예정", "#b45309") : pill("입금 완료", "#2f6b2a")}</td>` },
   ], [["목표액", "목표"], ["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
 }
 function expTable() {
@@ -5851,7 +5851,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   const NAV = "#1e3a8a", G = "#6b7280", LINE = "#e5e7eb";
   const lab = (r) => r._nm || r._label || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r._pid ? "└ " + r["기관명"] : r["기관명"]);
   const parentOf = (r) => (r._pid ? AUG.find((x) => x._id === r._pid) : null);
-  const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
+  const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._dup ? ["—", G] : !(r["예정액"] > 0) && r["목표액"] > 0 ? ["연락 필요", "#dc2626"] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
   const num = (v, c) => `<td style="text-align:right;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
   const th = (t, r) => `<th style="position:static;background:#fff;text-align:${r ? "right" : "left"};padding:6px 8px;font-size:10.5px;font-weight:700;color:${G};border-bottom:1.5px solid ${NAV}">${t}</th>`;
   const gs = [...new Set(AUG.map((r) => r["구분"]))];
