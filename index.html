@@ -5705,7 +5705,7 @@ const regOf = (r) => {  // 「입금 명단」 P열 예산 구분 전체(_pk)와
   if (!/기존 회원 등록/.test(r["구분"])) return [];
   if (r._pay && !r._lk) return (BD.reg || []).filter((x) => r._k.has(x._raw));  // 이중납부: 예산 연결 없는 줄은 시트 K열(그 줄 몫 사람)만
   const keys = new Set(BD.income.filter((y) => /기존 회원 등록/.test(y["구분"])).map((y) => regKey(y["기관명"]))), me = regKey(r["기관명"]);
-  return (BD.reg || []).filter((x) => { const pk = regKey(x._pk || x["등록구분"]); return pk === me || (!keys.has(pk) && regKey(x["등록구분"]) === me); });
+  return (BD.reg || []).filter((x) => { const pk = regKey(x._pk || x["등록구분"]); return (pk === me || (!keys.has(pk) && regKey(x["등록구분"]) === me)) && (!r._pay || !r._k.size || r._k.has(x._raw)); });
 };
 const inc = BD.income.filter((r) => r["수입산정"] === "포함" && !r._parent);
 const K = { 예정: sum(inc, "예정액"), 입금: sum(inc, "입금액"), 지출: sum(BD.expense, "금액"), 지급: sum(BD.expense, "지급액") };
