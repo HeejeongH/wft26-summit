@@ -5703,6 +5703,7 @@ const F = { cat: "", tab: "inc", incCat: "", incState: "", expCat: "", expState:
 const regKey = (n) => String(n || "").replace(/\s*-\s*개별등록$/, "(개별)").replace(/\s/g, "");
 const regOf = (r) => {  // 「입금 명단」 P열 예산 구분 전체(_pk)와 같은 줄이 있으면 그 줄로, 없으면 앞부분(등록구분)으로
   if (!/기존 회원 등록/.test(r["구분"])) return [];
+  if (r._pay && !r._lk) return (BD.reg || []).filter((x) => r._k.has(x._raw));  // 이중납부: 예산 연결 없는 줄은 시트 K열(그 줄 몫 사람)만
   const keys = new Set(BD.income.filter((y) => /기존 회원 등록/.test(y["구분"])).map((y) => regKey(y["기관명"]))), me = regKey(r["기관명"]);
   return (BD.reg || []).filter((x) => { const pk = regKey(x._pk || x["등록구분"]); return pk === me || (!keys.has(pk) && regKey(x["등록구분"]) === me); });
 };
@@ -6006,7 +6007,7 @@ renderBudget();
         if (grp !== g) { g = grp; out.push({ no: "pd" + i, 구분: "1. 기존 회원 등록", 기관명: grp, _div: true }); }
         const nm = b === "동문" ? cc : d ? (/\(/.test(d) || !nmE ? d : `${d} (${nmE})`) : cc;
         const Lk = str(c[11]), tgt = num(c[6]), ex = num(c[7]) || 0, pd = num(c[8]) || 0;
-        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _pay: true, 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
+        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _pay: true, _lk: !!Lk, _k: new Set((str(c[10]) || "").split(/\s*,\s*/).filter(Boolean)), 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
           비고: b === "과제" ? cc : null });  // 납부대상 비고(M열)는 사이트에 안 보임 — 과제 줄만 과제명
       });
       if (out.length) { const rest = BD.income.filter((r) => !/기존 회원 등록/.test(r["구분"])); BD.income.length = 0; [...out, ...rest].forEach((o) => BD.income.push(o)); BD._pay = true; }
@@ -6018,7 +6019,7 @@ renderBudget();
         const pk0 = str(c[15]), [key0, sub] = pk0.split(/\s*·\s*/), key = km(key0), pk = key + (sub ? " · " + sub : ""), st0 = str(c[13]) || "", free = /무료/.test(st0), paid = /입금완료/.test(st0);
         const days = [T(c[5]) ? "15" : "", [6, 7, 8].some((k) => T(c[k])) ? "16" : "", [9, 10, 11].some((k) => T(c[k])) ? "17" : ""].filter(Boolean);
         const n = num(c[12]) || days.length, ex = free ? 0 : n * 1000000;
-        return { _disp: key === "국민대(양희)" ? "이름 미정" : null, 등록구분: key, _pk: pk.replace(/\s*·\s*/g, " · "), 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
+        return { _raw: str(c[1]).trim(), _disp: key === "국민대(양희)" ? "이름 미정" : null, 등록구분: key, _pk: pk.replace(/\s*·\s*/g, " · "), 성명: str(c[1]).replace(/\s*\((?!.*○).*?\)\s*/g, ""), 소속: str(c[2]) || str(c[3]) || "", 직급: "", 등록일수: n ? n + "일" : "", 참석일: days.map((d) => d + "일").join("·"),
           입금예정액: ex, 입금액: paid ? ex : 0, 현황: free ? "무료" : paid ? "입금완료" : "미입금(예정)", 입금일: null, 비고: str(c[14]),
           _star: HJ.test(pk) ? "블루푸드 현장애로 (기업 등록, 1인 200만원)" : sub && STAR.test(sub) ? sub : null, _tag: sub && !STAR.test(sub) ? sub : null };
       });
