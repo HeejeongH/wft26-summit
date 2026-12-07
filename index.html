@@ -5976,8 +5976,12 @@ renderBudget();
   const PAY_G3 = { "서울대 연구실(졸업생)": ["서울대 연구실 졸업생", "연구실 졸업생"], "최고책임자과정(재학)": ["최고책임자과정 재학", "최고책임자과정 (재학)"], "최고책임자과정(졸업생)": ["최고책임자과정 동문", "최고책임자과정 (졸업생)"] };
   const CENTER = "지자체 푸드테크 연구지원센터";
   // 12.07: 납부 단위 열을 세부 구분(D)에 합침 — D가 같은 줄끼리 한 묶음. 납부 단위 이름(예: 「서울대 (이기원) · 융합전공」)이면 범주는 이름으로 판정
-  const CAT_OF = (D) => /· 글로벌 블루푸드 융합전공$/.test(D) ? "글로벌 블루푸드 융합전공" : /· 융합전공$/.test(D) ? "푸드테크 융합전공" : /· 푸드테크학과$/.test(D) ? "푸드테크학과 (계약학과)" : /· 블루푸드(테크학과| 현장애로)$/.test(D) ? "블루푸드테크학과 (계약학과)" : /· 사업화교육$/.test(D) ? "푸드테크 사업화 교육 주임교수" : /· 식품부산물 과제$/.test(D) ? "(전체)"
-    : /^(과천|춘천|나주|익산|포항|의성|구미|제주) \(/.test(D) ? CENTER : D === "밥스누" ? "회장단 · 이사 이상 임원사" : D === "국민대 (양희)" ? "식물성 단백원료 통합정보" : D === "정성근" ? "서울대 연구실 졸업생" : D;
+  // 12.07: 세부 구분 이름 = 「과정 (대학)」 예) 푸드테크학과 (고려대 세종), 푸드테크 융합전공 (서울대 이기원)
+  const PROG_RE = /^(푸드테크 융합전공|글로벌 블루푸드 융합전공|푸드테크학과|블루푸드테크학과 현장애로|블루푸드테크학과|사업화교육|식품부산물 과제|연구지원센터) \((?!계약학과|재학|졸업생)(.+)\)$/;
+  const PROG_CAT = { "푸드테크 융합전공": "푸드테크 융합전공", "글로벌 블루푸드 융합전공": "글로벌 블루푸드 융합전공", "푸드테크학과": "푸드테크학과 (계약학과)", "블루푸드테크학과": "블루푸드테크학과 (계약학과)", "블루푸드테크학과 현장애로": "블루푸드테크학과 (계약학과)", "사업화교육": "푸드테크 사업화 교육 주임교수", "식품부산물 과제": "(전체)", "연구지원센터": CENTER };
+  const INST = (D) => { const m = String(D || "").match(PROG_RE); return m ? m[2].replace(/^서울대 이기원$/, "서울대 (이기원)").replace(/^서울대$/, m[1] === "푸드테크 융합전공" ? "서울대" : "서울대 (이기원)") : null; };
+  const CAT_OF = (D) => { const m = D.match(PROG_RE); if (m) return PROG_CAT[m[1]];
+    return /^(과천|춘천|나주|익산|포항|의성|구미|제주) \(/.test(D) ? CENTER : D === "밥스누" ? "회장단 · 이사 이상 임원사" : D === "국민대 (양희)" ? "식물성 단백원료 통합정보" : D === "정성근" ? "서울대 연구실 졸업생" : D; };
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
@@ -6010,7 +6014,7 @@ renderBudget();
       if (dong) { const own = mine.filter((r) => r.p === key), oth = mine.filter((r) => r.p && r.p !== key); H = own.length ? sm(own.filter((r) => r.n !== "무료")) : oth.length ? 0 : rows.reduce((a, r) => a + r.P, 0) * 1000000; }
       else H = sm(mine.filter((r) => km(r) && r.n !== "무료"));
       const I = sm(mine.filter((r) => km(r) && r.n === "입금완료"));
-      const T = u.T.replace(/ · .*$/, ""), Dc = dong || u.solo ? T.replace(/ \(.*\)$/, "") : T, cen = u.s === CENTER;
+      const T = INST(u.T) || u.T.replace(/ · .*$/, ""), Dc = dong || u.solo ? T.replace(/ \(.*\)$/, "") : T, cen = u.s === CENTER;
       const Ec = cen ? t(rep.F + " " + rep.X) : Dc === rep.E ? "" : rep.E;
       const o = ord(u.s), gu = o < 5 ? "대학 및 학과" : o === 5 ? "연구센터" : o < 8 ? "협의회 임원" : o < 11 ? u.s : o === 99 ? "개별 등록" : "과제";
       return [rep.st || (o < 8 ? "1단계 의무" : "2단계 협조"), gu, u.s, Dc, Ec, "", G, H, I, Math.max(0, G - H), [...names].join(", "), PAY_L.has(key) ? key : "", cen ? "" : rep.X];
