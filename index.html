@@ -5788,7 +5788,7 @@ function dupMap(AUG) {  // 두 곳에 걸친 사람: 위쪽 줄에서만 금액 
 }
 function incRows() {
   const NR0 = needRows(), NR = BD._pay ? [] : NR0; const ALLI = [...BD.income.slice(0, BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"]))), ...NR, ...BD.income.slice(BD.income.findIndex((r) => !/기존 회원 등록/.test(r["구분"])))];
-  const AUG = ALLI.map((r) => { const n = r._pay ? 0 : feeSum(singleOf(r)); return n ? { ...r, 예정액: (Number(r["예정액"]) || 0) + n, 미수액: (Number(r["미수액"]) || 0) + n } : r; });
+  const AUG = ALLI.filter((r) => String(r["구분"] || "").trim() && String(r["기관명"] || "").trim()).map((r) => { const n = r._pay ? 0 : feeSum(singleOf(r)); return n ? { ...r, 예정액: (Number(r["예정액"]) || 0) + n, 미수액: (Number(r["미수액"]) || 0) + n } : r; });
   DUP = dupMap(AUG);
   AUG.forEach((r, i) => { if (r._parent) { const ks = AUG.filter((x) => x._pid && x._pid === r._id); AUG[i] = { ...r, 예정액: sum(ks, "예정액"), 입금액: sum(ks, "입금액"), 미수액: sum(ks, "미수액") }; } });
   return AUG;
