@@ -5978,7 +5978,7 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^납부 단위/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^(납부 )?단계/, 18), cT = col(/^납부 단위/, 19), cS = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 20), cV = col(/^목표액/, 21), cX = col(/^납부 비고/, 22), cD = cS, cE = col(/^성명/, 4), cF = col(/^소속/, 5), cP = col(/^매수/, 15);  // 열 위치는 3행 제목으로 찾음  // 납부 대상 = D열 세부 구분 (목표액이 있는 줄)
+    const cY = col(/^(납부 )?단계/, 4), cT = col(/^납부 단위/, 5), cS = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 20), cV = col(/^목표액/, 21), cX = col(/^납부 비고/, 22), cD = cS, cE = col(/^성명/, 6), cF = col(/^소속/, 7), cP = col(/^매수/, 17);  // 열 위치는 3행 제목으로 찾음  // 납부 대상 = D열 세부 구분 (목표액이 있는 줄)
     // 납부 단위(T)가 같은 줄끼리 한 묶음 — 납부 대상·예산 구분·목표액·비고는 대표 줄에만
     (OPR || []).forEach((c, i) => {
       if (!/^\d+$/.test(t(c[0]))) return;
@@ -6012,7 +6012,7 @@ renderBudget();
   };
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26113001).catch(() => [])]).then(([I0, R, X, OPR]) => {
     const PAY = payFromOps(OPR, R);
-    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 4), oF = oc(/^소속/, 5), oG = oc(/^부서|^직책/, 6), oP = oc(/^매수/, 15);
+    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 6), oF = oc(/^소속/, 7), oG = oc(/^부서|^직책/, 8), oP = oc(/^매수/, 17);
     (OPR || []).forEach((c) => { const n = String(c[oE] || "").trim(), k = Number(c[oP]) || 0; if (n && k > 0 && /^\d+$/.test(String(c[0] || "").trim())) BD.ops[n] = { k, o: [c[oF], c[oG]].filter(Boolean).join(" ") }; });  // 운영 명단 매수(유료)
     const key = JSON.stringify([I0, R, X, PAY]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
