@@ -5988,7 +5988,8 @@ renderBudget();
     const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8);
     // 매수 열은 입금 명단 기준(유료)이 됐으므로, 입금 기록이 없을 때 쓰는 예상 매수는 참석일 체크(15일 / 16일 / 17일)로 셈
     const att = (c) => { const b = (k) => /^true$/i.test(t(c[cJ + k])); return +b(0) + +(b(1) || b(2) || b(3)) + +(b(4) || b(5) || b(6)); };  // 열 위치는 3행 제목으로 찾음
-    const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단 (두 번째 줄은 연번이 비어 있음)
+    const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단
+    { const sp = new Set(); RW.forEach((r) => { const k = r.D + "|" + r.E; if (r.pay && sp.has(k)) r.pay = false; if (r.pay) sp.add(k); }); }  // 같은 세부 구분에 같은 사람이 두 줄이면 납부는 첫 줄만
     const NP = new Map(), NR = new Map(); RW.forEach((r) => { if (!r.D) return; NR.set(r.D, (NR.get(r.D) || 0) + 1); if (r.pay) NP.set(r.D, (NP.get(r.D) || 0) + 1); });
     // 같은 세부 구분에 납부자가 여럿이면 각자 따로 — 납부하지 않는 줄은 동행(초청자)이 그 납부자인 경우 그 사람 묶음에 넣음
     const INV = new Map(), PI = new Map();
