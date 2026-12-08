@@ -3902,6 +3902,11 @@ const TL_PATCHES = [
     return n > 0; }, after: async () => { await logAct("타임라인 수정: 추대식 → 인사말씀 / Session 1 발표 주제 (이정동·정수종·이기원)"); } },
   // 12/05: Session 1 발표 주제는 사이트에 넣지 않음(기억만) — 되돌림
   { id: "1205-s1topic-off", fn: (days) => { let n = 0; days.forEach((d) => (d.rows || []).forEach((r) => (r.parts || []).forEach((q) => { if (q.topic) { delete q.topic; n++; } }))); return n > 0; }, after: async () => { await logAct("타임라인 수정: Session 1 발표 주제 표시 삭제"); } },
+  // 12/08: 황종우 해수부 장관 불참(교수님 카톡) — 15일 갈라디너 축사에서 빠짐, 국장·과장이 16일 개막식 참석
+  { id: "1208-mof-minister-out", fn: (days) => { let n = 0; days.forEach((d) => (d.rows || []).forEach((r) => { if ((r.title || "") !== "축사") return;
+      const t = String(r.note || "").split("\n").filter((l) => !/황종우/.test(l)).join("\n"); if (t !== (r.note || "")) { r.note = t; n++; }
+      const pp = (r.people || []).filter((q) => !/황종우/.test(q.name || "")); if (pp.length !== (r.people || []).length) { r.people = pp; n++; } })); return n > 0; },
+    after: async () => { await logAct("타임라인 수정: 황종우(해수부 장관) 불참 — 15일 축사에서 삭제"); } },
 ];
 function tlP1203d(days) {
   const day = (k) => (days.find((x) => x.key === k) || {}).rows || [];
