@@ -740,7 +740,11 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .press-doc .pr-st{color:var(--muted);font-size:12.5px}
 .press-doc .pr-key{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .press-doc .pr-key input{flex:1;min-width:240px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+.press-doc .pr-key[hidden]{display:none}
 .press-doc .pr-note{width:100%;color:var(--muted);font-size:12px}
+.press-doc .pr-lock{margin-top:12px;font-size:12.5px;color:var(--muted)}
+.press-doc .pr-lock summary{cursor:pointer}
+.press-doc .pr-lock textarea{width:100%;box-sizing:border-box;margin-top:6px;font:12px monospace;border:1px solid var(--line);border-radius:8px;padding:6px}
 .press-doc .pr-log{margin-top:10px;color:var(--muted);font-size:12.5px}
 .press-doc .pr-log div{padding:2px 0}
 .press-doc .pr-copy{margin-left:auto}
@@ -1063,6 +1067,16 @@ details.lv-d summary::-webkit-details-marker{display:none}
             <button class="btn" id="prKeyDel" type="button">지우기</button>
             <div class="pr-note">키는 이 브라우저에만 저장되고 사이트·GitHub에는 올라가지 않아요. 수정본도 이 브라우저에만 남아요.</div>
           </div>
+          <div class="pr-key" id="prPwBox" hidden>
+            <input id="prPw" type="password" placeholder="팀 비밀번호" autocomplete="off">
+            <button class="btn" id="prPwOk" type="button">확인</button>
+            <div class="pr-note">팀 비밀번호를 한 번 넣으면 이 브라우저에서는 다시 묻지 않아요. 직접 받은 키가 있으면 「API 키 설정」에 넣어도 돼요.</div>
+          </div>
+          <details class="pr-lock"><summary>키 잠그기 (관리자용)</summary>
+            <div class="pr-note">키와 팀 비밀번호를 넣고 「잠그기」를 누르면 잠긴 글자가 나와요. 이 글자만 사이트에 넣으면 팀원은 비밀번호로 「수정하기」를 쓸 수 있어요. 키와 비밀번호는 어디에도 보내지 않아요.</div>
+            <div class="pr-key"><input id="prLkKey" type="password" placeholder="Claude API 키" autocomplete="off"><input id="prLkPw" type="password" placeholder="팀 비밀번호 (길게)" autocomplete="off"><button class="btn" id="prLkGo" type="button">잠그기</button></div>
+            <textarea id="prLkOut" rows="3" readonly placeholder="잠긴 글자가 여기 나와요"></textarea>
+          </details>
           <div class="pr-log" id="prLog"></div>
         </div>
         <div class="pr-ref">참고 기사: <a href="https://womannews.net/detail.php?number=458753" target="_blank" rel="noopener">여성신문</a></div>
@@ -1557,6 +1571,23 @@ $("prCopy").addEventListener("click", async () => {
 /* ---------- 보도자료: 코멘트 → Claude로 수정 (키·수정본은 이 브라우저 localStorage에만) ---------- */
 (function () {
   const KEY_LS = "wft_pr_apikey", VER_LS = "wft_pr_versions";
+  // 팀 공용 키: 관리자가 「키 잠그기」로 만든 글자(팀 비밀번호로 AES-GCM 암호화). 행사 뒤 키를 지우면 이 값도 비우기
+  const PR_LOCKED = "";
+  const b64 = { to: (u) => btoa(String.fromCharCode(...u)), from: (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)) };
+  async function prDerive(pw, salt) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function prLock(key, pw) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await prDerive(pw, salt), new TextEncoder().encode(key)));
+    return "v1." + b64.to(salt) + "." + b64.to(iv) + "." + b64.to(ct);
+  }
+  async function prUnlock(locked, pw) {
+    const [v, s, i, c] = locked.split("."); if (v !== "v1") throw new Error("format");
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64.from(i) }, await prDerive(pw, b64.from(s)), b64.from(c));
+    return new TextDecoder().decode(pt);
+  }
   const ORIG = (() => { const b = $("prBody"); const h = b.querySelector("h3").innerText.trim(), sub = b.querySelector(".pr-sub").innerText.trim();
     const ps = [...b.querySelectorAll("p:not(.pr-sub)")].map((p) => p.innerText.trim()); return { title: h, sub, paras: ps, note: "처음 초안", at: 0 }; })();
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1576,11 +1607,24 @@ $("prCopy").addEventListener("click", async () => {
   $("prKeyBtn").onclick = () => { const b = $("prKeyBox"); b.hidden = !b.hidden; $("prKey").value = localStorage.getItem(KEY_LS) || ""; };
   $("prKeySave").onclick = () => { const k = $("prKey").value.trim(); if (!k) return; localStorage.setItem(KEY_LS, k); $("prKeyBox").hidden = true; st("키를 저장했어요."); };
   $("prKeyDel").onclick = () => { localStorage.removeItem(KEY_LS); $("prKey").value = ""; st("키를 지웠어요."); };
+  $("prPwOk").onclick = async () => {
+    const pw = $("prPw").value; if (!pw) return;
+    try { const k = await prUnlock(PR_LOCKED, pw); localStorage.setItem(KEY_LS, k); $("prPw").value = ""; $("prPwBox").hidden = true; st("확인됐어요. 「수정하기」를 다시 눌러 주세요."); }
+    catch { st("비밀번호가 맞지 않아요."); }
+  };
+  $("prPw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("prPwOk").click(); });
+  $("prLkGo").onclick = async () => {
+    const k = $("prLkKey").value.trim(), pw = $("prLkPw").value;
+    if (!k || !pw) { st("키와 비밀번호를 모두 넣어 주세요."); return; }
+    if (pw.length < 10) { st("비밀번호는 10자 이상으로 정해 주세요."); return; }
+    $("prLkOut").value = await prLock(k, pw); $("prLkKey").value = ""; $("prLkPw").value = ""; st("잠긴 글자를 복사해서 보내 주세요.");
+  };
   $("prUndo").onclick = () => { if (vers.length > 1) { vers.pop(); save(); render(); st("한 단계 되돌렸어요."); } };
   $("prReset").onclick = () => { if (!confirm("처음 초안으로 돌아갈까요? 이 브라우저의 수정 기록이 지워져요.")) return; vers = [ORIG]; save(); render(); st("처음 초안으로 돌아갔어요."); };
   $("prRun").onclick = async () => {
     const cmt = $("prCmt").value.trim(); if (!cmt) { st("고칠 내용을 먼저 적어 주세요."); return; }
-    const key = localStorage.getItem(KEY_LS); if (!key) { $("prKeyBox").hidden = false; st("먼저 Claude API 키를 넣어 주세요."); return; }
+    const key = localStorage.getItem(KEY_LS);
+    if (!key) { if (PR_LOCKED) { $("prPwBox").hidden = false; $("prPw").focus(); st("팀 비밀번호를 넣어 주세요."); } else { $("prKeyBox").hidden = false; st("먼저 Claude API 키를 넣어 주세요."); } return; }
     const btn = $("prRun"); btn.disabled = true; st("Claude가 고치는 중이에요… (30초~1분)");
     const sys = "당신은 한국어 보도자료 편집자입니다. 「WFT26 Summit」(2026.12.15~17, JW메리어트호텔 서울, 월드푸드테크협의회·대한상공회의소·서울대 공동 주최) 보도자료 초안을 요청대로 고칩니다. " +
       "요청한 부분만 고치고 나머지 문장은 그대로 둡니다. 초안과 요청에 없는 사실(사람·직함·숫자·발언)은 지어내지 않습니다. 확인이 필요한 내용을 넣어야 하면 「(확인 필요: ...)」처럼 괄호로 표시합니다. 보도자료 문체(～했다, ～밝혔다)를 유지합니다. " +
