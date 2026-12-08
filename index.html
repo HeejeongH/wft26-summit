@@ -34,6 +34,7 @@ nav{background:#fff;border-right:1px solid var(--line);padding:12px 6px;overflow
 nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:8px 8px;white-space:nowrap;border-radius:8px;text-align:left;color:var(--muted);font-weight:500}
 nav button:hover{background:var(--bg)}
 nav button.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
+#regTabs .rgt{display:inline-flex;background:#f1f3f8;border-radius:10px;padding:3px;margin-bottom:12px}#regTabs .rgt button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4b5563;padding:8px 16px;border-radius:8px;cursor:pointer}#regTabs .rgt button.on{background:#1e3a8a;color:#fff}
 nav .count{margin-left:auto;font-size:11px;background:var(--bg);border-radius:999px;padding:1px 8px;color:var(--muted)}
 nav button.on .count{background:#fff}
 nav .hint{font-size:11px;color:var(--muted);padding:14px 12px 0;line-height:1.5}
@@ -1009,7 +1010,6 @@ details.lv-d summary::-webkit-details-marker{display:none}
     <button data-v="prep">행사 준비</button>
     <button data-v="crit">초청 기준</button>
     <button data-v="status">초청·공문 현황</button>
-    <button data-v="ticket">티켓 현황</button>
     <button data-v="reg">등록 현황</button>
     <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
@@ -1026,6 +1026,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
 
   <main>
     <div class="banner" id="roBanner">보기 전용 권한이에요. 내용을 고치려면 공유한 분에게 편집(Contributor 이상) 권한을 요청해 주세요.</div>
+    <div id="regTabs" style="display:none"><h2 style="margin:0 0 10px">등록 현황</h2><div class="rgt"><button type="button" data-rt="reg">명단 → 연락 → 입금</button><button type="button" data-rt="ticket">티켓 현황</button></div></div>
     <div class="banner" id="loadBanner">데이터를 아직 불러오지 못했어요. 연결 상태를 확인해 주세요.</div>
 
     <!-- HOME -->
@@ -1035,7 +1036,6 @@ details.lv-d summary::-webkit-details-marker{display:none}
     </section>
 
     <section class="view" id="v-reg">
-      <h2>등록 현황 (명단 → 연락 → 입금)</h2>
       <div id="stBoard"><div class="bd-c" id="stDetail"></div></div>
     </section>
 
@@ -1395,7 +1395,8 @@ function show(v) {
   if (v === "guests") v = "list";
   S.view = v;
   const lv = LV_VIEWS[v];
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v)));
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v === "ticket" ? "reg" : v)));
+  { const rt = v === "reg" || v === "ticket"; $("regTabs").style.display = rt ? "" : "none"; $("lvTitle").style.display = v === "ticket" ? "none" : ""; document.querySelectorAll("#regTabs [data-rt]").forEach((b) => b.classList.toggle("on", b.dataset.rt === v)); }
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + (lv ? "live" : v)));
   $("v-live").classList.toggle("list-mode", v === "list");
   $("repWrap").style.display = v === "status" ? "" : "none";
@@ -1407,6 +1408,7 @@ function show(v) {
   if (v === "gongmun" && !S.live && typeof liveLoad === "function") setTimeout(() => liveLoad(true), 0);
   if (v === "gongmun" && (!S.ledger || Date.now() - S.ledger.readAt > 60000)) setTimeout(() => { if (typeof gmLoadLedgerNo === "function") gmLoadLedgerNo(); }, 0);
 }
+$("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v); });
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
 if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
