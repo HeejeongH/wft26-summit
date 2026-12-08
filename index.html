@@ -5803,7 +5803,7 @@ function incTable() {
     { l: "예정", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : (r["예정액"] != null ? mon(r["예정액"]) : `<td class="bd-r bd-z">${e(r["예정표기"] || "")}</td>`) },
     { l: "입금", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : mon(r["입금액"], r["입금액"] ? "bd-ok" : "bd-z") },
     { l: "잔액", r: 1, f: (r) => r._dup ? `<td class="bd-r bd-z">—</td>` : mon(r["미수액"], r["미수액"] > 0 ? "bd-bad" : "bd-z") },
-    { l: "상태", f: (r) => `<td>${r._dup ? '<span class="bd-z">—</span>' : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] && (Number(r["목표액"]) || 0) > 0 ? pill("연락 필요", "#dc2626") : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] ? '<span class="bd-z">—</span>' : r._need ? pill("확인 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 예정", "#b45309") : pill("입금 완료", "#2f6b2a")}</td>` },
+    { l: "상태", f: (r) => `<td>${r._dup ? '<span class="bd-z">—</span>' : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] && (Number(r["목표액"]) || 0) > 0 ? (r._prof ? pill("교수님 연락완료", "#1d4ed8") : pill("연락 필요", "#dc2626")) : !r._need && !(Number(r["예정액"]) || 0) && !r["예정표기"] ? '<span class="bd-z">—</span>' : r._need ? pill("확인 필요", "#dc2626") : r["수입산정"] === "제외" ? pill("산정 제외", "#6b7280") : r["미수액"] > 0 ? pill(r["입금액"] ? "일부 입금" : "입금 예정", "#b45309") : pill("입금 완료", "#2f6b2a")}</td>` },
   ], [["목표액", "목표"], ["예정액", "예정"], ["입금액", "입금"], ["미수액", "잔액"]]);
 }
 function expTable() {
@@ -5851,7 +5851,7 @@ async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로
   const NAV = "#1e3a8a", G = "#6b7280", LINE = "#e5e7eb";
   const lab = (r) => r._nm || r._label || (SUBN[r["기관명"]] ? "└ " + SUBN[r["기관명"]] : r._pid ? "└ " + r["기관명"] : r["기관명"]);
   const parentOf = (r) => (r._pid ? AUG.find((x) => x._id === r._pid) : null);
-  const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._dup ? ["—", G] : !(r["예정액"] > 0) && r["목표액"] > 0 ? ["연락 필요", "#dc2626"] : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
+  const stOf = (r) => (r["수입산정"] === "제외" ? ["산정 제외", G] : r._dup ? ["—", G] : !(r["예정액"] > 0) && r["목표액"] > 0 ? (r._prof ? ["교수님 연락완료", "#1d4ed8"] : ["연락 필요", "#dc2626"]) : r._gray || !(r["예정액"] > 0) ? ["—", G] : r["입금액"] > 0 && !(r["미수액"] > 0) ? ["입금 완료", "#047857"] : r["입금액"] > 0 ? ["일부 입금", "#b45309"] : ["입금 예정", "#b45309"]);
   const num = (v, c) => `<td style="text-align:right;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;${c ? "color:" + c + ";" : ""}">${v == null ? "" : w(v)}</td>`;
   const th = (t, r) => `<th style="position:static;background:#fff;text-align:${r ? "right" : "left"};padding:6px 8px;font-size:10.5px;font-weight:700;color:${G};border-bottom:1.5px solid ${NAV}">${t}</th>`;
   const gs = [...new Set(AUG.map((r) => r["구분"]))];
@@ -5982,10 +5982,12 @@ renderBudget();
   const INST = (D) => { const m = String(D || "").match(PROG_RE); return m ? m[2].replace(/^서울대 이기원$/, "서울대 (이기원)").replace(/^서울대$/, m[1] === "푸드테크 융합전공" ? "서울대" : "서울대 (이기원)") : null; };
   const CAT_OF = (D) => { const m = D.match(PROG_RE); if (m) return PROG_CAT[m[1]];
     return /^(과천|춘천|나주|익산|포항|의성|구미|제주) \(/.test(D) ? CENTER : D === "밥스누" ? "회장단 · 이사 이상 임원사" : D === "국민대 (양희)" ? "식물성 단백원료 통합정보" : D === "정성근" ? "서울대 연구실 졸업생" : D; };
+  // 12.08: 운영 명단 「안내 여부」에 「교수님 연락(12/7)」·「이기원 (12/7)」이 있으면 이기원 교수님이 이미 연락한 사람 → 상태 「교수님 연락완료」
+  const PROF = (rows) => { const r = (rows || []).find((x) => /교수님\s*연락|^이기원/.test(x.K || "")); if (!r) return ""; const m = r.K.match(/\(([^)]*)\)/); return m ? m[1] : "연락"; };
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8);
+    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8), cK = col(/^안내/, 18);
     // 매수 열은 입금 명단 기준(유료)이 됐으므로, 입금 기록이 없을 때 쓰는 예상 매수는 참석일 체크(15일 / 16일 / 17일)로 셈
     const att = (c) => { const b = (k) => /^true$/i.test(t(c[cJ + k])); return +b(0) + +(b(1) || b(2) || b(3)) + +(b(4) || b(5) || b(6)); };  // 열 위치는 3행 제목으로 찾음
     const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단
@@ -6001,14 +6003,14 @@ renderBudget();
       const unit = np === 1 && (lab || (NR.get(D) || 0) > 1), solo = pay && !unit, g3 = PAY_G3[D], au = !np && !!g3;
       if (!unit && !solo && !au) {
         const pi = np > 1 ? PI.get(D + "|" + (t(c[cI]) || INV.get(E) || "")) : null, pu = pi != null ? U.get("#" + pi) : null;
-        if (pu && !pu.rows.some((r) => r.E === E)) pu.rows.push({ E, F, U: "", V: null, X: "", au: false, P: att(c), st: "" });
+        if (pu && !pu.rows.some((r) => r.E === E)) pu.rows.push({ E, F, U: "", V: null, X: "", au: false, P: att(c), st: "", K: t(c[cK]) });
         return;
       }
       const T = unit ? D : (F && F !== E ? `${F} (${E})` : E);
       const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
       if (!u.s && pay) u.s = cat;
-      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: att(c), st: t(c[cY]) });
+      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: att(c), st: t(c[cY]), K: t(c[cK]) });
     });
     const IR = (R || []).map((c) => ({ b: t(c[1]), p: t(c[15]).replace(/\s*·.*$/, "").trim(), m: num(c[12]) || 0, n: t(c[13]) })).filter((r) => r.b);
     const units = [...U.values()].filter((u) => u.s), keys = new Set(units.map((u) => (u.rows.find((r) => r.U) || {}).U || ""));
@@ -6027,7 +6029,7 @@ renderBudget();
       const T = INST(u.T) || u.T.replace(/ · .*$/, ""), Dc = dong || u.solo ? T.replace(/ \(.*\)$/, "") : T, cen = u.s === CENTER;
       const Ec = cen ? t(rep.F + " " + rep.X) : Dc === rep.E ? "" : rep.E;
       const o = ord(u.s), gu = o < 5 ? "대학 및 학과" : o === 5 ? "연구센터" : o < 8 ? "협의회 임원" : o < 11 ? u.s : o === 99 ? "개별 등록" : "과제";
-      return [rep.st || (o < 8 ? "1단계 의무" : "2단계 협조"), gu, u.s, Dc, Ec, "", G, H, I, Math.max(0, G - H), [...names].join(", "), PAY_L.has(key) ? key : "", cen ? "" : rep.X];
+      return [rep.st || (o < 8 ? "1단계 의무" : "2단계 협조"), gu, u.s, Dc, Ec, "", G, H, I, Math.max(0, G - H), [...names].join(", "), PAY_L.has(key) ? key : "", cen ? "" : rep.X, PROF(rows)];
     });
   };
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26113001).catch(() => [])]).then(([I0, R, X, OPR]) => {
@@ -6075,7 +6077,7 @@ renderBudget();
         if (grp !== g) { g = grp; out.push({ no: "pd" + i, 구분: "1. 기존 회원 등록", 기관명: grp, _div: true }); }
         const nm = b === "동문" ? cc : d ? (/\(/.test(d) || !nmE || /연구지원센터/.test(cc) ? d : `${d} (${nmE.replace(/\s*\(.*\)\s*$/, "")})`) : cc;
         const Lk = str(c[11]), tgt = num(c[6]), ex = num(c[7]) || 0, pd = num(c[8]) || 0;
-        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _dup: ((str(c[12]) || "").match(/^\((중복|연사)\)/) || [])[1] || "", _pay: true, _lk: !!Lk, _dong: b === "동문", _k: new Set((str(c[10]) || "").split(/\s*,\s*/).filter(Boolean)), 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
+        out.push({ no: "pr" + i, 구분: "1. 기존 회원 등록", 기관명: Lk ? km(Lk) : nm, _nm: nm, _dup: ((str(c[12]) || "").match(/^\((중복|연사)\)/) || [])[1] || "", _pay: true, _lk: !!Lk, _dong: b === "동문", _prof: str(c[13]) || "", _k: new Set((str(c[10]) || "").split(/\s*,\s*/).filter(Boolean)), 목표액: tgt, 예정액: ex, 입금액: pd, 미수액: ex - pd, 수입산정: "포함",
           비고: b === "과제" ? cc : /연구지원센터/.test(cc) && nmE ? nmE.replace(/\s*\([0-9-]+\)/g, "").replace(/^운영:\s*/, "운영 ") : null });  // 납부대상 비고(M열)는 사이트에 안 보임 — 과제 줄만 과제명
       });
       if (out.length) { const rest = BD.income.filter((r) => !/기존 회원 등록/.test(r["구분"])); BD.income.length = 0; [...out, ...rest].forEach((o) => BD.income.push(o)); BD._pay = true; }
