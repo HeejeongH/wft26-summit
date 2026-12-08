@@ -5893,7 +5893,8 @@ function stagePrint() {  // 교수님용 자료: ① 연락해야 하는 명단 
   const all = (BD.stage || []).filter((x) => !x.dup && (!F.stCat || x.st === F.stCat) && (!F.stQ || (x.E + " " + x.D + " " + x.F).includes(F.stQ))), d = new Date();
   const done = (x) => x.reg || x.paid || x.free;
   const A = all.filter((x) => !x.call && !x.callNA && !done(x));  // 연락해야 함 (불필요·이미 등록 제외)
-  const B = all.filter((x) => x.call || done(x));                // 이미 연락했거나 등록함
+  const B = all.filter((x) => (x.call || done(x)) && !(x.callNA && !x.call));  // 이미 연락했거나 등록함 (교수님 연락 불필요 제외)
+  const C = all.filter((x) => x.callNA && !x.call);              // 교수님 연락 불필요 = 내부 연락 명단 (맨 마지막)
   const ck = (v) => (v ? "☑" : "☐"), org = (x) => e([x.F, x.G].filter(Boolean).join(" ")), tg = (x) => (/^\d/.test(x.V) ? w(num0(x.V)) : e(x.V));
   const st2 = (x) => (x.paid ? "입금완료" : x.free ? "무료" : x.reg ? "등록 · 미입금" : "미등록");
   const sec = (L, head, row) => { const Ds = [...new Set(L.map((x) => x.st + "\u0001" + bigOf(x)))];  // 대분류마다 표 하나
@@ -5903,11 +5904,14 @@ function stagePrint() {  // 교수님용 자료: ① 연락해야 하는 명단 
     (x, i) => `<tr><td class="n">${i + 1}</td><td><b>${e(x.E)}</b></td><td class="sb">${e(subOf(x))}</td><td>${org(x)}</td><td class="r">${tg(x)}</td><td class="m"></td></tr>`);
   const pB = sec(B, `<colgroup><col style="width:26px"><col style="width:118px"><col style="width:150px"><col><col style="width:76px"><col style="width:76px"><col style="width:100px"></colgroup><tr><th></th><th>성명</th><th>세부</th><th>소속·직책</th><th class="c">교수님 통화</th><th class="c">담당자 안내</th><th class="c">등록·입금</th></tr>`,
     (x, i) => `<tr><td class="n">${i + 1}</td><td><b>${e(x.E)}</b></td><td class="sb">${e(subOf(x))}</td><td>${org(x)}</td><td class="c">${x.callNA && !x.call ? "불필요" : ck(x.call)}</td><td class="c">${x.toldNA && !x.told ? "불필요" : ck(x.told)}</td><td class="c"><span class="p ${x.paid || x.free ? "ok" : x.reg ? "due" : "no"}">${st2(x)}</span></td></tr>`);
-  const nB = (f) => B.filter(f).length;
+  const nB = (f) => B.filter(f).length, nC = (f) => C.filter(f).length;
+  const pC = sec(C, `<colgroup><col style="width:26px"><col style="width:118px"><col style="width:150px"><col><col style="width:76px"><col style="width:100px"></colgroup><tr><th></th><th>성명</th><th>세부</th><th>소속·직책</th><th class="c">담당자 안내</th><th class="c">등록·입금</th></tr>`,
+    (x, i) => `<tr><td class="n">${i + 1}</td><td><b>${e(x.E)}</b></td><td class="sb">${e(subOf(x))}</td><td>${org(x)}</td><td class="c">${x.toldNA && !x.told ? "불필요" : ck(x.told)}</td><td class="c"><span class="p ${x.paid || x.free ? "ok" : x.reg ? "due" : "no"}">${st2(x)}</span></td></tr>`);
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>WFT26 등록 연락 명단 (교수님용)</title><style>body{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;color:#0b1733;margin:28px;font-size:12px}h1{font-size:18px;margin:0 0 2px}.s{color:#6b7280;font-size:11px;margin:0 0 12px}h2{font-size:15px;margin:22px 0 2px;padding:6px 10px;background:#1e3a8a;color:#fff;border-radius:4px}h2 small{font-weight:500;color:#dbe4ff;font-size:11px;margin-left:6px}h3{font-size:12.5px;margin:14px 0 4px;border-left:3px solid #1e3a8a;padding-left:7px}h3 small{font-weight:500;color:#6b7280}table{width:100%;border-collapse:collapse;table-layout:fixed}td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tr{page-break-inside:avoid}th,td{border-bottom:1px solid #e5e7eb;padding:4px 6px;text-align:left}th{font-size:10.5px;color:#6b7280;border-bottom:1.5px solid #1e3a8a}.c{text-align:center}.r{text-align:right}.m{border-left:1px solid #e5e7eb}td.sb{color:#1e3a8a;white-space:nowrap}td.n{width:22px;color:#9ca3af;text-align:right}.p{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap}.ok{color:#047857;background:#e7f5ee}.due{color:#b45309;background:#fdf1e3}.no{color:#6b7280;background:#f1f3f8}.b2{page-break-before:always}@media print{body{margin:12mm}}</style></head><body>
-<h1>WFT26 Summit 등록 연락 명단 (교수님용)</h1><div class="s">${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 기준 · 대분류별${F.stCat ? " · " + e(F.stCat) : ""} · 연락 「불필요」와 (중복) 줄은 뺐어요</div>
+<h1>WFT26 Summit 등록 연락 명단 (교수님용)</h1><div class="s">${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 기준 · 대분류별${F.stCat ? " · " + e(F.stCat) : ""} · (중복) 줄은 뺐어요</div>
 <h2>① 연락해야 하는 명단<small>${A.length}명 · 아직 교수님 통화 전이고 등록도 안 한 사람</small></h2>${pA}
 <h2 class="b2">② 이미 연락한 명단<small>${B.length}명 · 등록 ${nB((x) => done(x))} · 입금(무료 포함) ${nB((x) => x.paid || x.free)} · 미등록 ${nB((x) => !done(x))}</small></h2>${pB}
+<h2 class="b2">③ 내부 연락 명단<small>${C.length}명 · 교수님 연락 불필요 · 등록 ${nC((x) => done(x))} · 입금(무료 포함) ${nC((x) => x.paid || x.free)} · 미등록 ${nC((x) => !done(x))}</small></h2>${pC}
 <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
   const wdw = window.open("", "_blank"); if (!wdw) { alert("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요."); return; } wdw.document.write(html); wdw.document.close();
 }
