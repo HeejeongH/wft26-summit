@@ -6021,7 +6021,7 @@ function stageTable() {
   const regC = (x) => (x.paid ? pill("입금완료", "#047857") : x.free ? pill("무료", "#6b7280") : x.reg ? pill("등록 · 미입금", "#b45309") : `<span style="color:#d1d5db">—</span>`);
   const rowH = (x, no, ind) => `<tr${ind ? ' class="bd-mem"' : ""}${x.dup ? ' style="color:#9ca3af"' : x.dong ? ' style="color:#6b7280"' : ""}><td class="bd-z" style="width:28px;text-align:right">${no}</td><td class="bd-m" style="white-space:nowrap;${ind ? "padding-left:22px;font-weight:500" : ""}">${e(x.E)}</td><td style="font-size:12px;color:#1e3a8a;white-space:nowrap">${e(subOf(x))}</td><td style="font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${e([x.F, x.G].filter(Boolean).join(" "))}">${e([x.F, x.G].filter(Boolean).join(" "))}</td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td class="bd-r bd-z">${/^\d/.test(x.V) ? w(num0(x.V)) : e(x.V)}</td><td class="bd-r bd-z">${!ind && x.reg && x.amt && !x.dup ? w(x.amt) : ""}</td><td class="bd-r bd-z" style="color:#047857">${!ind && x.paid && x.amt && !x.dup ? w(x.amt) : ""}</td><td>${x.dup ? '<span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span>' : regC(x)}</td></tr>`;
   // 12.08: 대분류 안에서 교수(목표액 있는 납부자)별로 묶고, 그 아래 동행(초청자)·같은 세부 구분 사람을 붙임
-  const isLead = (x) => /^\d/.test(x.V) && num0(x.V) > 0;  // (중복) 줄도 목표액이 있으면 번호 붙여 시트 순서대로 (회색)
+  const isLead = (x) => x.V === "(연사)" || (/^\d/.test(x.V) && num0(x.V) > 0);  // (중복) 줄도 목표액이 있으면 번호 붙여 시트 순서대로 (회색)
   const tree = (rs) => { const L = rs.filter(isLead); if (!L.length) return [{ lead: null, mem: rs }];
     const G = L.map((l) => ({ lead: l, mem: [] })), rest = [];
     rs.forEach((x) => { if (isLead(x)) return; const sameD = G.filter((g) => g.lead.D === x.D);
@@ -6030,6 +6030,7 @@ function stageTable() {
     return rest.length ? [...G, { lead: null, mem: rest }] : G; };
   const naLast = (a) => [...a.filter((x) => !(x.callNA || x.toldNA)), ...a.filter((x) => x.callNA || x.toldNA)];  // 연락 「불필요」는 묶음 맨 밑으로
   const leadRow = (g, gi) => { const all = [g.lead, ...g.mem].filter((x) => !x.dup), n = all.length, pd = all.filter((x) => x.paid).reduce((t, x) => t + x.amt, 0), rg = all.filter((x) => x.reg).reduce((t, x) => t + x.amt, 0), x = g.lead;
+    if (x.V === "(연사)" && !g.mem.length) return `<tr style="background:#f5f7fd${x.dup ? ";color:#9ca3af" : ""}"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td class="bd-r" style="color:#6b7280">(연사)</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">등록비 없음</span></td></tr>`;
     if (x.dup && !n) return `<tr style="background:#fafafa;color:#9ca3af"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#93a3c8">${e(subOf(x))}</span></td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td class="bd-r">${w(num0(x.V))}</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span></td></tr>`;
     return `<tr style="background:#f5f7fd"><td colspan="4" style="font-weight:800;color:${x.dup ? "#9ca3af" : "#0b1733"};padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span> <span style="font-weight:600;font-size:12.5px;color:#4b5563">— 총 ${n}명</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td class="bd-r">${w(num0(x.V))}</td><td class="bd-r" style="font-weight:700">${rg ? w(rg) : "0"}</td><td class="bd-r" style="font-weight:700;color:#047857">${pd ? w(pd) : "0"}</td><td>${regC(x)}</td></tr>`; };
   const Ds = [...new Set(rows.map((x) => x.st + "\u0001" + bigOf(x)))];
@@ -6289,7 +6290,7 @@ renderBudget();
   const stageFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), tf = (x) => /^true$/i.test(t(x));
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, col(/^담당자/, 16) + 1), cP = col(/^교수님/, 15), cA = col(/^담당자/, 16);
+    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, col(/^담당자/, 16) + 1), cZ = col(/^(납부 )?비고/, 25), cP = col(/^교수님/, 15), cA = col(/^담당자/, 16);
     const bare = (n) => t(n).replace(/\(.*?\)/g, "").replace(/\s/g, "");
     const RG = new Map(), RB = new Map(); (R || []).forEach((c) => { const b = t(c[1]); if (!b || /^성명/.test(b)) return; const v = { st: t(c[13]), k: num(c[12]) || 0 }; if (!RG.has(b)) RG.set(b, v); const k = bare(b); RB.set(k, RB.has(k) ? null : v); });
     const h0 = (OPR || []).indexOf(hr), seen = new Set(), out = [];
@@ -6298,7 +6299,7 @@ renderBudget();
       const key = D + "|" + E; if (seen.has(key)) return; seen.add(key);
       const r = RG.get(E) || (/동행|○|미정/.test(E) ? null : RB.get(bare(E))) || null, free = !!r && /무료/.test(r.st), paid = !!r && /입금완료/.test(r.st);
       const vP = t(c[cP]), vA = t(c[cA]);  // 체크박스 · 「불필요」 · 「(중복)」
-      out.push({ i, st, D, E, F: t(c[cF]), G: t(c[cG]), H: t(c[cH]), V: t(c[cV]), S: "", call: tf(vP), told: tf(vA), callNA: /불필요/.test(vP), toldNA: /불필요/.test(vA), dup: /중복/.test(vP + vA), reg: !!r, free, paid, dong: /동행/.test(E), amt: r && !free ? (r.k || 1) * 1000000 : 0 });
+      out.push({ i, st, D, E, F: t(c[cF]), G: t(c[cG]), H: t(c[cH]), V: /^\(연사\)/.test(t(c[cZ])) ? "(연사)" : t(c[cV]), S: "", call: tf(vP), told: tf(vA), callNA: /불필요/.test(vP), toldNA: /불필요/.test(vA), dup: /중복/.test(vP + vA), reg: !!r, free, paid, dong: /동행/.test(E), amt: r && !free ? (r.k || 1) * 1000000 : 0 });
     });
     return out;
   };
