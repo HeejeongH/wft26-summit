@@ -1505,7 +1505,7 @@ function seatFromGrid(V, L) {
       out.push([ev.k, t, String(k), n, o, gOf[normName(n)] || "", ""]); } })));
   return out;
 }
-const SEAT_GC = { VVIP: "#b45309", Special_VVIP: "#ea580c", VIP: "#1e40af", Special_VIP: "#0f766e", 실무위원회: "#6b7280", 동행: "#7c3aed", 참가등록: "#94a3b8", 기타: "#94a3b8" };
+const SEAT_GC = { VVIP: "#db2777", Special_VVIP: "#ea580c", VIP: "#1e40af", Special_VIP: "#0f766e", 실무위원회: "#6b7280", 동행: "#7c3aed", 참가등록: "#94a3b8", 기타: "#94a3b8" };
 const seatGK = (g) => { g = String(g || ""); if (/Special_VVIP|특별.*VVIP/.test(g)) return "Special_VVIP"; if (/Special_VIP|특별/.test(g)) return "Special_VIP"; if (/^VVIP/.test(g)) return "VVIP"; if (/^VIP/.test(g)) return "VIP"; if (/실무/.test(g)) return "실무위원회"; if (/동행/.test(g)) return "동행"; if (/참가|설문/.test(g)) return "참가등록"; return "기타"; };
 S.seatEv = S.seatEv || 0; S.seatSel = S.seatSel || 0;
 // 그림 위치: 줄마다 있는 테이블을 가운데 정렬. 목록 순서는 1, H1, H2, 2, 3 … (번호 순)
