@@ -5824,29 +5824,29 @@ function expTable() {
 }
 // 12.08: 단계별 현황 — 명단(과제·카테고리별) → 연락(교수님 통화완료 · 담당자 안내) → 등록 → 입금
 const STG = [["call", "교수님 통화완료", "#1d4ed8"], ["told", "담당자 안내", "#7c3aed"], ["reg", "등록", "#b45309"], ["pay", "입금", "#047857"]];
-const stgOf = (x) => (x.paid || x.free ? "pay" : x.reg ? "reg" : x.told ? "told" : x.call ? "call" : "list");
+const stgOf = (x) => (x.dup ? "dup" : x.paid || x.free ? "pay" : x.reg ? "reg" : x.told ? "told" : x.call ? "call" : x.callNA && x.toldNA ? "na" : "list");
 const stgDone = (x, k) => (k === "call" ? x.call : k === "told" ? x.told : k === "reg" ? x.reg : x.paid || x.free);
-const STG_F = { "": "단계 전체", list: "연락 전", call: "교수님 통화만 됨 (안내 전)", told: "안내했지만 미등록", reg: "등록했지만 미입금", pay: "입금 완료·무료" };
+const STG_F = { "": "단계 전체", list: "연락 전", na: "연락 불필요", call: "교수님 통화만 됨 (안내 전)", told: "안내했지만 미등록", reg: "등록했지만 미입금", pay: "입금 완료·무료", dup: "(중복) 줄" };
 function stageRows() {
   const L = BD.stage || [];
   return L.filter((x) => (!F.stCat || x.st === F.stCat) && (!F.stSt || stgOf(x) === F.stSt) && (!F.stQ || (x.E + " " + x.D + " " + x.F).includes(F.stQ)));
 }
 function stageTable() {
   const A = BD.stage || []; if (!A.length) return `<div class="bd-sub">「운영 명단」 탭을 읽는 중이에요. 잠시 뒤 다시 열어 주세요.</div>`;
-  const ppl = (L) => { const m = new Map(); L.forEach((x) => { const k = x.E.replace(/\s/g, ""); const o = m.get(k); if (!o) m.set(k, { ...x }); else STG.forEach(([k2]) => { if (k2 === "call") o.call = o.call || x.call; if (k2 === "told") o.told = o.told || x.told; if (k2 === "reg") o.reg = o.reg || x.reg; if (k2 === "pay") { o.paid = o.paid || x.paid; o.free = o.free || x.free; } }); }); return [...m.values()]; };
-  const P = ppl(A.filter((x) => !F.stCat || x.st === F.stCat)), n = P.length;
+  const ppl = (L) => { const m = new Map(); L.forEach((x) => { const k = x.E.replace(/\s/g, ""); const o = m.get(k); if (!o) m.set(k, { ...x }); else STG.forEach(([k2]) => { if (k2 === "call") { o.call = o.call || x.call; o.callNA = o.callNA && x.callNA; } if (k2 === "told") { o.told = o.told || x.told; o.toldNA = o.toldNA && x.toldNA; } if (k2 === "reg") o.reg = o.reg || x.reg; if (k2 === "pay") { o.paid = o.paid || x.paid; o.free = o.free || x.free; } }); }); return [...m.values()]; };
+  const P = ppl(A.filter((x) => !x.dup && (!F.stCat || x.st === F.stCat))), n = P.length, needC = P.filter((x) => !x.callNA).length, needT = P.filter((x) => !x.toldNA).length;
   const box = (lab, v, c, sub) => `<div style="flex:1;min-width:120px;border:1px solid var(--line);border-top:3px solid ${c};border-radius:8px;padding:8px 12px"><div style="font-size:12px;color:var(--mut)">${lab}</div><div style="font-size:22px;font-weight:800">${v}<small style="font-size:12px;font-weight:600;color:var(--mut)"> 명</small></div><div style="font-size:11.5px;color:var(--mut)">${sub}</div></div>`;
   const arrow = `<div style="align-self:center;color:#9ca3af;font-size:18px">→</div>`;
   const cnt = (k) => P.filter((x) => stgDone(x, k)).length;
-  const funnel = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${box("① 명단", n, "#6b7280", "납부 대상 (사람 기준)")}${arrow}${box("② 교수님 통화완료", cnt("call"), "#1d4ed8", pct(cnt("call"), n) + "%")}${box("담당자 안내", cnt("told"), "#7c3aed", pct(cnt("told"), n) + "%")}${arrow}${box("③ 등록", cnt("reg"), "#b45309", "입금 명단에 있음 · " + pct(cnt("reg"), n) + "%")}${box("입금", cnt("pay"), "#047857", "입금완료·무료 · 등록 중 " + pct(cnt("pay"), cnt("reg")) + "%")}</div>`;
-  const rows = stageRows(), ck = (v, c) => (v ? `<span style="color:${c};font-weight:800">☑</span>` : `<span style="color:#d1d5db">☐</span>`);
+  const funnel = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${box("① 명단", n, "#6b7280", "납부 대상 (사람 기준)")}${arrow}${box("② 교수님 통화완료", cnt("call"), "#1d4ed8", `연락 필요 ${needC}명 중 ${pct(cnt("call"), needC)}%`)}${box("담당자 안내", cnt("told"), "#7c3aed", `안내 필요 ${needT}명 중 ${pct(cnt("told"), needT)}%`)}${arrow}${box("③ 등록", cnt("reg"), "#b45309", "입금 명단에 있음 · " + pct(cnt("reg"), n) + "%")}${box("입금", cnt("pay"), "#047857", "입금완료·무료 · 등록 중 " + pct(cnt("pay"), cnt("reg")) + "%")}</div>`;
+  const rows = stageRows(), ck = (v, c, na, dup) => (dup ? `<span style="color:#9ca3af;font-size:11.5px">(중복)</span>` : v ? `<span style="color:${c};font-weight:800">☑</span>` : na ? `<span style="color:#9ca3af;font-size:11.5px">불필요</span>` : `<span style="color:#d1d5db">☐</span>`);
   const regC = (x) => (x.paid ? pill("입금완료", "#047857") : x.free ? pill("무료", "#6b7280") : x.reg ? pill("등록 · 미입금", "#b45309") : `<span style="color:#d1d5db">—</span>`);
   const Ds = [...new Set(rows.map((x) => x.st + "\u0001" + x.D))];
-  const body = Ds.map((k) => { const [st, D] = k.split("\u0001"), rs = rows.filter((x) => x.st === st && x.D === D), c = (f) => rs.filter(f).length;
+  const body = Ds.map((k) => { const [st, D] = k.split("\u0001"), rs = rows.filter((x) => x.st === st && x.D === D), rn = rs.filter((x) => !x.dup), c = (f) => rn.filter(f).length, nd = rs.length - rn.length;
     const big = rs.length > 30 && !F.stQ && !F.stSt, sk = "st:" + k, shut = big && !OPEN.has(sk);  // 30명 넘는 묶음은 접어 둠 (검색·단계 필터 중엔 펼침)
-    return `<tr class="bd-grp"${big ? ` data-bdreg="${e(sk)}" style="cursor:pointer" title="눌러서 ${shut ? "펼치기" : "접기"}"` : ""}><td colspan="8">${big ? (shut ? "▸ " : "▾ ") : ""}${e(D)} <span style="font-weight:500;color:#6b7280;font-size:12px">${e(st)}</span><span>${rs.length}명 · 통화 ${c((x) => x.call)} · 안내 ${c((x) => x.told)} · 등록 ${c((x) => x.reg)} · 입금 ${c((x) => x.paid || x.free)}</span></td></tr>` +
-      (shut ? [] : rs).map((x, i) => `<tr${x.dong ? ' style="color:#6b7280"' : ""}><td class="bd-z" style="width:28px;text-align:right">${i + 1}</td><td class="bd-m" style="white-space:nowrap">${e(x.E)}</td><td style="font-size:12px;color:#4b5563">${e([x.F, x.G].filter(Boolean).join(" "))}</td><td class="bd-r bd-z">${/^\d/.test(x.V) ? w(num0(x.V)) : e(x.V)}</td><td style="text-align:center">${ck(x.call, "#1d4ed8")}</td><td style="text-align:center">${ck(x.told, "#7c3aed")}</td><td>${regC(x)}</td><td style="font-size:11.5px;color:#6b7280">${e(x.S && !/^(완료|불필요)$/.test(x.S) && !/교수님\s*연락|^이기원/.test(x.S) ? x.S : "")}</td></tr>`).join(""); }).join("");
-  return funnel + `<div class="bd-sub" style="margin:0 0 8px">체크는 구글시트 「운영 명단」 Y열(교수님 통화완료)·Z열(담당자 안내) 체크박스에서 해요. 등록·입금은 「입금 명단」 기준이에요. 한 사람이 여러 묶음에 있으면 위 숫자는 한 번만 세요.</div>` +
+    return `<tr class="bd-grp"${big ? ` data-bdreg="${e(sk)}" style="cursor:pointer" title="눌러서 ${shut ? "펼치기" : "접기"}"` : ""}><td colspan="8">${big ? (shut ? "▸ " : "▾ ") : ""}${e(D)} <span style="font-weight:500;color:#6b7280;font-size:12px">${e(st)}</span><span>${rn.length}명${nd ? ` (+중복 ${nd})` : ""} · 통화 ${c((x) => x.call)} · 안내 ${c((x) => x.told)} · 등록 ${c((x) => x.reg)} · 입금 ${c((x) => x.paid || x.free)}</span></td></tr>` +
+      (shut ? [] : rs).map((x, i) => `<tr${x.dup ? ' style="color:#9ca3af"' : x.dong ? ' style="color:#6b7280"' : ""}><td class="bd-z" style="width:28px;text-align:right">${i + 1}</td><td class="bd-m" style="white-space:nowrap">${e(x.E)}</td><td style="font-size:12px;color:#4b5563">${e([x.F, x.G].filter(Boolean).join(" "))}</td><td class="bd-r bd-z">${/^\d/.test(x.V) ? w(num0(x.V)) : e(x.V)}</td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td>${x.dup ? '<span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span>' : regC(x)}</td><td style="font-size:11.5px;color:#6b7280">${e(x.S && !/^(완료|불필요)$/.test(x.S) && !/교수님\s*연락|^이기원/.test(x.S) ? x.S : "")}</td></tr>`).join(""); }).join("");
+  return funnel + `<div class="bd-sub" style="margin:0 0 8px">체크는 구글시트 「운영 명단」 「교수님 통화완료」·「담당자 안내」 열에서 해요. 등록·입금은 「입금 명단」 기준이에요. 「불필요」인 사람은 연락 비율에서 빼고, 「(중복)」 줄은 다른 줄에서 내므로 숫자에서 빼요.</div>` +
     (rows.length ? `<div class="bd-tw"><table class="bd-t"><tr><th></th><th>성명</th><th>소속·직책</th><th class="bd-r">목표액</th><th style="text-align:center">교수님 통화</th><th style="text-align:center">담당자 안내</th><th>등록 · 입금</th><th>메모</th></tr>${body}</table></div>` : `<div class="bd-sub">조건에 맞는 사람이 없어요.</div>`);
 }
 function stagePrint() {  // 교수님께 드릴 과제·카테고리별 참여자 명단 (지금 필터 그대로)
@@ -5855,7 +5855,7 @@ function stagePrint() {  // 교수님께 드릴 과제·카테고리별 참여�
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>WFT26 등록 참여자 명단</title><style>body{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;color:#0b1733;margin:28px;font-size:12px}h1{font-size:18px;margin:0 0 2px}.s{color:#6b7280;font-size:11px;margin-bottom:14px}h2{font-size:13px;margin:16px 0 4px;border-left:3px solid #1e3a8a;padding-left:7px}h2 small{font-weight:500;color:#6b7280}table{width:100%;border-collapse:collapse;page-break-inside:auto}tr{page-break-inside:avoid}th,td{border-bottom:1px solid #e5e7eb;padding:4px 6px;text-align:left}th{font-size:10.5px;color:#6b7280;border-bottom:1.5px solid #1e3a8a}td.c,th.c{text-align:center;width:62px}td.n{width:22px;color:#9ca3af;text-align:right}@media print{body{margin:12mm}}</style></head><body>
 <h1>WFT26 Summit 등록 참여자 명단</h1><div class="s">과제·카테고리별 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 기준 · ${rows.length}줄${F.stSt ? " · " + e(STG_F[F.stSt]) : ""}${F.stCat ? " · " + e(F.stCat) : ""}</div>
 ${Ds.map((k) => { const [st, D] = k.split("\u0001"), rs = rows.filter((x) => x.st === st && x.D === D);
-  return `<h2>${e(D)} <small>${e(st)} · ${rs.length}명</small></h2><table><tr><th></th><th>성명</th><th>소속·직책</th><th class="c">교수님 통화</th><th class="c">담당자 안내</th><th class="c">등록</th><th class="c">입금</th></tr>${rs.map((x, i) => `<tr><td class="n">${i + 1}</td><td><b>${e(x.E)}</b></td><td>${e([x.F, x.G].filter(Boolean).join(" "))}</td><td class="c">${ck(x.call)}</td><td class="c">${ck(x.told)}</td><td class="c">${ck(x.reg)}</td><td class="c">${x.free ? "무료" : ck(x.paid)}</td></tr>`).join("")}</table>`; }).join("")}
+  return `<h2>${e(D)} <small>${e(st)} · ${rs.length}명</small></h2><table><tr><th></th><th>성명</th><th>소속·직책</th><th class="c">교수님 통화</th><th class="c">담당자 안내</th><th class="c">등록</th><th class="c">입금</th></tr>${rs.map((x, i) => `<tr${x.dup ? ' style="color:#9ca3af"' : ""}><td class="n">${i + 1}</td><td><b>${e(x.E)}</b></td><td>${e([x.F, x.G].filter(Boolean).join(" "))}</td>${x.dup ? '<td class="c" colspan="4" style="color:#9ca3af">(중복) 다른 줄에서 납부</td>' : `<td class="c">${x.callNA && !x.call ? "불필요" : ck(x.call)}</td><td class="c">${x.toldNA && !x.told ? "불필요" : ck(x.told)}</td><td class="c">${ck(x.reg)}</td><td class="c">${x.free ? "무료" : ck(x.paid)}</td>`}</tr>`).join("")}</table>`; }).join("")}
 <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
   const wdw = window.open("", "_blank"); if (!wdw) { alert("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요."); return; } wdw.document.write(html); wdw.document.close();
 }
@@ -6032,7 +6032,7 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8), cK0 = col(/^안내/, 18), cPh = col(/^교수님/, 24);
+    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8), cPh = col(/^교수님/, 15);  // 12.08: 「안내 여부」 열 삭제 → 교수님 통화완료 체크(P열)만 봄
     // 매수 열은 입금 명단 기준(유료)이 됐으므로, 입금 기록이 없을 때 쓰는 예상 매수는 참석일 체크(15일 / 16일 / 17일)로 셈
     const att = (c) => { const b = (k) => /^true$/i.test(t(c[cJ + k])); return +b(0) + +(b(1) || b(2) || b(3)) + +(b(4) || b(5) || b(6)); };  // 열 위치는 3행 제목으로 찾음
     const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단
@@ -6048,14 +6048,14 @@ renderBudget();
       const unit = np === 1 && (lab || (NR.get(D) || 0) > 1), solo = pay && !unit, g3 = PAY_G3[D], au = !np && !!g3;
       if (!unit && !solo && !au) {
         const pi = np > 1 ? PI.get(D + "|" + (t(c[cI]) || INV.get(E) || "")) : null, pu = pi != null ? U.get("#" + pi) : null;
-        if (pu && !pu.rows.some((r) => r.E === E)) pu.rows.push({ E, F, U: "", V: null, X: "", au: false, P: att(c), st: "", K: (/^true$/i.test(t(c[cPh])) ? "교수님 연락 " : "") + t(c[cK0]) });
+        if (pu && !pu.rows.some((r) => r.E === E)) pu.rows.push({ E, F, U: "", V: null, X: "", au: false, P: att(c), st: "", K: /^true$/i.test(t(c[cPh])) ? "교수님 연락" : "" });
         return;
       }
       const T = unit ? D : (F && F !== E ? `${F} (${E})` : E);
       const k = solo ? "#" + i : (au ? g3[0] : "") + "|" + T; let u = U.get(k); if (!u) U.set(k, (u = { i, T, solo, s: au ? g3[0] : "", rows: [] }));
       if (au && u.rows.some((r) => r.au && r.E === E)) return;  // 같은 사람이 같은 그룹에 두 줄이면 한 번만
       if (!u.s && pay) u.s = cat;
-      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: att(c), st: t(c[cY]), K: (/^true$/i.test(t(c[cPh])) ? "교수님 연락 " : "") + t(c[cK0]) });
+      u.rows.push({ E, F, U: au ? g3[1] : t(c[cU]), V: au ? 1000000 : pay ? num(c[cV]) || 0 : null, X: t(c[cX]), au, P: att(c), st: t(c[cY]), K: /^true$/i.test(t(c[cPh])) ? "교수님 연락" : "" });
     });
     const IR = (R || []).map((c) => ({ b: t(c[1]), p: t(c[15]).replace(/\s*·.*$/, "").trim(), m: num(c[12]) || 0, n: t(c[13]) })).filter((r) => r.b);
     const units = [...U.values()].filter((u) => u.s), keys = new Set(units.map((u) => (u.rows.find((r) => r.U) || {}).U || ""));
@@ -6081,7 +6081,7 @@ renderBudget();
   const stageFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), tf = (x) => /^true$/i.test(t(x));
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, 20), cS = col(/^안내/, 18), cP = col(/^교수님/, 24), cA = col(/^담당자/, 25);
+    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, 21), cP = col(/^교수님/, 15), cA = col(/^담당자/, 16);
     const bare = (n) => t(n).replace(/\(.*?\)/g, "").replace(/\s/g, "");
     const RG = new Map(), RB = new Map(); (R || []).forEach((c) => { const b = t(c[1]); if (!b || /^성명/.test(b)) return; const v = { st: t(c[13]), k: num(c[12]) || 0 }; if (!RG.has(b)) RG.set(b, v); const k = bare(b); RB.set(k, RB.has(k) ? null : v); });
     const h0 = (OPR || []).indexOf(hr), seen = new Set(), out = [];
@@ -6089,13 +6089,14 @@ renderBudget();
       if (i <= h0) return; const st = t(c[cY]), D = t(c[cD]), E = t(c[cE]); if (!/^[12]단계/.test(st) || !D || !E) return;
       const key = D + "|" + E; if (seen.has(key)) return; seen.add(key);
       const r = RG.get(E) || (/동행|○|미정/.test(E) ? null : RB.get(bare(E))) || null, free = !!r && /무료/.test(r.st), paid = !!r && /입금완료/.test(r.st);
-      out.push({ i, st, D, E, F: t(c[cF]), G: t(c[cG]), H: t(c[cH]), V: t(c[cV]), S: t(c[cS]), call: tf(c[cP]) || /교수님\s*연락|^이기원/.test(t(c[cS])), told: tf(c[cA]), reg: !!r, free, paid, dong: /동행/.test(E) });
+      const vP = t(c[cP]), vA = t(c[cA]);  // 체크박스 · 「불필요」 · 「(중복)」
+      out.push({ i, st, D, E, F: t(c[cF]), G: t(c[cG]), H: t(c[cH]), V: t(c[cV]), S: "", call: tf(vP), told: tf(vA), callNA: /불필요/.test(vP), toldNA: /불필요/.test(vA), dup: /중복/.test(vP + vA), reg: !!r, free, paid, dong: /동행/.test(E) });
     });
     return out;
   };
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26113001).catch(() => [])]).then(([I0, R, X, OPR]) => {
     const PAY = payFromOps(OPR, R); BD.stage = stageFromOps(OPR, R);
-    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 4), oF = oc(/^소속/, 5), oG = oc(/^부서|^직책/, 6), oP = oc(/^매수/, 15);
+    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 4), oF = oc(/^소속/, 5), oG = oc(/^부서|^직책/, 6), oP = oc(/매수/, 17);
     (OPR || []).forEach((c) => { const n = String(c[oE] || "").trim(), k = Number(c[oP]) || 0; if (n && k > 0 && /^\d+$/.test(String(c[0] || "").trim()) && !BD.ops[n]) BD.ops[n] = { k, o: [c[oF], c[oG]].filter(Boolean).join(" ") }; });  // 운영 명단 매수(유료)
     const key = JSON.stringify([I0, R, X, PAY, BD.stage]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
