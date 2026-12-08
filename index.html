@@ -6230,7 +6230,7 @@ renderBudget();
   const payFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), U = new Map();
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, 20), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8), cPh = col(/^교수님/, 15);  // 12.08: 「안내 여부」 열 삭제 → 교수님 통화완료 체크(P열)만 봄
+    const cY = col(/^납부( 단계)?$|^(납부 )?단계/, 2), cD = col(/^세부 구분/, 3), cU = col(/^예산 구분/, 19), cV = col(/^목표액/, col(/^교수님/, 15) + 2), cX = col(/^(납부 )?비고/, 21), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cI = col(/^동행/, 7), cJ = col(/^15일/, 8), cPh = col(/^교수님/, 15);  // 12.08: 「안내 여부」 열 삭제 → 교수님 통화완료 체크(P열)만 봄
     // 매수 열은 입금 명단 기준(유료)이 됐으므로, 입금 기록이 없을 때 쓰는 예상 매수는 참석일 체크(15일 / 16일 / 17일)로 셈
     const att = (c) => { const b = (k) => /^true$/i.test(t(c[cJ + k])); return +b(0) + +(b(1) || b(2) || b(3)) + +(b(4) || b(5) || b(6)); };  // 열 위치는 3행 제목으로 찾음
     const h0 = (OPR || []).indexOf(hr), RW = (OPR || []).map((c, i) => ({ c, i, D: t(c[cD]), E: t(c[cE]), pay: t(c[cV]) !== "" })).filter((r) => r.i > h0 && r.E);  // 제목 줄 아래 = 명단
@@ -6279,7 +6279,7 @@ renderBudget();
   const stageFromOps = (OPR, R) => {
     const t = (x) => String(x == null ? "" : x).trim(), tf = (x) => /^true$/i.test(t(x));
     const hr = (OPR || []).find((c) => c.some((v) => /^세부 구분/.test(t(v)))) || [], col = (re, d) => { const j = hr.findIndex((v) => re.test(t(v))); return j >= 0 ? j : d; };
-    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, 21), cP = col(/^교수님/, 15), cA = col(/^담당자/, 16);
+    const cY = col(/^납부( 단계)?$/, 2), cD = col(/^세부 구분/, 3), cE = col(/^성명/, 4), cF = col(/^소속/, 5), cG = col(/^부서|^직책/, 6), cH = col(/^동행/, 7), cV = col(/^목표액/, col(/^담당자/, 16) + 1), cP = col(/^교수님/, 15), cA = col(/^담당자/, 16);
     const bare = (n) => t(n).replace(/\(.*?\)/g, "").replace(/\s/g, "");
     const RG = new Map(), RB = new Map(); (R || []).forEach((c) => { const b = t(c[1]); if (!b || /^성명/.test(b)) return; const v = { st: t(c[13]), k: num(c[12]) || 0 }; if (!RG.has(b)) RG.set(b, v); const k = bare(b); RB.set(k, RB.has(k) ? null : v); });
     const h0 = (OPR || []).indexOf(hr), seen = new Set(), out = [];
@@ -6294,7 +6294,7 @@ renderBudget();
   };
   const load = () => Promise.all([get(26120601), get(26113002), get(26120603), get(26113001).catch(() => [])]).then(([I0, R, X, OPR]) => {
     const PAY = payFromOps(OPR, R); BD.stage = stageFromOps(OPR, R);
-    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 4), oF = oc(/^소속/, 5), oG = oc(/^부서|^직책/, 6), oP = oc(/매수/, 17);
+    BD.ops = {}; const oh = (OPR || []).find((c) => c.some((v) => /^성명$/.test(String(v || "").trim()))) || [], oc = (re, d) => { const j = oh.findIndex((v) => re.test(String(v || "").trim())); return j >= 0 ? j : d; }, oE = oc(/^성명$/, 4), oF = oc(/^소속/, 5), oG = oc(/^부서|^직책/, 6), oP = oc(/매수/, oc(/^입금 여부/, 23) - 2);  // 숫자 열은 gviz가 제목 글자를 비워 보낼 수 있어 옆 글자 열 기준으로 찾음
     (OPR || []).forEach((c) => { const n = String(c[oE] || "").trim(), k = Number(c[oP]) || 0; if (n && k > 0 && /^\d+$/.test(String(c[0] || "").trim()) && !BD.ops[n]) BD.ops[n] = { k, o: [c[oF], c[oG]].filter(Boolean).join(" ") }; });  // 운영 명단 매수(유료)
     const key = JSON.stringify([I0, R, X, PAY, BD.stage]); if (key === last) return; last = key;
     // 예산_수입 「4. 과제별 재원」 구역 = 과제별 재원 표 (수입 합계에는 안 들어감)
