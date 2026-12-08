@@ -6017,7 +6017,7 @@ function stageTable() {
   const tree = (rs) => { const L = rs.filter(isLead); if (!L.length) return [{ lead: null, mem: rs }];
     const G = L.map((l) => ({ lead: l, mem: [] })), rest = [];
     rs.forEach((x) => { if (isLead(x)) return; const sameD = G.filter((g) => g.lead.D === x.D);
-      const g = sameD.find((g) => g.lead.E === x.H) || (sameD.length === 1 ? sameD[0] : null) || G.find((g) => g.lead.E === x.H);
+      const g = sameD.find((g) => g.lead.E === x.H) || (x.dup && sameD.length === 1 ? sameD[0] : null) || G.find((g) => g.lead.E === x.H);
       (g ? g.mem : rest).push(x); });
     return rest.length ? [...G, { lead: null, mem: rest }] : G; };
   const leadRow = (g, gi) => { const all = [g.lead, ...g.mem].filter((x) => !x.dup), n = all.length, pd = all.filter((x) => x.paid).reduce((t, x) => t + x.amt, 0), rg = all.filter((x) => x.reg).reduce((t, x) => t + x.amt, 0), x = g.lead;
