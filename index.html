@@ -724,6 +724,17 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .pg-ptopic::before{content:"주제 ";color:#9aa1b2;font-size:11.5px}
 .pg-topic::before{content:"주제 ";font-weight:500;color:#9aa1b2;font-size:12px}
 
+/* ---------- 보도자료 ---------- */
+.press-doc{max-width:820px;line-height:1.85;font-size:15px}
+.press-doc .pr-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:12.5px;margin-bottom:14px}
+.press-doc .pr-tag{background:#fff4d6;color:#8a5a00;border-radius:999px;padding:2px 10px;font-weight:600}
+.press-doc h3{font-size:20px;line-height:1.45;margin:4px 0 4px;letter-spacing:-.02em}
+.press-doc .pr-sub{font-weight:600;color:#3b4a6b;margin:0 0 18px}
+.press-doc p{margin:0 0 14px;word-break:keep-all}
+.press-doc .pr-blank{background:#fff4d6;padding:0 4px;border-radius:4px}
+.press-doc .pr-ref{border-top:1px solid var(--line);padding-top:12px;margin-top:18px;font-size:13px;color:var(--muted)}
+.press-doc .pr-copy{margin-left:auto}
+
 /* ---------- 자리배치 ---------- */
 .seat-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .seat-ev{display:flex;gap:6px;flex-wrap:wrap}
@@ -987,6 +998,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
     <button data-v="ticket">티켓 현황</button>
     <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
+    <button data-v="press">보도자료</button>
     <button data-v="list">전체 명단</button>
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
     <button data-v="issues" style="display:none">결정 사항 <span class="count" id="c-issues">0</span></button>
@@ -1010,6 +1022,23 @@ details.lv-d summary::-webkit-details-marker{display:none}
     <section class="view" id="v-budget">
       <h2>예산 (수입·지출)</h2>
       <div id="bdBoard"></div>
+    </section>
+
+    <section class="view" id="v-press">
+      <h2>보도자료</h2>
+      <div class="card press-doc" id="pressDoc">
+        <div class="pr-meta"><span class="pr-tag">초안</span><span>12.5 작성 · 행사 후 배포용(과거형) · 교수님 발언 미정</span><button class="btn pr-copy" id="prCopy" type="button">본문 복사</button></div>
+        <div id="prBody">
+        <h3>세계 푸드테크 리더들, 서울에 모여 "One World, One FoodTech" 선언</h3>
+        <p class="pr-sub">— 월드푸드테크협의회·대한상공회의소·서울대, 「WFT26 Summit」 개최 —</p>
+        <p>월드푸드테크협의회와 대한상공회의소, 서울대학교가 공동 주최한 「WFT26 Summit」이 12월 15일부터 17일까지 사흘 동안 JW메리어트호텔 서울에서 열렸다. 올해 주제는 'One World, One FoodTech'다. 인구·기후·식량·건강 위기를 푸드테크로 함께 풀어가기 위한 세계협력플랫폼을 만들자는 뜻을 담았다. 국내외 정·관·산·학계 인사와 주한 외교사절 등 250여 명이 참석했다.</p>
+        <p>이번 서밋에는 각계 최고위급 인사가 대거 참여했다. 국회에서는 조정식 국회의장이 축사를 했고, 우원식 前 국회의장은 환영사와 개막 기조강연을 맡았다. 정부에서는 한성숙 국무총리가 축사를 했으며, 송미령 농림축산식품부 장관과 황종우 해양수산부 장관도 축사로 힘을 보탰다. 민간에서는 공동조직위원장인 최태원 대한상공회의소 회장을 비롯해 김정수 삼양식품 회장, 손태장 미슬토 회장 등이 함께했다. 학계에서는 오세정 前 서울대 총장과 최해천 서울대 차기 총장 등 주요 대학 총장들이 자리했다. 주한유럽연합대표부를 비롯해 영국·캐나다·싱가포르·말레이시아·핀란드·에스토니아·벨기에 등 여러 나라 주한 외교사절도 참석해 푸드테크 세계 협력에 대한 관심을 보였다.</p>
+        <p>15일 열린 VVIP 환영 갈라디너는 세계자연기금(WWF)과 이마트, 바앤다이닝이 공동기획했다. 미쉐린 3스타 레스토랑 밍글스의 강민구 오너셰프가 총괄 셰프로 나서 다양성을 주제로 한 만찬 'A Taste of Diversity'를 선보였다. 이 자리에서 강금실·최태원 공동조직위원장이 명예이사장으로, 조경태·서삼석 의원이 국회포럼 위원장으로, 강민구 셰프가 서밋 앰배서더로 인사했다. 배우 이영애 씨는 옵서버로 참여해 푸드테크가 지향하는 지속가능한 미래에 공감을 나타냈다.</p>
+        <p>16일 개막식에서는 서울푸드테크 선언식이 열렸다. 이어진 Future 세션에서는 미래에 대한 근본 질문을 시작으로, 기후위기를 빠르게 해결할 해법으로서 푸드 솔루션의 가능성과 이를 실현할 창발생태계 조성 방안을 논의했다. 서밋은 Future, Solution, Emergence, Emerginists, Venture 등 5개 세션으로 진행됐다. 노벨 물리학상 수상자 Konstantin Novoselov 싱가포르국립대 교수 등 국내외 연사들이 푸드테크 혁신과 창업 생태계를 놓고 토론했다.</p>
+        <p>이기원 월드푸드테크협의회 공동회장은 "<span class="pr-blank">(발언 내용)</span>"이라고 밝혔다.</p>
+        </div>
+        <div class="pr-ref">참고 기사: <a href="https://womannews.net/detail.php?number=458753" target="_blank" rel="noopener">여성신문</a></div>
+      </div>
     </section>
 
     <section class="view" id="v-seat">
@@ -1332,7 +1361,7 @@ function show(v) {
 }
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v); });
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
-if (["home", "program", "live", "crit", "status", "ticket", "budget", "seat", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
+if (["home", "program", "live", "crit", "status", "ticket", "budget", "seat", "press", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
 
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== S.view && ($("v-" + v) || LV_VIEWS[v])) show(v); });
 
@@ -1489,6 +1518,13 @@ function renderHome() {
 }
 $("v-home").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) show(b.dataset.go); });
 
+
+/* ---------- 보도자료 복사 ---------- */
+$("prCopy").addEventListener("click", async () => {
+  const b = $("prBody"); const t = [...b.children].map((e) => e.innerText.trim()).join("\n\n");
+  try { await navigator.clipboard.writeText(t); $("prCopy").textContent = "복사됐어요"; } catch { $("prCopy").textContent = "복사 실패"; }
+  setTimeout(() => { $("prCopy").textContent = "본문 복사"; }, 1500);
+});
 
 
 /* ---------- 행사 준비 현황판 ---------- */
