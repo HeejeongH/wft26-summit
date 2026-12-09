@@ -822,6 +822,20 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .rep .dtab.dall{font-size:13px}.rep .dtab tr.ex1>td{border-top:2px solid #dc2626 !important;border-bottom:2px solid #dc2626 !important}.rep .dtab tr.ex1>td:first-child{border-left:2px solid #dc2626 !important}.rep .dtab tr.ex1>td:last-child{border-right:2px solid #dc2626 !important}.rep .dtab.dall td+td,.rep .dtab.dall th+th,.rep .dtab.dall thead tr+tr th{border-left:1px dotted #e1e6ef}.rep .dtab.dall td.dl,.rep .dtab.dall th.dl{border-left:2px solid #d5dbe7 !important}.rep .dtab.dall .dl{border-left:2px solid #d5dbe7;padding-left:10px !important}.rep .dtab.dall th.dh{white-space:normal;text-align:left;font-size:14px;color:var(--ink);padding:6px 10px}.rep .dtab.dall th.dh .dsub{font-size:11px;font-weight:500;color:var(--muted);white-space:normal}.rep .dtab.dall td{padding:5px 4px}.rep .dtab.dall th:not(.dh){font-size:10.5px;letter-spacing:-.3px;padding-left:1px;padding-right:3px}.rep .dtab.dall .dl{padding-left:6px !important}.rep .dtab.dall td:first-child{white-space:nowrap}
 .rep .nflow{border-top:1px dashed #e3e7ef;padding-top:4px}
 .rep th,.rep thead th{position:static}
+
+/* 참고 기사 */
+.nw-cnt{font-size:13px;color:var(--muted);font-weight:500}
+.nw-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.nw-top input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.nw-note{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.55}
+.nw-year{font-weight:800;color:var(--navy);font-size:13px;margin:14px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--navy)}
+.nw-item{display:flex;gap:14px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.nw-item:hover{background:var(--bg)}
+.nw-date{flex:none;width:78px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.nw-body{flex:1;min-width:0}.nw-body b{display:block;font-size:14px;line-height:1.45;color:var(--ink,#111)}
+.nw-body small{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.nw-go{flex:none;font-size:12px;color:var(--blue);padding-top:2px;white-space:nowrap}
+@media (max-width:700px){.nw-item{flex-wrap:wrap;gap:4px}.nw-date{width:auto}.nw-go{display:none}}
 </style>
 <script>/* 보기 전용 사본: claude.ai 런타임 대신 저장된 스냅샷을 돌려줌 */
 (function () {
@@ -1047,6 +1061,7 @@ window.opDays = function (op) {
     <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
     <button data-v="press">보도자료</button>
+    <button data-v="news">참고 기사</button>
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
     <button data-v="issues" style="display:none">결정 사항 <span class="count" id="c-issues">0</span></button>
     <button data-v="guests" style="display:none">초청 명단 <span class="count" id="c-guests">0</span></button>
@@ -1074,6 +1089,56 @@ window.opDays = function (op) {
     <section class="view" id="v-budget">
       <h2>예산 (수입·지출)</h2>
       <div id="bdBoard"></div>
+    </section>
+
+    <section class="view" id="v-news">
+      <h2>참고 기사 <span class="nw-cnt">32건</span></h2>
+      <div class="card nw">
+        <div class="nw-top"><input id="nwQ" type="search" placeholder="제목·내용으로 찾기 (예: 포럼, 서울대, 정기총회)"><a class="btn" href="https://www.worldfoodtech.org/news" target="_blank" rel="noopener">협의회 홈페이지 보도자료 게시판 ↗</a></div>
+        <p class="nw-note">월드푸드테크협의회 홈페이지 보도자료 게시판 전체 목록이에요(12.9 기준). 보도자료 문체·구성을 참고할 때 쓰세요. 제목을 누르면 원문이 새 창으로 열려요. 요약은 목록 미리보기를 줄인 것이에요.</p>
+        <div id="nwList">
+        <div class="nw-year">2026년</div>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&amp;bmode=view&amp;idx=175107066&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.10.13</span><span class="nw-body"><b>세포배양식품부터 AI까지…푸드테크 인재 키울 &#x27;1호 기관&#x27; 나왔다</b><small>농식품부가 월드푸드테크협의회를 푸드테크 전문인력 양성 1호 기관으로 지정. 핵심기술·AI 교육과정 운영 예정.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&amp;bmode=view&amp;idx=174674195&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.09.22</span><span class="nw-body"><b>WFT, &#x27;사회적가치 페스타&#x27;서 푸드테크 활용 환경문제 해결 사례 소개</b><small>코엑스 제3회 대한민국 사회적가치 페스타(KSVF 2026)에 참여해 푸드테크로 사회문제를 푸는 사례 발표.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&amp;bmode=view&amp;idx=174672043&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.09.21</span><span class="nw-body"><b>인사하는 한성숙 총리-강금실 월드푸드테크협의회 조직위원장</b><small>코엑스 페스타 개막식에서 한성숙 총리와 강금실 조직위원장이 인사하는 사진 기사.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&amp;bmode=view&amp;idx=174674031&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.09.17</span><span class="nw-body"><b>월드푸드테크협의회, AI·식품로봇 글로벌 경쟁력 모색 포항서 WFT26 푸드테크 세미나 개최</b><small>포항 WFT26 정책 세미나. NSF 인증 시험기관을 통한 수출 지원, 피지컬 AI·그래핀 등 신기술 논의.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&amp;bmode=view&amp;idx=174676152&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.09.15</span><span class="nw-body"><b>[기고] 국산 콩으로 여는 식물성 단백 산업의 미래, 통합적 정보지원으로부터</b><small>WFT 연구소 이상준 소장 기고. 식물성 단백 산업과 기후·식량 문제.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mjt9&amp;bmode=view&amp;idx=172538788&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.07.06</span><span class="nw-body"><b>정부, 푸드테크 대도약 선언… 민관 협력으로 산업 생태계 조성</b><small>두산로보틱스 이노베이션센터 행사에서 정부가 푸드테크 대도약과 민관 협력 생태계 조성 발표.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mjt9&amp;bmode=view&amp;idx=172538640&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.06.11</span><span class="nw-body"><b>K-푸드 제조 AX 힘 모은다… 월드푸드테크협의회, 스마트제조 얼라이언스 참여</b><small>스마트제조 얼라이언스에 참여해 AI 기반 품질관리·생산 최적화 공동 추진.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mjt9&amp;bmode=view&amp;idx=172538531&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.06.09</span><span class="nw-body"><b>“세계 푸드테크 혁신 통합 플랫폼으로”… 월드 푸드테크 컨펙스 2026 개막</b><small>고양 킨텍스 6.9~12 월드 푸드테크 컨펙스 2026 개막, 시상·전시·강연 구성.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mjt9&amp;bmode=view&amp;idx=169932387&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2026.02.06</span><span class="nw-body"><b>월드푸드테크협의회, 2026년도 정기총회·기업간담회 개최</b><small>정기총회에서 사업계획·예산 확정, 업계 현장 의견 청취.</small></span><span class="nw-go">원문 ↗</span></a>
+<div class="nw-year">2025년</div>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mjt9&amp;bmode=view&amp;idx=168961380&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.12.09</span><span class="nw-body"><b>“푸드테크는 국가전략산업” 한 목소리… ‘월드푸드테크 2025 포럼’ 성료</b><small>글로벌 리더 500여 명 참석, 푸드테크를 국가전략산업으로 보자는 의견. (작년 행사 결과 기사)</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mzt9&amp;bmode=view&amp;idx=168755592&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.11.24</span><span class="nw-body"><b>월드푸드테크협의회, 2025 소비자권익대상 단체부문 수상</b><small>컨슈머워치 주최 2025 소비자권익대상 단체부문 수상.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mzt9&amp;bmode=view&amp;idx=168496135&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.30</span><span class="nw-body"><b>“AI가 요리하고, 스타트업이 혁신한다”…‘월드푸드테크2025’ 푸드테크 미래 그리다</b><small>월드푸드테크2025 스타트업포럼에서 창업기업 혁신 사례와 AI·푸드테크 융합 비전 공유.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mzt9&amp;bmode=view&amp;idx=168496050&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.15</span><span class="nw-body"><b>월드푸드테크협의회, GFI APAC과 푸드테크 혁신 협약</b><small>한국과학기술회관에서 GFI APAC과 푸드테크 혁신 업무협약.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mzt9&amp;bmode=view&amp;idx=168495963&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.14</span><span class="nw-body"><b>‘월드푸드테크컨퍼런스2025’, 푸드테크 산업 정책 방향을 논하다</b><small>연사 약 200명, 사흘간 컨퍼런스 13일 개막. 푸드테크 산업 혁신 방향 모색.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Mzt9&amp;bmode=view&amp;idx=168495723&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.13</span><span class="nw-body"><b>“한국이 월드푸드테크 주도… 표준 제시할 것” ‘월드푸드테크컨퍼런스’ 개막 30개국 전문가들 세션 운영</b><small>한국이 월드푸드테크 생태계를 주도하겠다는 다짐, 30개국 전문가 세션 운영.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NDt9&amp;bmode=view&amp;idx=168495586&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.13</span><span class="nw-body"><b>“식(食)의 미래, 표준으로 잇다”…&#x27;월드푸드테크 컨퍼런스&#x27; 13일 개막</b><small>세계 푸드테크 표준화를 논의하는 글로벌 컨퍼런스, 한국과학기술회관에서 사흘간.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NDt9&amp;bmode=view&amp;idx=168495485&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.10.10</span><span class="nw-body"><b>한국서 열리는 WFT2025, 월드푸드테크 생태계 이끈다</b><small>50개국 이상 푸드테크 전문가가 모이는 월드푸드테크 2025 컨퍼런스 예고.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NDt9&amp;bmode=view&amp;idx=168018471&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.09.30</span><span class="nw-body"><b>3D프린팅푸드, 인류의 미래 해법 찾다</b><small>협의회·성남시, 9.29 3D프린팅푸드포럼과 기술교류회 개최.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NDt9&amp;bmode=view&amp;idx=167914841&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.09.23</span><span class="nw-body"><b>경북도, AI·빅데이터 기반 푸드 스마트제조 산업 전략 모색 [메트로신문]</b><small>경북도가 국회의원과 푸드 스마트제조 정책 세미나를 열어 식품산업 전략 논의.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NDt9&amp;bmode=view&amp;idx=167705745&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.09.08</span><span class="nw-body"><b>푸드테크산업 세계표준 개발한다</b><small>서울대 센터·화학융합시험연구원·협의회 업무협약. 12월 포럼에서 국제기준·인증 시범안 공개 예정.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NTt9&amp;bmode=view&amp;idx=167705663&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.09.05</span><span class="nw-body"><b>월드푸드테크협의회, 부산시와 함께 블루푸드테크포럼 개최 — 협의회, 4일 부경대서 ‘WFT25 분야별 포럼 시리즈’ 다섯 번째 행사</b><small>부산시와 블루푸드테크 포럼, 국내 수산식품 기업 혁신 사례 소개.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NTt9&amp;bmode=view&amp;idx=167305300&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.07.25</span><span class="nw-body"><b>“AI시대, 개인맞춤형 식품이 미래”… WFTC, 푸드테크 선도도시 포럼 개최</b><small>춘천 포럼에서 개인맞춤형 식품 기술 혁신과 산업 확산 전략 논의.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NTt9&amp;bmode=view&amp;idx=166996826&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.07.09</span><span class="nw-body"><b>“푸드테크가 새로운 성장동력” 전국 지자체 경쟁 시작됐다</b><small>지자체들이 지역 농산물 기반 푸드테크 전략을 앞다퉈 발표.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NTt9&amp;bmode=view&amp;idx=167305944&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.07.04</span><span class="nw-body"><b>미래 먹거리 해결할 식품로봇 청사진 나왔다...&#x27;월드푸드테크 포럼&#x27; 성료</b><small>포항 식품로봇 포럼에서 조리로봇·자동화 사례와 최신 트렌드 공유.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6NTt9&amp;bmode=view&amp;idx=166996815&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.06.05</span><span class="nw-body"><b>세포배양식품포럼 열린다…“한국 푸드테크 역량, 세계 최고 수준”</b><small>서울대 호암교수회관 세포배양식품 포럼 예고, 산업 동향과 국내 역량.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Njt9&amp;bmode=view&amp;idx=166996810&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2025.05.23</span><span class="nw-body"><b>월드푸드테크협의회, 에듀윌 손잡고 푸드테크 인력 양성 나서</b><small>에듀윌과 푸드테크 전문인력 양성·자격제도 마련 업무협약.</small></span><span class="nw-go">원문 ↗</span></a>
+<div class="nw-year">2024년</div>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Njt9&amp;bmode=view&amp;idx=166996799&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2024.12.17</span><span class="nw-body"><b>포항 글로벌 푸드테크 포럼 개최…식품산업 허브 청사진 제시</b><small>포항 글로벌 푸드테크 포럼에서 식품산업 허브 방향 제시.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Njt9&amp;bmode=view&amp;idx=166996792&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2024.11.16</span><span class="nw-body"><b>월드푸드테크포럼 2024 ...서울대서 18~19일 개최</b><small>푸드테크 현재와 미래를 조망하는 포럼, 서울대 호암교수회관 11.18~19 예고.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Njt9&amp;bmode=view&amp;idx=167178948&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2024.05.29</span><span class="nw-body"><b>한국푸드테크협의회 대전·세종·충남지회 발족 — 시·도 강점 융합, 푸드테크 선도</b><small>충남대학교에서 대전·세종·충남지회 발족식.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Njt9&amp;bmode=view&amp;idx=167178857&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2024.05.09</span><span class="nw-body"><b>식품기술산업 도약 이끈다...푸드테크협의회 경북대구지회 출범</b><small>대구·경북 식품기술 기업·대학·기관 참여 경북대구지회 출범.</small></span><span class="nw-go">원문 ↗</span></a>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Nzt9&amp;bmode=view&amp;idx=167178892&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2024.02.27</span><span class="nw-body"><b>익산시, 한국푸드테크협의회 전북지회 창립·출범 대환영 — 발족식 및 창립총회 개최…공동 회장 선임</b><small>전북 산·학·관 관계자가 모여 전북지회 발족식·창립총회, 공동 회장 선임.</small></span><span class="nw-go">원문 ↗</span></a>
+<div class="nw-year">2023년</div>
+<a class="nw-item" href="https://www.worldfoodtech.org/news/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6Nzt9&amp;bmode=view&amp;idx=167178780&amp;t=board" target="_blank" rel="noopener"><span class="nw-date">2023.11.22</span><span class="nw-body"><b>푸드테크 산업 발전 방향은...&#x27;월드 푸드테크 콘퍼런스&#x27; 대한상의·푸드테크協 등 공동개최…제품·서비스 엑스포도 운영</b><small>대한상의 등 공동 개최 콘퍼런스에서 산업 발전 방향 논의, 제품·서비스 엑스포 병행.</small></span><span class="nw-go">원문 ↗</span></a>
+        </div>
+        <div class="empty" id="nwEmpty" style="display:none">찾는 기사가 없어요.</div>
+      </div>
+      <script>
+      (function(){const q=document.getElementById("nwQ");q.addEventListener("input",()=>{const k=q.value.trim().toLowerCase();let n=0;document.querySelectorAll("#nwList .nw-item").forEach(a=>{const ok=!k||a.textContent.toLowerCase().includes(k);a.style.display=ok?"":"none";if(ok)n++;});document.querySelectorAll("#nwList .nw-year").forEach(y=>{let e=y.nextElementSibling,v=false;while(e&&!e.classList.contains("nw-year")){if(e.style.display!=="none")v=true;e=e.nextElementSibling;}y.style.display=v?"":"none";});document.getElementById("nwEmpty").style.display=n?"none":"";});})();
+      </script>
     </section>
 
     <section class="view" id="v-press">
@@ -1443,7 +1508,7 @@ function show(v) {
 $("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v === "reg" ? "ticket" : b.dataset.v); });  // 12.09: 등록 현황은 티켓 현황 탭부터
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
-if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
+if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "news", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
 
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== S.view && ($("v-" + v) || LV_VIEWS[v])) show(v); });
 
