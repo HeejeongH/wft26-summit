@@ -5445,7 +5445,7 @@ function lvRenderMaster(L) {
   const list = lvApply("m", L.M);
   const shown = list.slice(0, S.liveLimit);
   return lvFilters("m", L, L.M) + `<div style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${list.length}명</div><div class="pcs">${shown.map((m, i) => {
-    const days = m.days.filter((d) => d.v).map((d) => `<span class="chip ${d.v === "참석" ? "green" : d.v === "불참" ? "red" : ""}">${esc(d.h.replace(/\s+/g, ""))} ${esc(d.v)}</span>`).join("");
+    const days = m.days.filter((d) => d.v).map((d) => `<span class="chip ${String(d.v).startsWith("참석") ? "green" : d.v === "불참" ? "red" : ""}">${esc(d.h.replace(/\s+/g, ""))} ${esc(d.v)}</span>`).join("");
     return `<div class="pc"><div class="t">${gchip(m.grade, m.gfull)}<b>${esc(m.name)}</b><span style="color:var(--muted)">${esc(m.title)}</span></div>
       <div class="o">${esc(m.org)}${m.field ? " · " + esc(m.field) : ""}${m.role ? " · " + esc(m.role) : ""} <span style="opacity:.6">(${m.row}행)</span></div>
       ${m.tel || m.email ? `<div class="ct">${m.tel ? telLink(m.tel) : ""}${m.email ? mailLink(m.email) : ""}</div>` : ""}
@@ -5472,7 +5472,7 @@ function lvMasterCells(m, idx) {
   // 일정 3칸(15일 갈라디너·16일 개막식·17일 특별세션)과 공문 칸을 따로 돌려줌 — 공문은 표 맨 끝(접기 가능)
   // 발송완료가 아니면 상태 칩을 누르면 공문 작성으로 넘어감 (따로 「공문 작성」 버튼은 두지 않음)
   const go = (label) => idx != null ? `<button class="chip" data-lgh="${idx}" title="눌러서 공문 작성" style="cursor:pointer;border:0;font:inherit">${esc(label)} ›</button>` : `<span class="chip">${esc(label)}</span>`;
-  const day = (v) => v ? `<span class="chip ${v === "참석" ? "green" : v === "불참" ? "red" : ""}">${esc(v)}</span>` : `<span style="color:#b6bccb">-</span>`;
+  const day = (v) => v ? `<span class="chip ${String(v).startsWith("참석") ? "green" : v === "불참" ? "red" : ""}">${esc(v)}</span>` : `<span style="color:#b6bccb">-</span>`;
   if (!m) return { days: `<td class="mc">${day("")}</td><td class="mc">${day("")}</td><td class="mc">${day("")}</td>`, sent: `<td class="mc">${idx != null ? go("미발송") : `<span style="color:#b6bccb">-</span>`}</td>` };
   const sent = m.sent === "발송완료" ? `<span class="chip green">발송완료</span>${m.sentDate ? `<div class="sd">${esc(m.sentDate)}</div>` : ""}` : go(m.sent || "미발송");
   const dv = (k) => day(m.days[k] && m.days[k].v);
