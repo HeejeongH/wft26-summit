@@ -1023,7 +1023,6 @@ window.opDays = function (op) {
     <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
     <button data-v="press">보도자료</button>
-    <button data-v="list">전체 명단</button>
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
     <button data-v="issues" style="display:none">결정 사항 <span class="count" id="c-issues">0</span></button>
     <button data-v="guests" style="display:none">초청 명단 <span class="count" id="c-guests">0</span></button>
@@ -1035,7 +1034,7 @@ window.opDays = function (op) {
 
   <main>
     <div class="banner" id="roBanner">보기 전용 권한이에요. 내용을 고치려면 공유한 분에게 편집(Contributor 이상) 권한을 요청해 주세요.</div>
-    <div id="regTabs" style="display:none"><h2 style="margin:0 0 10px">등록 현황</h2><div class="rgt"><button type="button" data-rt="reg">명단 → 연락 → 입금</button><button type="button" data-rt="ticket">티켓 현황</button></div></div>
+    <div id="regTabs" style="display:none"><h2 style="margin:0 0 10px">등록 현황</h2><div class="rgt"><button type="button" data-rt="ticket">티켓 현황</button><button type="button" data-rt="list">날짜별 참석 현황 리스트</button><button type="button" data-rt="reg">운영 명단</button></div></div>
     <div class="banner" id="loadBanner">데이터를 아직 불러오지 못했어요. 연결 상태를 확인해 주세요.</div>
 
     <!-- HOME -->
@@ -1398,14 +1397,14 @@ function renderHeader() {
 renderHeader();
 
 /* ---------- nav ---------- */
-const LV_VIEWS = { crit: { t: "c", title: "초청 기준" }, status: { t: "sum", title: "초청·공문 현황" }, ticket: { t: "tk", title: "티켓 현황" }, list: { t: "h", title: "전체 명단" } };
+const LV_VIEWS = { crit: { t: "c", title: "초청 기준" }, status: { t: "sum", title: "초청·공문 현황" }, ticket: { t: "tk", title: "티켓 현황" }, list: { t: "h", title: "날짜별 참석 현황 리스트" } };
 function show(v) {
   if (v === "live") v = "status";
   if (v === "guests") v = "list";
   S.view = v;
   const lv = LV_VIEWS[v];
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v === "ticket" ? "reg" : v)));
-  { const rt = v === "reg" || v === "ticket"; $("regTabs").style.display = rt ? "" : "none"; $("lvTitle").style.display = v === "ticket" ? "none" : ""; document.querySelectorAll("#regTabs [data-rt]").forEach((b) => b.classList.toggle("on", b.dataset.rt === v)); }
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v === "ticket" || v === "list" ? "reg" : v)));
+  { const rt = v === "reg" || v === "ticket" || v === "list"; $("regTabs").style.display = rt ? "" : "none"; $("lvTitle").style.display = v === "ticket" || v === "list" ? "none" : ""; document.querySelectorAll("#regTabs [data-rt]").forEach((b) => b.classList.toggle("on", b.dataset.rt === v)); }
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + (lv ? "live" : v)));
   $("v-live").classList.toggle("list-mode", v === "list");
   $("repWrap").style.display = v === "status" ? "" : "none";
@@ -1418,7 +1417,7 @@ function show(v) {
   if (v === "gongmun" && (!S.ledger || Date.now() - S.ledger.readAt > 60000)) setTimeout(() => { if (typeof gmLoadLedgerNo === "function") gmLoadLedgerNo(); }, 0);
 }
 $("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
-$("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v); });
+$("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v === "reg" ? "ticket" : b.dataset.v); });  // 12.09: 등록 현황은 티켓 현황 탭부터
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
 if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
 
@@ -5505,7 +5504,9 @@ function lvRenderHwp(L) {
   // 운영 명단(1~3그룹 내부·졸업생·실무위원회 등): [소속분야, 성명, 소속 직책, 15일, 16일×3, 17일×3]
   const opOn = (v) => v === true || /^(true|참석|●|o|y)$/i.test(String(v || "").trim());
   const kq = (q.q || "").toLowerCase(), OPD = { 0: 3, 1: 4, 4: 7 };
-  const opAll = (q.g || q.f) ? [] : ((S.live && S.live.st) || []).filter((x) => x && x[1] && (!kq || (x[1] + " " + (x[2] || "") + " " + (x[0] || "")).toLowerCase().includes(kq))).map((x) => {
+  const opU = []; { const seen = new Map(); ((S.live && S.live.st) || []).forEach((x) => { if (!x || !x[1]) return; const k = String(x[1]).replace(/\s/g, ""); const o = seen.get(k);
+    if (!o) { const c = x.slice(); seen.set(k, c); opU.push(c); } else for (let j = 3; j < 10; j++) if (opOn(x[j]) && !opOn(o[j])) o[j] = x[j]; }); }  // 12.09: 운영 명단에서 같은 사람이 과제마다 여러 줄 → 맨 위 줄 하나만 (참석 일자는 합침)
+  const opAll = (q.g || q.f) ? [] : opU.filter((x) => x && x[1] && (!kq || (x[1] + " " + (x[2] || "") + " " + (x[0] || "")).toLowerCase().includes(kq))).map((x) => {
     const gp = grpPath({ staff: x[0], name: String(x[1]).trim() }), any = x.slice(3, 10).some(opOn);
     const st = ds.length ? (ds.every((k) => opOn(x[OPD[+k]])) ? "in" : "tbd") : any ? "in" : "tbd";
     return { o: x, gi: gp[0], st }; }).sort((a, b) => a.gi - b.gi);
@@ -6110,7 +6111,7 @@ function detail(st) {
   const tab = (k, t, n) => `<button type="button" class="bd-tab${TB === k ? " bd-on" : ""}" data-bdtab="${k}">${t}<small>${n}</small></button>`;
   const flt = TB === "stage" ? opt("stCat", [["", "납부 단계 전체"], ["1단계 의무", "1단계 의무"], ["2단계 협조", "2단계 협조"]]) + opt("stSt", Object.entries(STG_F)) + `<input data-bdq type="search" placeholder="이름·과제 검색" value="${e(F.stQ)}" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:12.5px;width:130px">` : TB === "proj" ? "" : isInc ? opt("incCat", [["", "구분 전체"], ...incCats.map((c) => [c, c])]) + opt("incState", [["", "상태 전체"], ["done", "입금 완료"], ["due", "미수 있음"], ["ex", "수입 산정 제외"]])
     : opt("expCat", [["", "구분 전체"], ...expCats.map((c) => [c, c])]) + opt("expState", [["", "상태 전체"], ["paid", "지급 있음"], ["due", "미지급 있음"]]);
-  return `<div class="bd-head">${st ? `<div class="bd-h3" style="margin:0">명단 → 연락 → 입금 <small style="font-weight:500;color:#6b7280">${(BD.stage || []).length}줄</small></div>` : `<div class="bd-tabs">${tab("inc", "수입 내역", BD.income.filter((r) => !r._div).length + "건")}${tab("proj", "과제별 재원", (BD.proj || []).length + "건")}${tab("exp", "지출 내역", BD.expense.length + "건")}</div>`}<div class="bd-flt">${flt}${isInc ? `<button type="button" id="bdPdf" style="border:1px solid #1e3a8a;background:#1e3a8a;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer">명단 PDF</button>` : TB === "stage" ? `<button type="button" id="bdStPrint" title="① 연락해야 하는 명단 → ② 이미 연락한 명단(등록·입금 표시) 순으로 과제별 인쇄(PDF 저장)" style="border:1px solid #1e3a8a;background:#1e3a8a;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer">교수님 전달용 명단 인쇄</button>` : ""}</div></div>
+  return `<div class="bd-head">${st ? `<div class="bd-h3" style="margin:0">운영 명단 <small style="font-weight:500;color:#6b7280">${(BD.stage || []).length}줄</small></div>` : `<div class="bd-tabs">${tab("inc", "수입 내역", BD.income.filter((r) => !r._div).length + "건")}${tab("proj", "과제별 재원", (BD.proj || []).length + "건")}${tab("exp", "지출 내역", BD.expense.length + "건")}</div>`}<div class="bd-flt">${flt}${isInc ? `<button type="button" id="bdPdf" style="border:1px solid #1e3a8a;background:#1e3a8a;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer">명단 PDF</button>` : TB === "stage" ? `<button type="button" id="bdStPrint" title="① 연락해야 하는 명단 → ② 이미 연락한 명단(등록·입금 표시) 순으로 과제별 인쇄(PDF 저장)" style="border:1px solid #1e3a8a;background:#1e3a8a;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer">교수님 전달용 명단 인쇄</button>` : ""}</div></div>
     ${isInc ? `<div class="bd-sub" style="margin:-2px 0 8px">▸ 표시된 기관을 누르면 등록자 명단이나 과제 내역이 펼쳐져요.</div>` : ""}${TB === "stage" ? stageTable() : isInc ? incTable() : TB === "proj" ? projTable() : expTable()}`;
 }
 async function bdPdf() {  // 수입 내역 + 등록자 명단을 인쇄용으로 깔끔하게 PDF
