@@ -2115,6 +2115,32 @@ function agGradeHtml(ag) {
     ${rows}<tr class="tot"><td>합계</td>${cells(xs, R && R.total ? R.total.all : 0)}</tr></tbody></table></div>
     <div style="font-size:11.5px;color:var(--muted);margin:4px 0 6px">등급 = 초청 명단 기준 · 대상 = 초청 명단 인원 · 등록 인원 = 실제 오는 사람(한 번만) · 등록 티켓 = 참석 일수 합(3일 오면 3장) · 초록 (괄호) = 그중 「입금완료」 · 칸 = 세션별 좌석 · 줄을 누르면 명단이 펼쳐짐</div>`;
 }
+// 12.09 날짜별 참석 현황 리스트: 고른 조건(명단·일정·상태·검색) 그대로 표 전체를 PNG로 — 맨 위에 조건·인원수 제목
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-lvcap]"); if (!b) return;
+  const body = document.getElementById("lvBody"), wrap = body && body.querySelector(".lv-tbl.lv-all"); if (!wrap) return;
+  const old = b.textContent; b.disabled = true; b.textContent = "캡처하는 중…";
+  let box = null;
+  try {
+    if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("캡처 도구를 불러오지 못했어요")); document.head.appendChild(sc); });
+    const on = [...body.querySelectorAll(".lv-stlg button.on")].map((x) => x.textContent.replace(/[📋📅]/gu, "").trim()).filter(Boolean);
+    const qv = [...body.querySelectorAll("input")].map((x) => x.value.trim()).filter(Boolean), sv = [...body.querySelectorAll("select")].filter((x) => x.value).map((x) => x.options[x.selectedIndex].text);
+    const cnt = (body.querySelector(".lv-cnt") || {}).firstChild, n = cnt ? String(cnt.textContent).trim() : "";
+    const d = new Date(), p2 = (k) => String(k).padStart(2, "0");
+    const tbl = wrap.querySelector("table"), w = Math.max(tbl.scrollWidth, 980);
+    box = document.createElement("div"); box.style.cssText = `position:absolute;left:-20000px;top:0;width:${w + 32}px;padding:16px;background:#fff`;
+    box.innerHTML = `<div style="font-size:18px;font-weight:800;color:#0b1733;margin-bottom:4px">WFT26 Summit 날짜별 참석 현황 리스트 <span style="color:#1e3a8a">${n}</span></div><div style="font-size:12.5px;color:#4b5563;margin-bottom:10px">${[...on, ...sv, ...qv.map((x) => "검색: " + x)].map((x) => x.replace(/[<>&]/g, "")).join(" · ")} · ${d.getMonth() + 1}.${d.getDate()}. ${p2(d.getHours())}:${p2(d.getMinutes())} 기준</div>`;
+    const cl = wrap.cloneNode(true); cl.style.overflow = "visible"; cl.style.maxHeight = "none"; const ct = cl.querySelector("table"); if (ct) ct.style.width = w + "px";
+    box.appendChild(cl); document.body.appendChild(box);
+    const cv = await window.html2canvas(box, { scale: 2, backgroundColor: "#ffffff", windowWidth: w + 80 });
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    const fn = `WFT26_날짜별참석현황_${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.png`;
+    let copied = false; try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } } catch (er) {}
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    try { toast(copied ? "표를 이미지로 저장하고 클립보드에도 복사했어요" : "표를 이미지로 저장했어요"); } catch (er) {}
+  } catch (er) { try { toast("캡처하지 못했어요: " + (er && er.message || er)); } catch (e2) { alert("캡처하지 못했어요"); } }
+  if (box) box.remove(); b.disabled = false; b.textContent = old;
+});
 // 표 캡처 버튼: 지금 보이는 그대로(펼친 줄 포함) 표 전체를 PNG로 저장, 가능하면 클립보드에도 복사
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-agcap]"); if (!b) return;
@@ -5537,7 +5563,7 @@ function lvRenderHwp(L) {
     <td class="nm">${esc(o[1])}</td>
     <td class="org" title="${esc(o[2] || "")}"><b style="font-weight:600">${esc(o[2] || "")}</b></td>
     <td style="text-align:center"></td><td class="mc">${oDay(o[3])}</td><td class="mc">${oDay(o[4])}</td><td class="mc">${oDay(o[7])}</td>${ex ? `<td class="mc"><span style="color:#b6bccb">-</span></td><td class="bio"></td>` : ""}</tr>`;
-  return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center">${rows.length}명${tog}</div>
+  return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center;gap:6px">${rows.length}명<button class="btn small" data-lvcap style="margin-left:auto" title="지금 고른 조건 그대로 표 전체(아래 줄까지)를 PNG로 저장">🖼 이미지로 저장</button>${tog.replace('style="margin-left:auto"', "")}</div>
   <div class="lv-tbl lv-all"><table style="table-layout:fixed;width:100%;min-width:${ex ? 1240 : 980}px"><colgroup><col style="width:112px"><col style="width:130px"><col style="width:150px"><col style="width:150px"><col><col style="width:84px"><col style="width:78px"><col style="width:78px"><col style="width:78px">${ex ? '<col style="width:110px"><col style="width:260px">' : ""}</colgroup><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${ds.includes(k) ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
   ${shown.map((x) => (x.o ? opRow(x) : invRow(x))).join("") || `<tr><td colspan="${nCol}" class="empty">해당하는 사람이 없어요.</td></tr>`}
   </tbody></table></div>${rows.length > shown.length ? `<button class="btn lv-more" data-lmore>더 보기 (${rows.length - shown.length}명 남음)</button>` : ""}`;
