@@ -551,6 +551,7 @@ nav .nav-agent:hover{background:#22306a}
 .lv-all tr.st-tbd td:not([class*="g-"]){background:#fff7dc!important}
 .lv-all tr.st-pre td:not([class*="g-"]){background:#eef0f4!important;color:#4b5563}
 .lv-all td.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-all tr.rowc td:not(.mc){background:var(--rowbg)!important}  /* 12.09 날짜 칸만 참석 상태 색, 나머지는 분야·등급 색 */
 .lv-all tr.st-bs td{background:#f4f5f7!important;color:#8a93a6!important;font-size:12.5px}
 .lv-all tr.st-bs td .chip{opacity:.7}
 .lv-stlg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -5609,22 +5610,22 @@ function lvRenderHwp(L) {
   const tog = `<span class="lv-stlg" style="margin:0"><button data-lvview="1" class="${S.lvView === 2 ? "" : "on"}">보기 1</button><button data-lvview="2" class="${S.lvView === 2 ? "on" : ""}" title="대학 → 공공(서밋) → 기업(컨펙스) → 주한외교 → 초청자(발표자·문화계·언론)">보기 2</button></span><button class="btn small" data-lvcomp>${S.lvComp === false ? "동행 보기 ▾" : "동행 접기 ▴"}</button><button class="btn small" data-lvpos>${pv ? "직위 기준 접기 ▴" : "직위 기준 펼치기 ▾"}</button><button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   const oDay = (v) => opOn(v) ? `<span class="chip green">참석</span>` : `<span style="color:#b6bccb">-</span>`;
   // 12.09 분야(대분류)마다 색 계열, 그 안에서 등급(키맨 → VVIP → VIP → Special)은 점점 연하게
-  const CAT_HUE = [215, 150, 28, 270, 340, 0], CAT_SAT = [70, 50, 80, 50, 60, 0], G_L = [70, 78, 85, 90, 94, 97];
-  const catBg = (c, g) => `background:hsl(${CAT_HUE[c] ?? 0},${CAT_SAT[c] ?? 0}%,${G_L[g] ?? 97}%)!important;`;
+  const CAT_HUE = [215, 150, 28, 270, 340, 0], CAT_SAT = [60, 42, 75, 45, 55, 0], G_L = [83, 88, 92, 94.5, 96.5, 98];  // 12.09 파스텔톤
+  const catC = (c, g) => `hsl(${CAT_HUE[c] ?? 0},${CAT_SAT[c] ?? 0}%,${G_L[g] ?? 98}%)`, catBg = (c, g) => `background:${catC(c, g)}!important;`;
   const invRow = ({ h, m, st, bs, host, _c, _g }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
     <td class="pos g-cat" style="${catBg(_c, 5)}" title="${esc(h.field || "")}">${esc(h.field)}</td>
     <td style="text-align:center;font-weight:600">동행</td>
     ${pv ? `<td class="pos">${host ? "└ " + esc(host) + " 동행" : ""}</td>` : ""}
     <td class="nm">${!pv && host ? `<span style="font-weight:400">└ </span>` : ""}${esc(h.name)}${!pv && host && !String(h.name).includes(host) ? `<span style="font-weight:400;font-size:11px"> (${esc(host)} 동행)</span>` : ""}</td>
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}">${esc(h.org)}${h.title && h.title !== h.org ? " " + esc(h.title) : ""}</td>
-    <td></td>${mc.days}${ex ? mc.sent + `<td class="bio"></td>` : ""}</tr>` : `<tr class="st-${st}">
+    <td></td>${mc.days}${ex ? mc.sent + `<td class="bio"></td>` : ""}</tr>` : `<tr class="st-${st} rowc" style="--rowbg:${catC(_c, _g)}">
     <td class="pos g-cat" style="${catBg(_c, _g)}font-weight:600" title="${esc(h.field || "")}">${esc(h.field)}</td>
     <td class="${h.grade ? "g-" + esc(h.grade) : "g-none"}" style="${catBg(_c, _g)}font-weight:800;text-align:center">${esc(gFull(h) || "미정")}</td>
     ${pv ? `<td class="pos" title="${esc(h.pos || "")}">${h.pos ? esc(h.pos) : `<span style="color:var(--red)">비어 있음</span>`}</td>` : ""}
     <td class="nm">${esc(h.name)}</td>
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}"><b style="font-weight:600">${esc(h.org)}</b>${h.title ? ` <span style="color:var(--muted)">${esc(h.title)}</span>` : ""}</td>
     <td style="text-align:center">${esc(h.role)}</td>${mc.days}${ex ? mc.sent + `<td class="bio">${esc(h.bio)}</td>` : ""}</tr>`; };
-  const opRow = ({ o, gi, st }) => `<tr class="st-${st}">
+  const opRow = ({ o, gi, st }) => `<tr class="st-${st} rowc" style="--rowbg:${catC(5, 5)}">
     <td class="pos" title="${esc(o[0] || "")}">${esc(o[0] || "")}</td>
     <td style="font-weight:800;text-align:center;color:#1d4ed8;white-space:nowrap">${esc(GRPS[gi] || "기타")} <span style="font-size:10.5px;font-weight:500;color:var(--muted)">운영</span></td>
     ${pv ? `<td><span style="color:#b6bccb">-</span></td>` : ""}
