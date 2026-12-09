@@ -5506,7 +5506,8 @@ function lvRenderHwp(L) {
   const kq = (q.q || "").toLowerCase(), OPD = { 0: 3, 1: 4, 4: 7 };
   const opU = []; { const seen = new Map(); ((S.live && S.live.st) || []).forEach((x) => { if (!x || !x[1]) return; const k = String(x[1]).replace(/\s/g, ""); const o = seen.get(k);
     if (!o) { const c = x.slice(); seen.set(k, c); opU.push(c); } else for (let j = 3; j < 10; j++) if (opOn(x[j]) && !opOn(o[j])) o[j] = x[j]; }); }  // 12.09: 운영 명단에서 같은 사람이 과제마다 여러 줄 → 맨 위 줄 하나만 (참석 일자는 합침)
-  const opAll = (q.g || q.f) ? [] : opU.filter((x) => x && x[1] && (!kq || (x[1] + " " + (x[2] || "") + " " + (x[0] || "")).toLowerCase().includes(kq))).map((x) => {
+  const invN = new Set((L.H || []).map((h) => String(h.name || "").replace(/\s/g, "")).filter(Boolean));  // 12.09: 초청 명단에 있는 사람은 초청 명단 줄만 (운영 명단 줄은 뺌)
+  const opAll = (q.g || q.f) ? [] : opU.filter((x) => !invN.has(String(x[1]).replace(/\s/g, ""))).filter((x) => x && x[1] && (!kq || (x[1] + " " + (x[2] || "") + " " + (x[0] || "")).toLowerCase().includes(kq))).map((x) => {
     const gp = grpPath({ staff: x[0], name: String(x[1]).trim() }), any = x.slice(3, 10).some(opOn);
     const st = ds.length ? (ds.every((k) => opOn(x[OPD[+k]])) ? "in" : "tbd") : any ? "in" : "tbd";
     return { o: x, gi: gp[0], st }; }).sort((a, b) => a.gi - b.gi);
