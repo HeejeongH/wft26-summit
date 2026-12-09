@@ -5595,7 +5595,7 @@ function lvRenderHwp(L) {
   const tog = `<button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   const oDay = (v) => opOn(v) ? `<span class="chip green">참석</span>` : `<span style="color:#b6bccb">-</span>`;
   const invRow = ({ h, m, st, bs, host }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
-    <td style="text-align:center;font-weight:600">동행<div style="font-size:10.5px;font-weight:500">배석 없음</div></td>
+    <td style="text-align:center;font-weight:600">동행</td>
     <td class="pos" title="${esc(h.field || "")}">${esc(h.field)}</td>
     <td class="pos">${host ? "└ " + esc(host) + " 동행" : ""}</td>
     <td class="nm">${esc(h.name)}</td>
