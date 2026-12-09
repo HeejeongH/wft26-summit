@@ -782,6 +782,25 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .seat-card div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
 .seat-card .em{color:#c3c8d4}
 .seat-un{margin-top:16px}
+.seat-mcards{display:none}
+@media (max-width:640px){
+  #v-seat h2{font-size:17px;margin:4px 0 8px}
+  #seatBoard{padding:10px}
+  .seat-top{gap:6px;margin-bottom:8px}
+  .seat-ev{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;padding-bottom:2px}
+  .seat-ev button{flex:none;padding:5px 11px;font-size:12.5px}
+  .seat-stats{margin-left:0;gap:10px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;width:100%}
+  .seat-stats b{font-size:13px}
+  .seat-stats .hbtn{display:none}
+  .seat-wrap{grid-template-columns:minmax(0,1fr);gap:10px}
+  .seat-wrap>*{min-width:0}
+  .seat-plan{padding:4px}
+  .seat-legend{font-size:11px;gap:8px}
+  .seat-mcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+  .seat-mcards .seat-card{padding:7px 8px;font-size:12.5px}
+  .seat-mcards .seat-card div{line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seat-mcards .seat-card .og{color:var(--muted);font-size:10.5px}
+}
 .seat-un .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seat-un .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;background:#fff}
 .seat-note{font-size:12px;color:var(--muted);margin-top:10px}
@@ -1713,7 +1732,8 @@ function renderSeat() {
   const need = Math.ceil(att.length / 8);
   const tabs = seatTables(ev), order = tabs.map((x) => x.t).sort((p, q) => seatKey(p) - seatKey(q));
   const sel = S.seatSel;
-  let svg = ev.gala ? `<svg viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+  const mob = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+  let svg = ev.gala ? `<svg viewBox="${mob ? "20 150 600 215" : "0 0 640 420"}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="600" height="388" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="130" y="30" width="380" height="46" rx="3" fill="#1d2bbf"/><text x="320" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">LED · WFT26</text>
     <path d="M150 84 L490 84 L490 150 L378 150 L378 186 L262 186 L262 150 L150 150 Z" fill="#e5e7ee" stroke="#b8bfce" stroke-width="1.5"/><text x="210" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#16224a">STAGE</text>
@@ -1758,16 +1778,20 @@ function renderSeat() {
     return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).length}/8명</span></h3><ul class="seat-list">` +
       [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + `</ul>`;
   })();
+  // 12.09 모바일: 도면 아래에 테이블별 앉은 사람 카드(2열) — 누르면 그 테이블 선택
+  const mcards = `<div class="seat-mcards">${order.filter((t) => Object.keys(T[t] || {}).length || order.indexOf(t) < need).map((t) => { const st = T[t] || {}, n = Object.keys(st).length;
+    return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> ${esc(nmSp(st[k].n))} <span class="og">${esc(st[k].o)}</span></div>`).join("") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap"><div class="seat-plan">${svg}<div class="seat-legend">${lg}</div></div><div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap"><div class="seat-plan">${svg}<div class="seat-legend">${lg}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-sev]"); if (b) { S.seatEv = +b.dataset.sev; S.seatSel = 0; renderSeat(); return; }
   const t = e.target.closest && e.target.closest("#seatBoard [data-st]"); if (t) { const n = t.dataset.st; S.seatSel = S.seatSel === n ? 0 : n; renderSeat(); }
 });
+{ let w0 = window.innerWidth <= 640; window.addEventListener("resize", () => { const w = window.innerWidth <= 640; if (w !== w0) { w0 = w; try { renderSeat(); } catch (e) {} } }); }
 function renderPrep() {
   try { renderDash(); } catch (e) {}
   const el = $("prepBoard"); if (!el) return;
