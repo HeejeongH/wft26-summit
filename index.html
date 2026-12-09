@@ -754,7 +754,14 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .press-doc .pr-lock textarea{width:100%;box-sizing:border-box;margin-top:6px;font:12px monospace;border:1px solid var(--line);border-radius:8px;padding:6px}
 .press-doc .pr-log{margin-top:10px;color:var(--muted);font-size:12.5px}
 .press-doc .pr-log div{padding:2px 0}
-.press-doc .pr-copy{margin-left:auto}
+.press-doc .pr-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.press-doc a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.press-doc .pr-head{margin:0 0 14px;font-size:13px;line-height:1.5;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fafbfd}
+.press-doc .pr-head summary{cursor:pointer;font-weight:600;color:var(--navy)}
+.press-doc .pr-hgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+.press-doc .pr-hgrid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.press-doc .pr-hgrid label:first-child,.press-doc .pr-hgrid .wide{grid-column:1/-1}
+.press-doc .pr-hgrid input,.press-doc .pr-hgrid textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink)}
 
 /* ---------- 자리배치 ---------- */
 .seat-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -1143,18 +1150,23 @@ window.opDays = function (op) {
       </script>
       </div>
       <div class="card press-doc" id="pressDoc">
-        <div class="pr-meta"><span class="pr-tag">초안</span><span>12.9 최종 계획안 기준 · 행사 후 배포용(과거형) · 교수님 발언은 초안(교수님 확인 전)</span><button class="btn pr-copy" id="prCopy" type="button">본문 복사</button></div>
+        <div class="pr-meta"><span class="pr-tag">초안</span><span>12.9 사회적가치 페스타 보도자료 양식 기준 · 행사 후 배포용 · 교수님 발언은 초안(교수님 확인 전)</span><div class="pr-acts"><button class="btn" id="prCopy" type="button">본문 복사</button><a class="btn" href="assets/press/WFT26_Summit_보도자료_261209.hwpx" download="WFT26_Summit_보도자료_261209.hwpx" title="12.9 기준으로 만든 한글 파일이에요. 사이트에서 고친 내용은 들어가지 않아요.">한글 파일</a><button class="btn" id="prDoc" type="button">워드로 저장</button><button class="btn primary" id="prPdf" type="button">PDF 저장</button></div></div>
+        <details class="pr-head" id="prHead"><summary>보도자료 양식 머리 정보 (PDF·워드에 들어가요)</summary>
+          <div class="pr-hgrid">
+            <label>자료명<input id="phName"></label>
+            <label>배포<input id="phDate"></label>
+            <label>담당<input id="phWho"></label>
+            <label class="wide">요약 (한 줄에 하나씩, □로 표시돼요. 비우면 제목만 들어가요)<textarea id="phSum" rows="3"></textarea></label>
+          </div>
+          <button class="btn" id="phReset" type="button">기본값으로</button>
+        </details>
         <div id="prBody">
-        <h3>&quot;One World, One FoodTech&quot; 세계 푸드테크 리더 서울 집결… &#x27;WFT26 Summit&#x27; 성료</h3>
-        <p class="pr-sub">— 월드푸드테크협의회·대한상공회의소·서울대 공동 주최, 국내외 인사 250여 명 참석 —</p>
-        <p>월드푸드테크협의회는 16일부터 이틀간 서울 JW메리어트호텔에서 「WFT26 Summit」을 열었다고 17일 밝혔다. &#x27;One World, One FoodTech&#x27;를 주제로 열린 이번 서밋에는 국회·정부·산업계·학계 인사와 주한 외교사절, 국제기구 책임자 등 250여 명이 참석해, 인구·기후·식량·건강 위기를 푸드테크로 함께 풀어갈 세계협력플랫폼을 만들자는 데 뜻을 모았다. 서밋은 월드푸드테크협의회와 대한상공회의소, 서울대학교가 공동 주최하고 WWF·이마트·바앤다이닝이 파트너로 참여했다.</p>
-        <p>16일 개막식에서 강금실 공동조직위원장(대한민국 글로벌기후환경대사)과 최태원 공동조직위원장(대한상공회의소 회장)은 영상으로 환영사를 전했고, 우원식 차기 조직위원장(前 국회의장)이 환영사를 했다. 조정식 국회의장은 영상으로 축사를 보냈으며, 송미령 농림축산식품부 장관의 축사는 차관이 대독했다. 조경태 국회푸드테크포럼 위원장도 축사를 했다.</p>
-        <p>이날 개막식에는 김정수 삼양식품 회장, 손태장 미슬토 회장, 황철주 벤처기업협회 명예회장 등 기업인과 오세정 前 서울대 총장, 김무환 前 POSTECH 총장 등 학계 인사가 참석했다. 주한유럽연합대표부를 비롯한 11개국 주한 외교사절도 자리를 함께했다.</p>
-        <p>개막식의 하이라이트는 &#x27;서울푸드테크&#x27; 선언식이었다. 이어진 오찬 &#x27;A Taste of Diversity&#x27;는 WWF·이마트·바앤다이닝이 &#x27;이마트 지구력 프로젝트 캠페인&#x27;으로 공동기획했다. 미쉐린 3스타 밍글스의 강민구 오너셰프가 총괄 셰프를 맡고, 전성빈(빈호)·조영동(이스트)·송하슬람(마마리다이닝) 셰프가 스페셜 셰프팀으로 참여해 이틀간 다양성을 주제로 한 오찬을 선보였다.</p>
-        <p>세션은 Future, Solution, Emergence, Emerginists, Venture 등 5개로 진행됐다. 16일 Future 세션에서는 이정동 서울대 교수의 기조강연을 시작으로 기후위기의 빠른 해법으로서 푸드 솔루션과 이를 실현할 창발생태계 조성 방안을 논의했다. 17일 스페셜 세션 Emergence에서는 2010년 노벨 물리학상 수상자인 Konstantin Novoselov 싱가포르국립대 교수와 김무환 前 POSTECH 총장, 이철우 경상북도지사가 기조강연을 했다. 해외에서는 난양공대·MIT·스탠퍼드·바헤닝언대 석학과 WWF, Hochland, HITI 등이, 국내에서는 벤처기업협회·고피자·누비랩 등이 참여해 푸드테크 혁신과 창업 생태계를 놓고 토론했다.</p>
-        <p>본행사에 앞서 15일에는 VVIP 환영 갈라디너가 사전행사로 열렸다. 이 자리에서 명예이사장을 맡은 강금실·최태원 공동조직위원장이 영상으로 환영 인사를 전했고, 조경태 의원이 국회포럼 위원장으로, 강민구 셰프가 서밋 앰배서더로 인사했다. 배우 이영애 씨는 옵서버로 참여해 푸드테크가 지향하는 지속가능한 미래에 공감을 나타냈다.</p>
-        <p>서밋을 총괄기획한 이기원 월드푸드테크협의회 공동회장은 &quot;푸드테크는 AI 시대 인구, 기후, 식량, 건강 위기 등 먹는 것과 연관된 문제를 해결할 창발기술&quot;이라며 &quot;이번 서울푸드테크 선언을 출발점으로 &#x27;One World, One FoodTech&#x27; 세계협력플랫폼을 만들어 대한민국이 세계 푸드테크 협력을 이끌고 긍정미래 조성에 기여하도록 최선을 다하겠다&quot;고 말했다.</p>
-        <p>한편 월드푸드테크협의회는 2022년 한국푸드테크협의회로 출범해 포럼·컨펙스 개최와 정책 제안 등 푸드테크 창발생태계 조성 사업을 펼치고 있다.</p>
+        <h3>월드푸드테크협의회, &#x27;WFT26 서밋&#x27;서 &#x27;서울푸드테크&#x27; 선언</h3>
+        <p class="pr-sub">&#x27;One World, One FoodTech&#x27; 주제로 국내외 250여 명 참석… 세계 푸드테크 협력플랫폼 첫발</p>
+        <p>월드푸드테크협의회(WFT, 공동회장 이기원)는 12월 16일(수)부터 17일(목)까지 서울 JW메리어트호텔에서 대한상공회의소, 서울대학교와 함께 &#x27;WFT26 서밋(Summit)&#x27;을 열고, 인구·기후·식량·건강 위기를 푸드테크로 함께 풀어갈 세계협력플랫폼 구축에 나섰다.</p>
+        <p>&#x27;One World, One FoodTech&#x27;를 주제로 열린 이번 서밋 개막식에서는 WFT26 공동조직위원장인 강금실 대한민국 글로벌기후환경대사와 최태원 대한상공회의소 회장이 영상으로 환영사를 전했고, 우원식 차기 조직위원장(前 국회의장)이 환영사를 했다. 조정식 국회의장은 영상으로, 송미령 농림축산식품부 장관은 차관 대독으로 축사를 전했으며, 조경태 국회푸드테크포럼 위원장도 축사에 나섰다. 행사에는 김정수 삼양식품 회장, 손태장 미슬토 회장, 황철주 벤처기업협회 명예회장 등 경제계 인사와 오세정 前 서울대 총장, 김무환 前 POSTECH 총장 등 학계 인사, 주한유럽연합대표부를 비롯한 11개국 주한 외교사절 등 250여 명이 참석했다. WFT는 대한상공회의소와 지난해 12월 &#x27;WFT25 포럼&#x27;, 올해 6월 &#x27;WFT26 컨펙스(ConfEx)&#x27;를 공동 주최한 데 이어 이번 서밋으로 협력을 이어갔다.</p>
+        <p>개막식의 하이라이트는 &#x27;서울푸드테크&#x27; 선언식이었다. 이어진 오찬 &#x27;A Taste of Diversity&#x27;는 WWF·이마트·바앤다이닝이 &#x27;이마트 지구력 프로젝트 캠페인&#x27;으로 공동기획하고, 미쉐린 3스타 밍글스의 강민구 오너셰프가 총괄 셰프를 맡았다. 세션은 Future, Solution, Emergence, Emerginists, Venture 등 5개로 진행됐으며, 2010년 노벨 물리학상 수상자인 Konstantin Novoselov 싱가포르국립대 교수를 비롯해 MIT·스탠퍼드·난양공대·바헤닝언대 석학과 국내 벤처·스타트업 대표들이 푸드테크 혁신과 창업 생태계를 논의했다.</p>
+        <p>이기원 월드푸드테크협의회 공동회장은 &quot;푸드테크는 AI 시대 인구, 기후, 식량, 건강 위기 등 먹는 것과 연관된 문제를 해결할 창발기술&quot;이라며 &quot;이번 서울푸드테크 선언을 출발점으로 대한민국이 세계 푸드테크 협력을 이끌고 긍정미래 조성에 기여하도록 최선을 다하겠다&quot;고 말했다. WFT는 이번 서밋의 논의를 바탕으로 &#x27;One World, One FoodTech&#x27; 세계협력플랫폼 구축을 이어갈 계획이다.</p>
         </div>
         <div class="pr-edit">
           <label for="prCmt">무엇을 추가하거나 고칠지 적어 주세요</label>
@@ -1673,6 +1685,71 @@ $("v-home").addEventListener("click", (e) => { const b = e.target.closest("[data
 
 
 /* ---------- 보도자료 복사 ---------- */
+/* ---------- 보도자료 PDF·워드 저장 (사회적가치 페스타 보도자료 양식) ---------- */
+(function () {
+  const HD_LS = "wft_pr_head_1209c";
+  const DEF = {"name": "월드푸드테크협의회, 대한상의·서울대와 'WFT26 서밋' 공동 개최 (사후)", "date": "2026년 12월 17일 (목)", "who": "월드푸드테크협의회 사무국 (02-2088-1958)", "sum": "대한상공회의소·서울대학교와 공동 주최… 국회·정부·산업·학계와 주한 외교사절 등 250여 명 참석\n개막식서 '서울푸드테크' 선언… 미쉐린 셰프팀 오찬 'A Taste of Diversity'로 다양성의 가치 공유\n노벨 물리학상 수상자 노보셀로프 교수 등 국내외 연사, 5개 세션서 푸드테크 혁신·창업 생태계 논의"};
+  const F = { name: "phName", date: "phDate", who: "phWho", sum: "phSum" };
+  let hd; try { hd = Object.assign({}, DEF, JSON.parse(localStorage.getItem(HD_LS) || "{}")); } catch { hd = Object.assign({}, DEF); }
+  const fill = () => Object.keys(F).forEach((k) => { $(F[k]).value = hd[k]; });
+  fill();
+  Object.keys(F).forEach((k) => $(F[k]).addEventListener("input", () => { hd[k] = $(F[k]).value; try { localStorage.setItem(HD_LS, JSON.stringify(hd)); } catch {} }));
+  $("phReset").onclick = () => { hd = Object.assign({}, DEF); localStorage.removeItem(HD_LS); fill(); };
+  const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const logo = () => new URL("assets/wftc_logo.jpg", location.href).href;
+  function parts() {
+    const b = $("prBody");
+    return { title: b.querySelector("h3").innerText.trim(), sub: b.querySelector(".pr-sub").innerText.trim().replace(/^[—–-]\s*|\s*[—–-]$/g, ""),
+      paras: [...b.querySelectorAll("p:not(.pr-sub)")].map((x) => x.innerText.trim()).filter(Boolean) };
+  }
+  const fname = () => "WFT26_Summit_보도자료_" + new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  function docHtml(word) {
+    const d = parts(), sums = (hd.sum || "").split("\n").map((x) => x.replace(/^\s*[□-]\s*/, "").trim()).filter(Boolean);
+    const B = "#3057B9";
+    const css = `@page{size:A4;margin:15mm 20mm 15mm 20mm}
+body{margin:0;color:#000;font-family:"Noto Sans KR","맑은 고딕","Malgun Gothic",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{max-width:170mm;margin:0 auto}
+.top{width:100%;border-collapse:collapse;margin:4mm 0 8mm}
+.top td{vertical-align:middle}
+.logo{border:2px solid ${B};padding:4px 10px;width:40mm;text-align:center}
+.logo img{width:36mm;height:auto;display:block}
+.ttl{text-align:center;font-size:30pt;font-weight:800;color:${B};letter-spacing:.6em;padding-left:.6em}
+.meta{width:100%;border-collapse:collapse;border:1px solid #000;margin-bottom:7mm;font-size:12.5pt}
+.meta td{border-bottom:1px solid #000;padding:2.2mm 3mm;font-weight:700}
+.meta td.k{width:16mm;white-space:nowrap;border-right:1px solid #000;text-align:justify;text-align-last:justify}
+.meta td.dt{color:${B}}
+.box{border:2px solid ${B};background:#DFE6F7;padding:4mm 5mm;margin-bottom:8mm}
+.box .h{text-align:center;font-weight:800;font-size:14pt;line-height:1.45;margin:0}
+.box .s{text-align:center;font-weight:700;font-size:12.5pt;line-height:1.45;margin:1mm 0 0}
+.box ul{list-style:none;margin:3mm 0 0;padding:0}
+.box li{font-size:11pt;line-height:1.6;padding-left:6mm;text-indent:-6mm;margin:1.2mm 0;text-align:justify}
+.body p{font-family:"Noto Serif KR","함초롬바탕","바탕",serif;font-size:12pt;line-height:1.75;text-align:justify;text-indent:1em;margin:0 0 2.5mm;word-break:normal}
+@media screen{body{background:#eef0f4}.pg{background:#fff;padding:15mm 20mm;max-width:210mm;box-sizing:border-box;margin:10mm auto;box-shadow:0 2px 12px rgba(0,0,0,.12)}}`;
+    const body = `<div class="pg">
+<table class="top"><tr><td class="logo"><img src="${logo()}" alt="월드푸드테크협의회"></td><td class="ttl">보도자료</td></tr></table>
+<table class="meta"><tr><td class="k">자료명</td><td>${e(hd.name)}</td></tr><tr><td class="k">배포</td><td class="dt">${e(hd.date)}</td></tr><tr><td class="k" style="border-bottom:0">담당</td><td style="border-bottom:0">${e(hd.who)}</td></tr></table>
+<div class="box"><p class="h">${e(d.title)}</p>${d.sub ? `<p class="s">${e(d.sub)}</p>` : ""}${sums.length ? `<ul>${sums.map((x) => `<li>□ ${e(x)}</li>`).join("")}</ul>` : ""}</div>
+<div class="body">${d.paras.map((x) => `<p>${e(x)}</p>`).join("")}</div></div>`;
+    const head = word ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${fname()}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->`
+      : `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${fname()}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&family=Noto+Serif+KR:wght@400;700&display=swap">`;
+    return `${head}<style>${css}</style></head><body>${body}</body></html>`;
+  }
+  $("prPdf").onclick = () => {
+    const w = window.open("", "_blank");
+    if (!w) { st2("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요."); return; }
+    w.document.open(); w.document.write(docHtml(false)); w.document.close();
+    const go = () => { setTimeout(() => { w.focus(); w.print(); }, 300); };
+    const imgs = [...w.document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }));
+    Promise.all([w.document.fonts ? w.document.fonts.ready : 0, ...imgs]).then(go);
+    st2("인쇄 창에서 대상을 「PDF로 저장」으로 고르세요.");
+  };
+  $("prDoc").onclick = () => {
+    const blob = new Blob(["﻿" + docHtml(true)], { type: "application/msword" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname().replace("보도자료", "PressRelease") + ".doc"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); st2("워드 파일을 내려받았어요.");
+  };
+  const st2 = (t) => { const x = $("prSt"); if (x) x.textContent = t; };
+})();
 $("prCopy").addEventListener("click", async () => {
   const b = $("prBody"); const t = [...b.children].map((e) => e.innerText.trim()).join("\n\n");
   try { await navigator.clipboard.writeText(t); $("prCopy").textContent = "복사됐어요"; } catch { $("prCopy").textContent = "복사 실패"; }
@@ -1681,7 +1758,7 @@ $("prCopy").addEventListener("click", async () => {
 
 /* ---------- 보도자료: 코멘트 → Claude로 수정 (키·수정본은 이 브라우저 localStorage에만) ---------- */
 (function () {
-  const KEY_LS = "wft_pr_apikey", VER_LS = "wft_pr_versions_1209b";
+  const KEY_LS = "wft_pr_apikey", VER_LS = "wft_pr_versions_1209c";
   // 팀 공용 키: 관리자가 「키 잠그기」로 만든 글자(팀 비밀번호로 AES-GCM 암호화). 행사 뒤 키를 지우면 이 값도 비우기
   const PR_LOCKED = "v1.AHZEbnCFpTwTqqHUAyvHTw==.myJbKMeTSNKTilxm.AF2TiSKBHxv29gUe7e1jduxhfGUwVcNbF12/IOKP7OJFFsFEm85Pv27bVE1LzQiF7joNf3uQImpuSncHRMBDbbzMLZVdZtykEbGBcJZP+eYQUAt0fPkEOdBN+bFRvMlf2ootaLEDuz2/YCGU3NxvEf8rwHkbo7mgOQg=";
   const b64 = { to: (u) => btoa(String.fromCharCode(...u)), from: (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)) };
