@@ -832,6 +832,10 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .rep th,.rep thead th{position:static}
 
 /* 참고 기사 */
+.rf-item{display:flex;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.rf-type{flex:none;width:44px;text-align:center;font-size:11.5px;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:6px;padding:2px 0}
+.rf-acts{flex:none;display:flex;gap:6px}.rf-acts a.btn{text-decoration:none;display:inline-flex;align-items:center}
+@media (max-width:700px){.rf-item{flex-wrap:wrap}}
 .nw-cnt{font-size:13px;color:var(--muted);font-weight:500}
 .nw-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .nw-top input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
@@ -1069,6 +1073,7 @@ window.opDays = function (op) {
     <button data-v="budget">예산</button>
     <button data-v="seat">자리배치</button>
     <button data-v="press">보도자료</button>
+    <button data-v="refs">관련 자료</button>
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
     <button data-v="issues" style="display:none">결정 사항 <span class="count" id="c-issues">0</span></button>
     <button data-v="guests" style="display:none">초청 명단 <span class="count" id="c-guests">0</span></button>
@@ -1096,6 +1101,22 @@ window.opDays = function (op) {
     <section class="view" id="v-budget">
       <h2>예산 (수입·지출)</h2>
       <div id="bdBoard"></div>
+    </section>
+
+    <section class="view" id="v-refs">
+      <h2>관련 자료</h2>
+      <div class="card nw">
+        <p class="nw-note">파일은 구글 드라이브 「WFT26 Summit › 관련 자료」 폴더에 있어요. Summit 폴더 권한이 있는 계정으로 로그인해야 열리고 받아져요. 새 자료는 그 폴더에 넣고 말씀해 주시면 여기 목록에 더할게요. <a href="https://drive.google.com/drive/folders/1kVlEGkbcqyXsq3zp6ROC7ksrLFQi9kH3" target="_blank" rel="noopener">폴더 열기 ↗</a></p>
+        <div class="nw-year">행사 자료</div>
+<div class="rf-item"><span class="rf-type">한글</span><span class="nw-body"><b>WFT26 Summit 행사계획안 261209 fin(본행사only).hwpx</b><small>행사 계획안 최종본 (16~17일 본행사)</small></span><span class="rf-acts"><a class="btn" href="https://drive.google.com/file/d/1_N5ldtJUKcOR1LZVXqRTn8qqlTiq1-5R/view" target="_blank" rel="noopener">열기</a><a class="btn primary" href="https://drive.google.com/uc?export=download&id=1_N5ldtJUKcOR1LZVXqRTn8qqlTiq1-5R" target="_blank" rel="noopener">받기</a></span></div>
+<div class="rf-item"><span class="rf-type">워드</span><span class="nw-body"><b>서울푸드테크_선언문_수정본_별색표시-v4.docx</b><small>서울푸드테크 선언문 수정본 (수정 부분 별색 표시)</small></span><span class="rf-acts"><a class="btn" href="https://drive.google.com/file/d/1inNB5y66C7dvsMe2KhAb-RJxDnXoGKHk/view" target="_blank" rel="noopener">열기</a><a class="btn primary" href="https://drive.google.com/uc?export=download&id=1inNB5y66C7dvsMe2KhAb-RJxDnXoGKHk" target="_blank" rel="noopener">받기</a></span></div>
+<div class="rf-item"><span class="rf-type">PDF</span><span class="nw-body"><b>WFT 리플릿_261209.pdf</b><small>오찬 &#x27;A Taste of Diversity&#x27; 리플릿</small></span><span class="rf-acts"><a class="btn" href="https://drive.google.com/file/d/19uE68StpcjX1SyGrasfaIy7tkMODyXMK/view" target="_blank" rel="noopener">열기</a><a class="btn primary" href="https://drive.google.com/uc?export=download&id=19uE68StpcjX1SyGrasfaIy7tkMODyXMK" target="_blank" rel="noopener">받기</a></span></div>
+<div class="rf-item"><span class="rf-type">PDF</span><span class="nw-body"><b>서울 푸드테크 선언문.pdf</b><small>선언문 이전 판 (12.5, 기타 폴더)</small></span><span class="rf-acts"><a class="btn" href="https://drive.google.com/file/d/108rFnqUiZcIC4lpCNJv_Mk4pNDUerHAX/view" target="_blank" rel="noopener">열기</a><a class="btn primary" href="https://drive.google.com/uc?export=download&id=108rFnqUiZcIC4lpCNJv_Mk4pNDUerHAX" target="_blank" rel="noopener">받기</a></span></div>
+<div class="nw-year">보도자료 양식 참고</div>
+<div class="rf-item"><span class="rf-type">한글</span><span class="nw-body"><b>TalkFile_보도자료 제 3회 사회적가치페스타_WFTC_사후보도_v.11.hwpx</b><small>다른 행사(사회적가치 페스타) 사후 보도자료. 양식·분량 참고용</small></span><span class="rf-acts"><a class="btn" href="https://drive.google.com/file/d/1Dw771hMBAtYDYB98zmM_HlV5tEsZU3QQ/view" target="_blank" rel="noopener">열기</a><a class="btn primary" href="https://drive.google.com/uc?export=download&id=1Dw771hMBAtYDYB98zmM_HlV5tEsZU3QQ" target="_blank" rel="noopener">받기</a></span></div>
+<div class="nw-year">보도자료</div>
+<div class="rf-item"><span class="rf-type">한글</span><span class="nw-body"><b>WFT26_Summit_보도자료_261209.hwpx</b><small>사이트 「보도자료」 탭의 최신 한글본. PDF·워드는 보도자료 탭에서 저장해요.</small></span><span class="rf-acts"><a class="btn" href="#press">보도자료 탭</a><a class="btn primary" href="assets/press/WFT26_Summit_보도자료_261209.hwpx" download="WFT26_Summit_보도자료_261209.hwpx">받기</a></span></div>
+      </div>
     </section>
 
     <section class="view" id="v-press">
@@ -1529,7 +1550,7 @@ $("prTabs").addEventListener("click", (e) => { const b = e.target.closest("butto
 $("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v === "reg" ? "ticket" : b.dataset.v); });  // 12.09: 등록 현황은 티켓 현황 탭부터
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
-if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "news", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
+if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "refs", "news", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
 
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== S.view && (v === "news" || $("v-" + v) || LV_VIEWS[v])) show(v); });
 
