@@ -824,8 +824,8 @@ details.lv-d summary::-webkit-details-marker{display:none}
     return rows;
   }
   var CACHE = {}, LSP = "wftpub1:", upT = 0;
-  var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113001": "A1:Q2000" };
-  var LIVE_KEY = { "A1:L1500": "취합", "A1:O1000": "입금", "A1:Q2000": "성명" };  // 실시간으로 읽은 내용이 그 탭이 맞는지 확인하는 글자(앞 5줄 안)
+  var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113001": "A1:AA2000" };
+  var LIVE_KEY = { "A1:L1500": "취합", "A1:O1000": "입금", "A1:AA2000": "성명" };  // 실시간으로 읽은 내용이 그 탭이 맞는지 확인하는 글자(앞 5줄 안)
   function lsR(k) { try { var v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsW(k, rows) { try { localStorage.setItem(LSP + k, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {} }
   function pubUpdated() { clearTimeout(upT); upT = setTimeout(function () { try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {} }, 400); }
@@ -838,7 +838,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
     var pr = !lv ? pub() : fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + g + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || rows.slice(0, 5).map(function (r) { return (r || []).join(" "); }).join(" ").indexOf(LIVE_KEY[lv]) < 0) throw 0;
-        if (lv === "A1:Q2000") { var hi = -1; for (var q = 0; q < Math.min(rows.length, 6); q++) if ((rows[q] || []).some(function (c) { return String(c).trim() === "성명"; })) { hi = q; break; } if (hi < 0) throw 0; while (hi < 2) { rows.unshift([]); hi++; } while (hi > 2) { rows.shift(); hi--; } }  // 머리줄(성명)이 항상 3행에 오도록 맞춤
+        if (lv === "A1:AA2000") { var hi = -1; for (var q = 0; q < Math.min(rows.length, 6); q++) if ((rows[q] || []).some(function (c) { return String(c).trim() === "성명"; })) { hi = q; break; } if (hi < 0) throw 0; while (hi < 2) { rows.unshift([]); hi++; } while (hi > 2) { rows.shift(); hi--; } }  // 머리줄(성명)이 항상 3행에 오도록 맞춤
         return rows; })
       .catch(function () { return pub(); });
     pr.then(function (rows) {
@@ -927,6 +927,15 @@ details.lv-d summary::-webkit-details-marker{display:none}
   window.claude = { use: function (k) { return Promise.resolve(k === "db" ? db : k === "user" ? user : k === "mcp" ? mcp : null); } };
   var _now = Date.now; // 스냅샷이 너무 오래됐다고 다시 불러오지 않도록 시간은 그대로 둠
 })();
+</script>
+<script>/* 12.09: 운영 명단 참석 일자(15일~17일 오후 7칸)는 3행 제목 「15일」로 찾음 — 열이 옮겨져도 안전 (12.08 밤 입금 여부 뒤로 옮겨진 뒤 교수님 통화완료가 15일로 읽히던 문제) */
+window.opDays = function (op) {
+  var tx = function (v) { return String(v == null ? "" : v).trim(); };
+  var h = (op || []).find(function (r) { return (r || []).some(function (v) { return /^15일/.test(tx(v)) || /^성명$/.test(tx(v)); }); }) || null;
+  var j = h ? h.findIndex(function (v) { return /^15일/.test(tx(v)); }) : -1, q = h ? h.findIndex(function (v) { return /^입금 여부/.test(tx(v)); }) : -1;
+  var k = j >= 0 ? j : q >= 0 ? q + 1 : 16;  // gviz는 체크박스 열 제목을 비울 수 있어 「입금 여부」 다음 열로도 찾음
+  return { h: h, ks: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return k + i; }) };
+};
 </script>
 <script>/* 11.30 「초청 명단」 열 순서 변경: 연번·그룹·소속분야·구분·초청역할·성명… → 예전 열 위치(A 연번, B 구분, C 초청역할, D 소속분야, E 성명…) 그대로 쓰도록 맞춤 */
 (function () {
@@ -3028,9 +3037,9 @@ async function downloadRoster(){
   try{
     const mcp=await claude.use("mcp");
     const [a,b]=await Promise.all([mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"초청 명단!A9:AC1200"},{cache:false}),
-      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A4:M2000"},{cache:false}).catch(()=>null)]);
+      mcp.callTool(SHEET_SERVER,"get_values",{spreadsheetId:SHEET_ID,range:"운영 명단!A3:Y2000"},{cache:false}).catch(()=>null)]);
     const rows=(valuesOf(a)||[]).filter(r=>String(r[4]||"").trim());
-    const staff=(b?(valuesOf(b)||[]):[]).filter(x=>/^[123]그룹/.test(String((x||[])[0]||""))&&String(x[2]||"").trim()).map(x=>[x[1],x[2],[x[3],x[4]].map(v=>String(v||"").trim()).filter(Boolean).join(" "),x[6],x[7],x[8],x[9],x[10],x[11],x[12]]);
+    const opB=b?(valuesOf(b)||[]):[],dB=window.opDays(opB);const staff=opB.filter(x=>x!==dB.h&&/^[123]그룹/.test(String((x||[])[0]||""))&&String(x[2]||"").trim()).map(x=>[x[1],x[2],[x[3],x[4]].map(v=>String(v||"").trim()).filter(Boolean).join(" "),...dB.ks.map(k=>x[k])]);
     if(!rows.length)throw new Error("초청 명단을 읽지 못했어요");
     const d=new Date(),p=n=>String(n).padStart(2,"0");
     const stamp=`${p(d.getMonth()+1)}.${p(d.getDate())}. ${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -4880,9 +4889,10 @@ async function liveLoad(silent) {
           const t = tag.filter((x) => base(x[1]) === n && orgSame(String(r[2] || ""), String(x[2] || "")));
           if (t.length !== 1) return true; for (let c = 4; c <= 10; c++) if (r[c] === "●") t[0][c] = "●"; return false; }); }
     } catch { S.agRows = S.agRows || []; }
-    try { const rr = await call("운영 명단!A4:M2000");   // 운영 명단(1~3그룹) — 티켓 집계
-      (valuesOf(rr) || []).forEach((r) => { const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
-        vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), [6, 7, 8, 9, 10, 11, 12].map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
+    try { const rr = await call("운영 명단!A3:Y2000");   // 운영 명단(1~3그룹) — 티켓 집계, 참석 일자 열은 제목 「15일」로 찾음
+      const RR = valuesOf(rr) || [], dR = window.opDays(RR);
+      RR.forEach((r) => { if (r === dR.h) return; const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
+        vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), dR.ks.map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
     let vex = [];
     const vtk = ((tk && valuesOf(tk)) || []).map((r) => [lvS(r[0]), lvS(r[1]), Number(lvS(r[2])) || 0, lvS(r[3])]).filter((r) => r[0] && r[2]);
     const va = valuesOf(a) ? masterFix(valuesOf(a).map((r) => (r || []).slice(0, 29))) : null, vb = valuesOf(a) ? hwpFromMaster(valuesOf(a).slice(1), 9, valuesOf(a)[0]).map((r) => r.slice(0, 11)) : null, vc = valuesOf(c) || [];
@@ -4891,10 +4901,10 @@ async function liveLoad(silent) {
     S.live = liveParse(va[0], va.slice(1), vb, vc, Date.now(), window.__STATIC ? "" : me);
     try { S.live.inv8 = valuesOf(a) || []; } catch { S.live.inv8 = []; }
     try { S.live.rr = (valuesOf(a) || []).slice(1).filter((r) => String((r || [])[4] || "").trim()); { // 내부 인원 = 「운영 명단」 탭 1·2그룹 → [세부, 성명, 소속·직책, 15일…17일 오후]
-      let op = []; try { op = valuesOf(await call("운영 명단!A4:M2000")) || []; } catch (e) {}
+      let op = []; try { op = valuesOf(await call("운영 명단!A3:Y2000")) || []; } catch (e) {}
       if (!op.some((x) => /^[123]그룹/.test(String((x || [])[0] || ""))) && window.__opLast) op = window.__opLast; else if (op.length) window.__opLast = op;  // 운영 명단을 못 읽으면 바로 전에 읽은 것을 씀(대상이 0으로 꺼지지 않게)
-      S.live.st = op.filter((x) => /^[123]그룹/.test(String((x || [])[0] || "")) && String(x[2] || "").trim())
-        .map((x) => [x[1], x[2], [lvS(x[3]), lvS(x[4])].filter(Boolean).join(" "), x[6], x[7], x[8], x[9], x[10], x[11], x[12]]); } } catch { S.live.st = S.live.st || []; }
+      const dO = window.opDays(op); S.live.st = op.filter((x) => x !== dO.h && /^[123]그룹/.test(String((x || [])[0] || "")) && String(x[2] || "").trim())
+        .map((x) => [x[1], x[2], [lvS(x[3]), lvS(x[4])].filter(Boolean).join(" "), ...dO.ks.map((k) => x[k])]); } } catch { S.live.st = S.live.st || []; }
     S.live.tk = vtk; S.live.rs = vrs; S.live.ag = S.agRows || []; S.live.ex = vex; S.live.pr = vpr.map((r) => (r || []).map(lvS)); S.live.seat = seatFromGrid(vst.map((r) => (r || []).map(lvS)), S.live); renderPrep(); renderSeat();
     renderLive();
     try { renderReport(); } catch (e) {}
