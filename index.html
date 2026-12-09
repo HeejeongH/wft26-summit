@@ -550,6 +550,8 @@ nav .nav-agent:hover{background:#22306a}
 .lv-all tr.st-mix td:not([class*="g-"]){background:#e6eefc!important}
 .lv-all tr.st-tbd td:not([class*="g-"]){background:#fff7dc!important}
 .lv-all tr.st-pre td:not([class*="g-"]){background:#eef0f4!important;color:#4b5563}
+.lv-all tr.st-bs td{background:#f4f5f7!important;color:#8a93a6!important;font-size:12.5px}
+.lv-all tr.st-bs td .chip{opacity:.7}
 .lv-stlg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .lv-stlg button{border:1px solid #d5d9e4;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:6px;background:#fff;color:#374151}
 .lv-stlg button i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
@@ -5568,6 +5570,22 @@ function lvRenderHwp(L) {
   const base = src === "inv" ? invAll : src === "op" ? opAll : invAll.concat(opAll);
   const cnt = {}; base.forEach((x) => { cnt[x.st] = (cnt[x.st] || 0) + 1; });
   const rows = sts.length ? base.filter((x) => sts.includes(x.st)) : base;
+  // 12.09 갈라디너(15일)+참석으로 볼 때: 15일 칸이 「배석 없음」인 동행도 초청자 바로 밑에 회색으로 붙임 (인원 수에는 안 셈)
+  let nBs = 0;
+  if (ds.length === 1 && ds[0] === "0" && sts.includes("in") && src !== "op") {
+    const bsv = (m) => String((m && m.days[0] && m.days[0].v) || "").replace(/\s/g, "");
+    const nk = (n) => String(n || "").replace(/\s/g, "");
+    const escs = invAll.filter((x) => bsv(x.m) === "배석없음" && !rows.includes(x));
+    const inv8 = (S.live && S.live.inv8) || [], ih = (inv8[0] || []).map((x) => String(x || "").replace(/\s/g, ""));
+    const cN = ih.indexOf("성명"), cC = ih.findIndex((x) => /^동행인성명/.test(x)), cR = ih.indexOf("수신자성명");  // 동행인 성명 또는 수신자(보좌진) 성명에 이름이 있으면 그 사람의 동행
+    const compOf = new Map(); if (cN >= 0) inv8.slice(1).forEach((r) => { const t = [cC, cR].filter((c) => c >= 0).map((c) => String((r || [])[c] || "")).join(" "); if (t.replace(/[-\s]/g, "")) compOf.set(nk(r[cN]), t); });
+    const hostOf = (x) => { const n = String(x.h.name || "");
+      const mm = n.match(/\(이름\s*미정\)\s*(\S+)/); if (mm) { const hn = mm[1]; const r = rows.find((y) => !y.o && !y.bs && nk(y.h.name) === nk(hn)); if (r) return r; }
+      const nn = nk(n.replace(/\(.*?\)/g, "")); if (nn) { const r = rows.find((y) => !y.o && !y.bs && (compOf.get(nk(y.h.name)) || "").replace(/\s/g, "").includes(nn)); if (r) return r; }
+      return rows.find((y) => !y.o && !y.bs && y.h.org && y.h.org === x.h.org) || null; };
+    escs.forEach((x) => { const host = hostOf(x), e = { ...x, st: "bs", bs: 1, host: host ? host.h.name : "" };
+      let i = host ? rows.indexOf(host) : -1; if (i < 0) { rows.push(e); } else { while (rows[i + 1] && rows[i + 1].bs) i++; rows.splice(i + 1, 0, e); } nBs++; });
+  }
   const srcBar = `<div class="lv-stlg">${[["", "전체", invAll.length + opAll.length], ["inv", "초청 명단", invAll.length], ["op", "운영 명단", opAll.length]].map(([k, l, n]) => `<button data-lsrc="${k}" class="${src === k ? "on" : ""}">📋 ${l} ${n}</button>`).join("")}${(q.g || q.f) ? `<span style="font-size:12px;color:var(--muted);align-self:center">등급·분야로 거르는 동안에는 운영 명단이 빠져요</span>` : ""}</div>`;
   const dayBar = `<div class="lv-stlg"><button data-ldy="" class="${ds.length ? "" : "on"}">📅 전체 일정</button>${LV_DAYS.map(([k, l]) => `<button data-ldy="${k}" class="${ds.includes(k) ? "on" : ""}">📅 ${l}</button>`).join("")}${ds.length > 1 ? `<span style="font-size:12px;color:var(--muted);align-self:center">고른 날짜 모두 기준 (참석 = 모두 참석)</span>` : ""}</div>`;
   const stShow = LV_ST.filter(([k]) => k !== "mix" || ds.length > 1);
@@ -5576,7 +5594,13 @@ function lvRenderHwp(L) {
   const ex = !!S.lvExtra, nCol = ex ? 11 : 9;
   const tog = `<button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   const oDay = (v) => opOn(v) ? `<span class="chip green">참석</span>` : `<span style="color:#b6bccb">-</span>`;
-  const invRow = ({ h, m, st }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return `<tr class="st-${st}">
+  const invRow = ({ h, m, st, bs, host }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
+    <td style="text-align:center;font-weight:600">동행<div style="font-size:10.5px;font-weight:500">배석 없음</div></td>
+    <td class="pos" title="${esc(h.field || "")}">${esc(h.field)}</td>
+    <td class="pos">${host ? "└ " + esc(host) + " 동행" : ""}</td>
+    <td class="nm">${esc(h.name)}</td>
+    <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}">${esc(h.org)}${h.title && h.title !== h.org ? " " + esc(h.title) : ""}</td>
+    <td></td>${mc.days}${ex ? mc.sent + `<td class="bio"></td>` : ""}</tr>` : `<tr class="st-${st}">
     <td class="${h.grade ? "g-" + esc(h.grade) : ""}" style="font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${h.manual ? `<div style="font-size:10.5px;font-weight:500;color:var(--red)">자동판정 ${esc(h.manual)}</div>` : ""}</td>
     <td class="pos" title="${esc(h.field || "")}">${esc(h.field)}</td>
     <td class="pos" title="${esc(h.pos || "")}">${h.pos ? esc(h.pos) : `<span style="color:var(--red)">비어 있음</span>`}</td>
@@ -5590,7 +5614,7 @@ function lvRenderHwp(L) {
     <td class="nm">${esc(o[1])}</td>
     <td class="org" title="${esc(o[2] || "")}"><b style="font-weight:600">${esc(o[2] || "")}</b></td>
     <td style="text-align:center"></td><td class="mc">${oDay(o[3])}</td><td class="mc">${oDay(o[4])}</td><td class="mc">${oDay(o[7])}</td>${ex ? `<td class="mc"><span style="color:#b6bccb">-</span></td><td class="bio"></td>` : ""}</tr>`;
-  return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center;gap:6px">${rows.length}명<button class="btn small" data-lvcap style="margin-left:auto" title="지금 고른 조건 그대로 표 전체(아래 줄까지)를 PNG로 저장">🖼 이미지로 저장</button>${tog.replace('style="margin-left:auto"', "")}</div>
+  return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center;gap:6px">${rows.length - nBs}명${nBs ? ` (+ 동행 배석 없음 ${nBs}명)` : ""}<button class="btn small" data-lvcap style="margin-left:auto" title="지금 고른 조건 그대로 표 전체(아래 줄까지)를 PNG로 저장">🖼 이미지로 저장</button>${tog.replace('style="margin-left:auto"', "")}</div>
   <div class="lv-tbl lv-all"><table style="table-layout:fixed;width:100%;min-width:${ex ? 1240 : 980}px"><colgroup><col style="width:112px"><col style="width:130px"><col style="width:150px"><col style="width:150px"><col><col style="width:84px"><col style="width:78px"><col style="width:78px"><col style="width:78px">${ex ? '<col style="width:110px"><col style="width:260px">' : ""}</colgroup><thead><tr><th>구분</th><th>소속분야</th><th>직위 기준</th><th>성명</th><th>소속 / 직위</th><th>초청역할</th>${[["0", "15일", "갈라디너"], ["1", "16일", "개막식"], ["4", "17일", "특별세션"]].map(([k, d, n]) => `<th${ds.includes(k) ? ' style="background:#2b4fb8"' : ""}>${d}<br><small>${n}</small></th>`).join("")}${ex ? "<th>공문</th><th>연혁</th>" : ""}</tr></thead><tbody>
   ${shown.map((x) => (x.o ? opRow(x) : invRow(x))).join("") || `<tr><td colspan="${nCol}" class="empty">해당하는 사람이 없어요.</td></tr>`}
   </tbody></table></div>${rows.length > shown.length ? `<button class="btn lv-more" data-lmore>더 보기 (${rows.length - shown.length}명 남음)</button>` : ""}`;
