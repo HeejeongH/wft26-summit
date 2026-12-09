@@ -5567,9 +5567,10 @@ function lvRenderHwp(L) {
       if (/발표|기조|좌장|패널|토론|연사|연주|공연/.test(r) || /문화|언론/.test(f)) return 4;
       if (/학계|대학/.test(f)) return 0; if (/국회|정부|지자체/.test(f)) return 1; if (/기업|금융/.test(f)) return 2; if (/대사|국제기구|외교/.test(f)) return 3; return 5; };
     const cat = (h) => { if (v2) return cat2(h); const f = String(h.field || ""); if (/국회/.test(f)) return 0; if (/기업|금융/.test(f)) return 1; if (/학계|대학/.test(f)) return 2; if (/대사|국제기구|외교/.test(f)) return 3; if (/문화|언론/.test(f)) return 4; return 5; };
-    const gr = (h) => { if (isKey(h)) return 0; const g = String(gFull(h) || h.grade || ""); if (g === "VVIP") return 1; if (g === "VIP") return 2; if (/^Special_VVIP/.test(g)) return 3; if (/^Special/.test(g)) return 4; return 5; };
-    invAll.forEach((x, i) => { x._i = i; x._c = cat(x.h); x._g = gr(x.h); });
-    invAll.sort((a, b) => a._c - b._c || a._g - b._g || a._i - b._i);
+    // 12.09: 키맨(분류기준 KEY 줄) → VVIP → Special_VVIP → VIP → Special_VIP, 키맨 안에서도 같은 순서
+    const gr = (h) => { const g = String(gFull(h) || h.grade || ""); if (g === "VVIP") return 1; if (/^Special_VVIP/.test(g)) return 2; if (g === "VIP") return 3; if (/^Special/.test(g)) return 4; return 5; };
+    invAll.forEach((x, i) => { x._i = i; x._c = cat(x.h); x._k = isKey(x.h) ? 1 : 0; x._r = gr(x.h); x._g = x._k ? 0 : x._r; });
+    invAll.sort((a, b) => a._c - b._c || b._k - a._k || a._r - b._r || a._i - b._i);
   }
   // 운영 명단(1~3그룹 내부·졸업생·실무위원회 등): [소속분야, 성명, 소속 직책, 15일, 16일×3, 17일×3]
   const opOn = (v) => v === true || /^(true|참석|●|o|y)$/i.test(String(v || "").trim());
@@ -5612,7 +5613,7 @@ function lvRenderHwp(L) {
   // 12.09 분야(대분류)마다 색 계열, 그 안에서 등급(키맨 → VVIP → VIP → Special)은 점점 연하게
   const CAT_HUE = [215, 150, 28, 270, 340, 0], CAT_SAT = [60, 42, 75, 45, 55, 0], G_L = [83, 88, 92, 94.5, 96.5, 98];  // 12.09 파스텔톤
   const catC = (c, g) => `hsl(${CAT_HUE[c] ?? 0},${CAT_SAT[c] ?? 0}%,${G_L[g] ?? 98}%)`, catBg = (c, g) => `background:${catC(c, g)}!important;`;
-  const invRow = ({ h, m, st, bs, host, _c, _g }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
+  const invRow = ({ h, m, st, bs, host, _c, _g, _k }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
     <td class="pos g-cat" style="${catBg(_c, 5)}" title="${esc(h.field || "")}">${esc(h.field)}</td>
     <td style="text-align:center;font-weight:600">동행</td>
     ${pv ? `<td class="pos">${host ? "└ " + esc(host) + " 동행" : ""}</td>` : ""}
@@ -5620,7 +5621,7 @@ function lvRenderHwp(L) {
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}">${esc(h.org)}${h.title && h.title !== h.org ? " " + esc(h.title) : ""}</td>
     <td></td>${mc.days}${ex ? mc.sent + `<td class="bio"></td>` : ""}</tr>` : `<tr class="st-${st} rowc" style="--rowbg:${catC(_c, _g)}">
     <td class="pos g-cat" style="${catBg(_c, _g)}font-weight:600" title="${esc(h.field || "")}">${esc(h.field)}</td>
-    <td class="${h.grade ? "g-" + esc(h.grade) : "g-none"}" style="${catBg(_c, _g)}font-weight:800;text-align:center">${esc(gFull(h) || "미정")}</td>
+    <td class="${h.grade ? "g-" + esc(h.grade) : "g-none"}" style="${catBg(_c, _g)}font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${_k ? `<div style="font-size:10.5px;font-weight:700;color:#b45309">★ 키맨</div>` : ""}</td>
     ${pv ? `<td class="pos" title="${esc(h.pos || "")}">${h.pos ? esc(h.pos) : `<span style="color:var(--red)">비어 있음</span>`}</td>` : ""}
     <td class="nm">${esc(h.name)}</td>
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}"><b style="font-weight:600">${esc(h.org)}</b>${h.title ? ` <span style="color:var(--muted)">${esc(h.title)}</span>` : ""}</td>
