@@ -1705,7 +1705,9 @@ function renderSeat() {
   const rows = (L.seat || []).filter((r) => r[0] === ev.k && r[3]);
   const T = {}; rows.forEach((r) => { const t = String(r[1]), k = +r[2]; if (!t || !k) return; (T[t] = T[t] || {})[k] = { n: r[3], o: r[4] || "", g: r[5] || "", m: r[6] || "" }; });
   let P = []; try { P = tkPack(L).P || []; } catch (e) {}
-  const att = P.filter((m) => !m.ex && m.d && m.d[ev.d] === "1");
+  // 12.09 갈라디너(15일)는 초청 명단 「참석」만 셈 — 입금·운영 명단의 15일 체크는 넣지 않음
+  const invOnly = ev.gala ? new Set((L.M || []).filter((m) => m.days && m.days[ev.d] && m.days[ev.d].v === "참석").map((m) => normName(m.name)).filter(Boolean)) : null;
+  const att = P.filter((m) => !m.ex && m.d && m.d[ev.d] === "1" && (!invOnly || invOnly.has(normName(m.n))));
   const asg = new Set(rows.map((r) => normName(r[3])).filter(Boolean));
   const un = att.filter((m) => !normName(m.n) || !asg.has(normName(m.n)));
   const need = Math.ceil(att.length / 8);
@@ -1746,10 +1748,11 @@ function renderSeat() {
       const at = {}; rows.forEach((r) => { const k = normName(r[3]) || "#" + r[3] + "|" + r[4]; at[k] = r[1] + "-" + r[2]; });
       const seen = new Set(), ppl = [];
       att.forEach((m) => { const k = normName(m.n) || "#" + m.n + "|" + m.o; if (seen.has(k)) return; seen.add(k); ppl.push({ n: m.n, o: [m.o, m.t].filter(Boolean).join(" "), g: m.g, tb: at[k] || "" }); });
-      rows.forEach((r) => { const k = normName(r[3]) || "#" + r[3] + "|" + r[4]; if (seen.has(k)) return; seen.add(k); ppl.push({ n: r[3], o: r[4], g: r[5], tb: at[k] }); });
-      return `<h3>전체 명단 <span style="color:var(--muted);font-weight:400;font-size:13px">${ppl.length}명</span></h3><div style="max-height:640px;overflow:auto"><table class="seat-all" style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed"><colgroup><col style="width:96px"><col><col style="width:56px"></colgroup>` +
+      rows.forEach((r) => { const k = normName(r[3]) || "#" + r[3] + "|" + r[4]; if (seen.has(k)) return; seen.add(k); ppl.push({ n: r[3], o: r[4], g: r[5], tb: at[k], na: 1 }); });
+      const nNa = ppl.filter((p) => p.na).length;
+      return `<h3>전체 명단 <span style="color:var(--muted);font-weight:400;font-size:13px">${ppl.length - nNa}명${nNa ? ` <span style="color:#dc2626">+ 참석 아닌데 자리 있음 ${nNa}명</span>` : ""}</span></h3><div style="max-height:640px;overflow:auto"><table class="seat-all" style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed"><colgroup><col style="width:96px"><col><col style="width:56px"></colgroup>` +
         `<tr style="position:sticky;top:0;background:#fff"><th style="text-align:left;padding:4px 6px">성명</th><th style="text-align:left;padding:4px 6px">소속</th><th style="padding:4px 6px;width:56px">테이블</th></tr>` +
-        ppl.map((p) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.n)}"><span style="color:${SEAT_GC[seatGK(p.g)]}">●</span> ${esc(nmSp(p.n))}</td><td style="padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.o || "")}">${esc(p.o || "")}</td><td style="padding:4px 6px;text-align:center;font-weight:700">${esc(p.tb || "")}</td></tr>`).join("") + `</table></div>`;
+        ppl.map((p) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.n)}"><span style="color:${SEAT_GC[seatGK(p.g)]}">●</span> ${esc(nmSp(p.n))}</td><td style="padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.na ? "자리는 있지만 명단에서 이 날 참석이 아님 · " : "")}${esc(p.o || "")}">${p.na ? `<b style="color:#dc2626">참석 아님</b> ` : ""}${esc(p.o || "")}</td><td style="padding:4px 6px;text-align:center;font-weight:700">${esc(p.tb || "")}</td></tr>`).join("") + `</table></div>`;
     }
     const st = T[sel] || {};
     return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).length}/8명</span></h3><ul class="seat-list">` +
