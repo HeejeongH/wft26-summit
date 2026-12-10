@@ -1898,10 +1898,11 @@ function seatLbl(n) {
   let bi = 1, bd = 1e9; for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (d < bd) { bd = d; bi = i; } }
   return { ls: [cut(w.slice(0, bi).join(" "), lat ? 9 : 6), cut(w.slice(bi).join(" "), lat ? 9 : 6)], lat };
 }
+const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
 function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
     // 12.10 넓은 화면: 자리 옆에 이름을 적을 수 있게 테이블 사이를 넓힘 (도면 폭 1320)
-    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(660 + (c - (n - 1) / 2) * 205), y: ev.gala ? 405 + (c === 0 || c === n - 1 ? -14 : 0) : 245 + r * 168 })); return; }
+    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(660 + (c - (n - 1) / 2) * 205), y: ev.gala ? 418 + (c === 0 || c === n - 1 ? -14 : 0) : 250 + r * 172 })); return; }
     ts.forEach(([t, c]) => out.push({ t, x: Math.round(320 + (c - (n - 1) / 2) * (ev.gala ? 98 : gap)), y: ev.gala ? 300 + (c === 0 || c === n - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
@@ -1924,10 +1925,10 @@ function renderSeat() {
   const wide = !mob && (el.clientWidth || 0) >= 900;
   const tabs = seatTables(ev, wide), order = tabs.map((x) => x.t).sort((p, q) => seatKey(p) - seatKey(q));
   const sel = S.seatSel;
-  let svg = ev.gala ? (wide ? `<svg viewBox="0 0 1320 548" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
-    <rect x="20" y="16" width="1280" height="516" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
+  let svg = ev.gala ? (wide ? `<svg viewBox="0 0 1320 562" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <rect x="20" y="16" width="1280" height="530" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <text x="660" y="300" text-anchor="middle" font-size="14" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
-    <text x="660" y="520" text-anchor="middle" font-size="12" fill="#6b7389">▲ 입구</text>
+    <text x="660" y="534" text-anchor="middle" font-size="12" fill="#6b7389">▲ 입구</text>
     <g transform="translate(660 0) scale(1.35) translate(-320 0)">` : `<svg viewBox="${mob ? "20 150 600 215" : "0 0 640 420"}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="600" height="388" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
@@ -1935,13 +1936,13 @@ function renderSeat() {
     <rect x="130" y="30" width="380" height="46" rx="3" fill="#1d2bbf"/><text x="320" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">LED · WFT26</text>
     <path d="M150 84 L490 84 L490 150 L378 150 L378 186 L262 186 L262 150 L150 150 Z" fill="#e5e7ee" stroke="#b8bfce" stroke-width="1.5"/><text x="210" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#16224a">STAGE</text>
     <g transform="translate(350 112) rotate(-18)"><title>그랜드 피아노</title><path d="M-24 18 L-24 -6 C-24 -26 -4 -30 4 -20 C10 -12 14 -6 20 -2 C25 2 24 10 24 18 Z" fill="#111827" stroke="#000" stroke-width="1"/><path d="M-19 14 L-19 -5 C-19 -20 -5 -23 1 -16 C7 -8 11 -3 16 1 C19 4 19 9 19 14 Z" fill="#b8792b" opacity=".85"/><path d="M-16 12 L-16 -6 M-12 12 L-12 -12 M-8 12 L-8 -16 M-4 12 L-4 -17 M0 12 L0 -13 M4 12 L4 -8 M8 12 L8 -3 M12 12 L12 1" stroke="#f3d9a4" stroke-width=".5" opacity=".8"/><rect x="-24" y="18" width="48" height="11" rx="1" fill="#111827"/><rect x="-22" y="20" width="44" height="8" fill="#fff"/><line x1="-18" y1="20" x2="-18" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="-14" y1="20" x2="-14" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="-10" y1="20" x2="-10" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="-6" y1="20" x2="-6" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="-2" y1="20" x2="-2" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="2" y1="20" x2="2" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="6" y1="20" x2="6" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="10" y1="20" x2="10" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="14" y1="20" x2="14" y2="28" stroke="#9aa3b5" stroke-width=".5"/><line x1="18" y1="20" x2="18" y2="28" stroke="#9aa3b5" stroke-width=".5"/><rect x="-19.1" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="-15.1" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="-7.1" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="-3.1" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="0.8999999999999999" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="8.9" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="12.9" y="20" width="2.2" height="4.8" fill="#111827"/><rect x="-9" y="33" width="18" height="6" rx="1.5" fill="#374151"/></g>
-    <rect x="462" y="128" width="20" height="14" fill="#94a3b8"/><text x="472" y="164" text-anchor="middle" font-size="9" fill="#6b7389">연단</text></g>` : wide ? `<svg viewBox="0 0 1320 870" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
-    <path d="M60 120 L60 70 Q660 14 1260 70 L1260 120 L1300 120 L1300 860 L20 860 L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
+    <rect x="462" y="128" width="20" height="14" fill="#94a3b8"/><text x="472" y="164" text-anchor="middle" font-size="9" fill="#6b7389">연단</text></g>` : wide ? `<svg viewBox="0 0 1320 890" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <path d="M60 120 L60 70 Q660 14 1260 70 L1260 120 L1300 120 L1300 880 L20 880 L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="510" y="58" width="300" height="56" rx="4" fill="#16224a"/><text x="660" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">STAGE</text>
     <rect x="280" y="70" width="110" height="11" fill="#94a3b8"/><text x="335" y="100" text-anchor="middle" font-size="11" fill="#6b7389">SCREEN</text>
     <rect x="930" y="70" width="110" height="11" fill="#94a3b8"/><text x="985" y="100" text-anchor="middle" font-size="11" fill="#6b7389">SCREEN</text>
     <text x="660" y="140" text-anchor="middle" font-size="12" fill="#6b7389">Grand Ballroom · ${tabs.length} tables × 8 seats</text>
-    <text x="660" y="850" text-anchor="middle" font-size="12" fill="#6b7389">▲ 입구 (Lobby)</text>` : `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <text x="660" y="870" text-anchor="middle" font-size="12" fill="#6b7389">▲ 입구 (Lobby)</text>` : `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <path d="M40 120 L40 70 Q320 18 600 70 L600 120 L620 120 L620 790 L20 790 L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="215" y="62" width="210" height="52" rx="4" fill="#16224a"/><text x="320" y="93" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">STAGE</text>
     <rect x="120" y="70" width="70" height="10" fill="#94a3b8"/><text x="155" y="98" text-anchor="middle" font-size="10" fill="#6b7389">SCREEN</text>
@@ -1953,16 +1954,24 @@ function renderSeat() {
     const used = cnt > 0 || order.indexOf(t) < need;
     svg += `<g class="tb${sel === t ? " sel" : ""}" data-st="${t}" opacity="${used ? 1 : 0.38}"><title>${t}번 테이블 · ${cnt}/8명</title>`;
     for (let k = 1; k <= 8; k++) {
-      const R = wide ? 42 : 34, ca = Math.round(Math.cos((-90 + (k - 1) * 45) * Math.PI / 180) * 1e3) / 1e3, sa = Math.round(Math.sin((-90 + (k - 1) * 45) * Math.PI / 180) * 1e3) / 1e3;
+      // 12.10 의전 순서(이정민 선생님 공유 도면): ① 아래 가운데(무대를 보는 상석) → ② 오른쪽 아래 → ③ 왼쪽 아래 → ④ 오른쪽 → ⑤ 왼쪽 → ⑥ 오른쪽 위 → ⑦ 왼쪽 위 → ⑧ 맨 위(호스트)
+      const ang = SEAT_ANG[k - 1] * Math.PI / 180;
+      const R = wide ? 48 : 34, ca = Math.round(Math.cos(ang) * 1e3) / 1e3, sa = Math.round(Math.sin(ang) * 1e3) / 1e3;
       const sx = x + R * ca, sy = y + R * sa, p = st[k];
       if (wide && p) {  // 자리 옆 이름: 위·아래 자리는 점 위·아래 가운데, 나머지는 점 바깥쪽 옆
-        const { ls, lat } = seatLbl(p.n), fs = lat ? 10.5 : 12.5, lh = fs + 1, n = ls.length;
+        // 12.10 이름 밑에 소속을 작은 회색 글씨로 — 소속이 있으면 이름은 한 줄로 줄임
+        const cutO = (x) => { const m = /[A-Za-z]/.test(x) && !/[가-힣]/.test(x) ? 12 : 7; return x.length > m ? x.slice(0, m - 1) + "…" : x; };
+        const og = String(p.o || "").trim(), lb = seatLbl(p.n), lat = lb.lat;
+        const ls = og ? [lb.ls.length > 1 ? ((x) => (x.length > 9 ? x.slice(0, 8) + "…" : x))(nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim()) : lb.ls[0], cutO(og)] : lb.ls;
+        const fs = lat ? 10.5 : 12.5, lh = og ? 10.5 : fs + 1, n = ls.length;
         const anc = ca > 0.1 ? "start" : ca < -0.1 ? "end" : "middle", lx = sx + (ca > 0.1 ? 11 : ca < -0.1 ? -11 : 0);
-        const y0 = anc === "middle" ? (sa < 0 ? sy - 12 - (n - 1) * lh : sy + 19) : sy + (sa < -0.1 ? -5 : sa > 0.1 ? 5 : ca > 0 ? -7 : 7) + fs * 0.36 - (n - 1) * lh / 2;
-        svg += `<text class="nm" text-anchor="${anc}" font-size="${fs}" font-weight="600" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${ls.map((l, i) => `<tspan x="${lx.toFixed(1)}" y="${(y0 + i * lh).toFixed(1)}">${esc(l)}</tspan>`).join("")}</text>`;
+        const y0 = anc === "middle" ? (sa < 0 ? sy - 12 - (n - 1) * lh : sy + 19) : sy + (sa < -0.1 ? (og ? -9 : -5) : sa > 0.1 ? (og ? 9 : 5) : ca > 0 ? (og ? -11 : -7) : (og ? 11 : 7)) + fs * 0.36 - (n - 1) * lh / 2;
+        svg += `<text class="nm" text-anchor="${anc}" font-size="${fs}" font-weight="600" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${ls.map((l, i) => `<tspan x="${lx.toFixed(1)}" y="${(y0 + i * lh).toFixed(1)}"${og && i === n - 1 ? ` font-size="8.5" font-weight="400" fill="#7a8296"` : ""}>${esc(l)}</tspan>`).join("")}</text>`;
       }
       svg += p ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
                : `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7 : 6}" fill="#fff" stroke="#cfd5e1" stroke-width="1.2"><title>${t}-${k} 빈 자리</title></circle>`;
+      // 자리 점 안에 좌석 번호
+      svg += `<text x="${sx.toFixed(1)}" y="${(sy + (wide ? 3.2 : 2.8)).toFixed(1)}" text-anchor="middle" font-size="${wide ? 9 : 7.5}" font-weight="700" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`;
     }
     svg += `<circle class="t" cx="${x}" cy="${y}" r="${wide ? 28 : 24}" fill="#fff" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
       <text x="${x}" y="${y + 1}" text-anchor="middle" font-size="${t.length > 2 ? 12 : 15}" font-weight="700" fill="#16224a">${t}</text>
