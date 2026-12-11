@@ -1941,7 +1941,7 @@ function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
     // 12.10 넓은 화면: 자리 옆에 이름을 적을 수 있게 테이블 사이를 넓힘 (도면 폭 1320)
     // 12.10 갈라디너: 무대를 둘러싼 곡선(가운데 2·1번이 무대 정면, 바깥 6·5번이 무대 옆 — 순서는 SEAT_EV grid)으로 놓아 이름 칸 간격 확보 (도면 폭 1600)
-    if (wide && ev.gala) { const P = [[215, 370], [420, 650], [620, 930], [980, 930], [1180, 650], [1385, 370]]; /* 12.11 글씨를 키우며 테이블 높낮이를 더 벌림(이웃 테이블 이름표가 안 겹치게) */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
+    if (wide && ev.gala) { const P = [[185, 490], [512, 545], [838, 590], [1162, 590], [1488, 545], [1815, 490]]; /* 12.11 희정: 좀 더 일자로 — 가운데 2·1번이 무대 바로 앞인 게 보이게 */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
     // 16·17일 넓은 도면: 폭 1700, 테이블 간격 265 — 이름만 표시(소속은 오른쪽 명단·카드에서)
     if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 265), y: 270 + r * 235 })); return; }
     ts.forEach(([t, c]) => out.push({ t, x: Math.round(320 + (c - (n - 1) / 2) * (ev.gala ? 98 : gap)), y: ev.gala ? 300 + (c === 0 || c === n - 1 ? -14 : 0) : 210 + r * 128 })); });
@@ -1966,11 +1966,11 @@ function renderSeat() {
   const wide = !mob && (el.clientWidth || 0) >= 900;
   const tabs = seatTables(ev, wide), order = tabs.map((x) => x.t).sort((p, q) => seatKey(p) - seatKey(q));
   const sel = S.seatSel;
-  let svg = ev.gala ? (wide ? `<svg viewBox="0 0 1600 1220" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
-    <rect x="20" y="16" width="1560" height="1188" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
-    <text x="800" y="310" text-anchor="middle" font-size="17" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
-    <text x="800" y="1194" text-anchor="middle" font-size="16" fill="#6b7389">▲ 입구</text>
-    <g transform="translate(800 0) scale(1.35) translate(-320 0)">` : `<svg viewBox="${mob ? "20 150 600 215" : "0 0 640 420"}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+  let svg = ev.gala ? (wide ? `<svg viewBox="0 0 2000 860" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <rect x="20" y="16" width="1960" height="828" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
+    <text x="1000" y="310" text-anchor="middle" font-size="19" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
+    <text x="1000" y="832" text-anchor="middle" font-size="18" fill="#6b7389">▲ 입구</text>
+    <g transform="translate(1000 0) scale(1.35) translate(-320 0)">` : `<svg viewBox="${mob ? "20 150 600 215" : "0 0 640 420"}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="600" height="388" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
     <text x="320" y="394" text-anchor="middle" font-size="11" fill="#6b7389">▲ 입구</text><g>`) + `
@@ -2003,9 +2003,9 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = seatWrap(nm, lat ? (ev.gala ? 8 : 5.8) : 8), oL = ev.gala ? seatWrap(String(p.o || "").trim(), 9) : [];
+        const nL = seatWrap(nm, lat ? (ev.gala ? 8 : 5.8) : 8), oL = ev.gala ? seatWrap(String(p.o || "").trim(), 8) : [];
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
-        const fs = ev.gala ? (lat ? 17 : 19) : (lat ? 12.5 : 16), ofs = ev.gala ? 14 : 11.5, lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
+        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const lx = sx + (side === "R" ? 12 : side === "L" ? -12 : 0);
