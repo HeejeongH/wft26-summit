@@ -781,6 +781,10 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .seat-plan .tb.sel circle.t{stroke:var(--blue);stroke-width:3;fill:var(--blue-soft)}
 .seat-side h3{margin:0 0 8px;font-size:15px}
 .seat-list{list-style:none;margin:0;padding:0;font-size:13px}
+.seat-help{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#16224a;color:#fff;font-size:12px;font-weight:700;cursor:help;margin-left:6px}
+.seat-help-pop{display:none;position:absolute;left:0;bottom:28px;z-index:50;width:min(760px,90vw);background:#fff;border:1px solid #c9cfdb;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px;color:#16224a;font-weight:400;font-size:13px;cursor:default}
+.seat-help-pop b{display:block;margin-bottom:6px}.seat-help-pop img{width:100%;display:block;border-radius:4px}
+.seat-help:hover .seat-help-pop,.seat-help:focus .seat-help-pop{display:block}
 .seat-list li{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
 .seat-list .no{width:22px;color:var(--muted);text-align:right}
 .seat-list .dot{width:10px;height:10px;border-radius:50%;flex:none}
@@ -2025,7 +2029,7 @@ function renderSeat() {
     for (let k = 1; k <= 8; k++) {
       // 12.10 의전 순서(이정민 선생님 공유 도면): ① 아래 가운데(무대를 보는 상석) → ② 오른쪽 아래 → ③ 왼쪽 아래 → ④ 오른쪽 → ⑤ 왼쪽 → ⑥ 오른쪽 위 → ⑦ 왼쪽 위 → ⑧ 맨 위(호스트)
       const ang = SEAT_ANG[k - 1] * Math.PI / 180;
-      const R = wide ? 48 : 34, ca = Math.round(Math.cos(ang) * 1e3) / 1e3, sa = Math.round(Math.sin(ang) * 1e3) / 1e3;
+      const G = wide && ev.gala, R = G ? 62 : wide ? 48 : 34, ca = Math.round(Math.cos(ang) * 1e3) / 1e3, sa = Math.round(Math.sin(ang) * 1e3) / 1e3;
       const sx = x + R * ca, sy = y + R * sa, p = st[k];
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
@@ -2035,10 +2039,13 @@ function renderSeat() {
         const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
-        const lx = sx + (side === "R" ? 12 : side === "L" ? -12 : 0);
-        const top = side === "T" ? sy - 13 - h : side === "B" ? sy + 13 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
+        const off = G ? 20 : 12, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
+        const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
         lbs.push({ side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
+      // 12.11 희정: 갈라 넓은 도면은 좌석을 의자 모양으로, 좌석 번호 크게(의자 등받이가 바깥쪽)
+      if (G) { dsvg += `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
+          + `<text x="${sx.toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="800" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`; continue; }
       dsvg += p ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
                : `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7 : 6}" fill="#fff" stroke="#cfd5e1" stroke-width="1.2"><title>${t}-${k} 빈 자리</title></circle>`;
       // 자리 점 안에 좌석 번호
@@ -2052,9 +2059,9 @@ function renderSeat() {
         <rect x="${(x - tw / 2).toFixed(1)}" y="${iy}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.2"/>
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
-    svg += `<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 36 : 28) : 24}" fill="#fff" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
-      <text x="${x}" y="${y + (wide && ev.gala ? 6 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 30 : t.length > 2 ? 12 : 15}" font-weight="700" fill="#16224a">${t}</text>
-      <text x="${x}" y="${y + (wide && ev.gala ? 24 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 12 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text></g>`;
+    svg += `<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 42 : 28) : 24}" fill="${wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
+      <text x="${x}" y="${y + (wide && ev.gala ? 3 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 14.5 : t.length > 2 ? 12 : 15}" font-weight="700" fill="#16224a">${t}${wide && ev.gala ? "번 테이블" : ""}</text>
+      <text x="${x}" y="${y + (wide && ev.gala ? 22 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 12 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text></g>`;
   });
   svg += `</svg>`;
   const lg = Object.entries({ VVIP: "VVIP", Special_VVIP: "Special VVIP", VIP: "VIP", Special_VIP: "Special VIP", 실무위원회: "실무위원회", 동행: "동행", 참가등록: "참가등록·기타" })
@@ -2080,7 +2087,7 @@ function renderSeat() {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${svg}<div class="seat-legend">${lg}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${svg}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
 document.addEventListener("click", (e) => {
