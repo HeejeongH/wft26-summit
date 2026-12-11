@@ -5337,8 +5337,8 @@ function tkPayOf(m) {  // 확정자 결제 상태: 「입금 명단」 입금 �
   const nk = normName(m.n), reg = (window.WFT_REG || []).filter((x) => normName(x["성명"]) === nk && x["현황"] !== "취소");
   const ex = reg.reduce((t, x) => t + (Number(x["입금예정액"]) || 0), 0), pd = reg.reduce((t, x) => t + (Number(x["입금액"]) || 0), 0), st = reg.map((x) => x["현황"]).filter(Boolean)[0] || "";
   const when = reg.map((x) => x["입금일"]).filter(Boolean)[0] || "", grp = reg.map((x) => x["등록구분"]).filter((g) => g && !/개별/.test(g))[0] || "";
-  if (!ex && !pd && (reg.some((x) => /무료/.test(x["비고"] || "")) || /무료/.test(pay))) return { k: "free", t: "무료 등록", c: "#6b7280", amt: 0, sub: grp ? `${grp} 단체 대표 · 본인 무료` : "" };
-  if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: [when ? when.slice(5).replace("-", "/") + " 입금" : "", grp ? grp + " 단체 납부" : ""].filter(Boolean).join(" · ") };
+  if (!ex && !pd && (reg.some((x) => /무료/.test(x["비고"] || "")) || /무료/.test(pay))) return { k: "free", t: "무료 등록", c: "#6b7280", amt: 0, sub: grp ? "단체 대표 · 본인 무료" : "" };  // 12.11 희정: 티켓 현황에는 예산 구분 이름(서울대_연구실_졸업 등)을 안 보임
+  if (pd > 0 || /입금완료/.test(pay) || st === "입금완료") return { k: "paid", t: "입금 완료", c: "#047857", amt: pd || ex, sub: [when ? when.slice(5).replace("-", "/") + " 입금" : "", grp ? "단체 납부" : ""].filter(Boolean).join(" · ") };
   if (ex > 0 || /필요|미입금|미입력/.test(pay) || /미입금/.test(st)) return { k: "due", t: "입금 예정", c: "#d97706", amt: ex, sub: pay && !/입금완료/.test(pay) ? pay : "" };
   let hy = /협의회/.test(String(m.o || "") + String(m.t || ""));
   try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] === 0 && /협의회/.test(g[1] || "")) hy = true; } catch (e) {}
@@ -5410,7 +5410,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     @media(max-width:900px){.tkcols{grid-template-columns:minmax(0,1fr)}.tkseg{display:flex}.tkbox{display:none}.tkbox.on{display:block}}</style>
   <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px">${tabs}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 예정 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · <b style="color:#dc2626">확인 필요 ${okX.filter((x) => x.pay && x.pay.k === "need").length}</b> · 협의회 ${okX.filter((x) => x.pay && x.pay.k === "hy").length} · 초청 ${okX.filter((x) => x.pay && x.pay.k === "inv").length} · 동행 ${okX.filter((x) => x.pay && x.pay.k === "dong").length} · 무료 등록 ${okX.filter((x) => x.pay && x.pay.k === "free").length})</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
+    <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 예정 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · <b style="color:#dc2626">확인 필요 ${okX.filter((x) => x.pay && x.pay.k === "need").length}</b> · <span title="협의회 · 초청 · 동행 · 무료 등록">입금 대상 아님 ${okX.filter((x) => x.pay && /^(hy|inv|dong|free)$/.test(x.pay.k)).length}</span>)</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
     <span style="flex:1"></span>
     <button id="tkPdf" class="btn">PDF로 받기</button>
   </div>
@@ -5430,20 +5430,26 @@ async function tkSesPdf() {
   const D = S.live ? tkPack(S.live) : S.ticket; if (!D) return;
   const TK = [["12/15", "갈라디너", 50], ["12/16", "개막식", 250], ["12/16", "개막 오찬", 250], ["12/16", "일반세션 1-2", 250], ["12/17", "특별세션", 250], ["12/17", "2일차 오찬", 250], ["12/17", "일반세션 3-4", 250]];
   const k = Math.min(S.tkSes, 6), boxes = document.querySelectorAll("[data-tkbox]");
+  // 12.11 희정 「보이는 거 개선」: 등급·그룹·입금을 한 칸에 이어 쓰던 것을 칸별로 나누고 열 너비 고정(소속·직책이 좁게 꺾이던 문제)
   const take = (id) => [...(document.querySelector(`[data-tkbox="${id}"]`) || document.createElement("div")).querySelectorAll("div[style*='border-top']")].map((d) => {
     const dv = [...d.children].filter((x) => x.tagName === "DIV"), nm = dv[0], sub = dv[1] ? dv[1].textContent.trim() : "";
     const txt = (nm && nm.childNodes[0] && nm.childNodes[0].textContent || "").trim();
-    const tags = [...d.querySelectorAll("span")].filter((x) => !dv[1] || !dv[1].contains(x)).map((x) => x.textContent.trim()).filter(Boolean).map((t) => (/^\d$/.test(t) ? "G" + t : t));
-    return [txt, tags.join(" "), sub]; });
+    const sp = nm ? [...nm.querySelectorAll("span")].map((x) => x.textContent.trim()).filter(Boolean) : [];
+    const grp = sp.find((t) => /^G?\d$/.test(t)) || "", grade = sp.filter((t) => !/^G?\d$/.test(t)).pop() || "";
+    const ps = dv[2] ? [...dv[2].querySelectorAll("span")].map((x) => x.textContent.trim()).filter(Boolean) : [];
+    return { n: txt, grade, grp: grp ? "G" + grp.replace(/^G/, "") : "", org: sub, pay: ps.filter((t, i) => i === 0 || /^[\d,]+원$/.test(t)).join(" "), paySub: ps.filter((t, i) => i > 0 && !/^[\d,]+원$/.test(t)).join(" ") }; });
   if (!boxes.length) return;
   btn.disabled = true; btn.textContent = "PDF 만드는 중…";
   const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0b1733;font-family:inherit";
-  const tbl = (rows, c) => `<table style="width:100%;border-collapse:collapse;font-size:11px"><tr>${["No", "성명", "등급·그룹", "소속 · 직책"].map((x) => `<th style="background:${c};color:#fff;text-align:left;padding:4px 6px">${x}</th>`).join("")}</tr>${rows.map((r2, i) => `<tr style="background:${i % 2 ? "#fff" : "#f6f7f9"}"><td style="padding:3px 6px;color:#888">${i + 1}</td><td style="padding:3px 6px;font-weight:700;white-space:nowrap">${esc(r2[0])}</td><td style="padding:3px 6px;white-space:nowrap">${esc(r2[1])}</td><td style="padding:3px 6px;color:#444">${esc(r2[2])}</td></tr>`).join("")}</table>`;
+  const PGC = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" }, PPC = (t) => (/완료/.test(t) ? "#047857" : /예정/.test(t) ? "#b45309" : /확인 필요/.test(t) ? "#dc2626" : "#6b7280");
+  const tbl = (rows, c, pay) => { const td = "padding:5px 7px;vertical-align:top;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere", th = (x, al) => `<th style="background:${c};color:#fff;text-align:${al || "left"};padding:5px 7px;font-weight:700;white-space:nowrap">${x}</th>`;
+    return `<table style="width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed"><colgroup><col style="width:30px"><col style="width:${pay ? 128 : 150}px"><col style="width:86px"><col style="width:40px"><col>${pay ? '<col style="width:176px">' : ""}</colgroup>
+      <tr>${th("No", "right")}${th("성명")}${th("등급")}${th("그룹", "center")}${th("소속 · 직책")}${pay ? th("입금") : ""}</tr>${rows.map((x, i) => `<tr style="background:${i % 2 ? "#f6f7f9" : "#fff"};border-bottom:1px solid #e9ecf2"><td style="${td};color:#9ca3af;text-align:right">${i + 1}</td><td style="${td};font-weight:700;color:#0b1733">${esc(x.n)}</td><td style="${td};font-weight:700;color:${PGC[x.grade] || "#6b7280"}">${esc(x.grade.replace("_", " "))}</td><td style="${td};text-align:center;color:#6b7280">${esc(x.grp)}</td><td style="${td};color:#374151">${esc(x.org)}</td>${pay ? `<td style="${td}"><span style="font-weight:700;color:${PPC(x.pay)}">${esc(x.pay)}</span>${x.paySub ? `<div style="font-size:9.5px;color:#9ca3af">${esc(x.paySub)}</div>` : ""}</td>` : ""}</tr>`).join("")}</table>`; };
   const ok = take("ok"), wait = take("wait"), no = take("no"), d = new Date();
   host.innerHTML = `<div style="padding:34px 38px"><div style="font-size:22px;font-weight:800">WFT26 Summit ${TK[k][0]} ${TK[k][1]} 참석 명단</div>
     <div style="font-size:11px;color:#666;margin:3px 0 10px">${d.toLocaleString("ko-KR")} 기준 · 정원 ${TK[k][2]}석${S.tkGF !== "전체" ? " · " + esc(S.tkGF) + "만" : ""}</div>
     <div style="font-size:13px;margin-bottom:12px"><b style="color:#047857">확정 ${ok.length}명</b> · <b style="color:#b45309">미확정 ${wait.length}명</b> · <b style="color:#dc2626">불참 ${no.length}명</b></div>
-    <div data-sec style="font-size:15px;font-weight:700;margin:6px 0 4px">1. 확정 (${ok.length}명)</div>${tbl(ok, "#047857")}
+    <div data-sec style="font-size:15px;font-weight:700;margin:6px 0 4px">1. 확정 (${ok.length}명)</div>${tbl(ok, "#047857", true)}
     <div data-sec style="font-size:15px;font-weight:700;margin:16px 0 4px">2. 미확정 (${wait.length}명)</div>${tbl(wait, "#b45309")}
     <div data-sec style="font-size:15px;font-weight:700;margin:16px 0 4px">3. 불참 (${no.length}명)</div>${tbl(no, "#dc2626")}</div>`;
   document.body.appendChild(host);
