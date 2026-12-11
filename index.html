@@ -877,7 +877,10 @@ details.lv-d summary::-webkit-details-marker{display:none}
   }
   var CACHE = {}, LSP = "wftpub1:", upT = 0;
   var LIVE = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": "A1:L1500", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": "A1:O1000", "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113001": "A1:AA2000" };
-  var LIVE_KEY = { "A1:L1500": "취합", "A1:O1000": "입금", "A1:AA2000": "성명" };  // 실시간으로 읽은 내용이 그 탭이 맞는지 확인하는 글자(앞 5줄 안)
+  var LIVE_KEY = { "A1:L1500": "취합", "A1:O1000": "입금", "A1:AA2000": "성명" };
+  // 12.11: 탭에 필터가 걸리거나 묶음이 접혀 있으면 가려진 줄은 gviz가 안 보내 줌(취합 명단 필터 때문에 17일만 오는 사람이 티켓 현황에서 빠짐)
+  // → 시트의 사이트 전용 사본 탭(숨김, =ARRAYFORMULA(원본))을 먼저 읽고, 못 읽으면 원래 탭으로
+  var MIRROR = { "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26112006": 26121111, "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113002": 26121112, "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM|26113001": 26121113 };  // 실시간으로 읽은 내용이 그 탭이 맞는지 확인하는 글자(앞 5줄 안)
   function lsR(k) { try { var v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsW(k, rows) { try { localStorage.setItem(LSP + k, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {} }
   function pubUpdated() { clearTimeout(upT); upT = setTimeout(function () { try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {} }, 400); }
@@ -887,12 +890,13 @@ details.lv-d summary::-webkit-details-marker{display:none}
     var pub = function () { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw { code: "fetch", message: "시트를 읽지 못했어요 (" + r.status + ")" }; return r.text(); }).then(parseCSV); };
     // 12.01: 「웹에 게시」 사본은 구글이 늦게(때로 1시간 넘게) 갱신 → 숫자가 중요한 탭은 시트를 실시간으로 읽음(링크 공개 시트). 실패하면 게시 사본으로
     var lv = LIVE[sid + "|" + g];
-    var pr = !lv ? pub() : fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + g + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
+    var live = function (gg) { return fetch("https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:csv&headers=0&gid=" + gg + "&range=" + lv + "&_=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { if (/^\s*</.test(t)) throw 0; var rows = parseCSV(t); if (!rows.length || rows.slice(0, 5).map(function (r) { return (r || []).join(" "); }).join(" ").indexOf(LIVE_KEY[lv]) < 0) throw 0;
         if (lv === "A1:AA2000") { var hi = -1; for (var q = 0; q < Math.min(rows.length, 6); q++) if ((rows[q] || []).some(function (c) { return String(c).trim() === "성명"; })) { hi = q; break; } if (hi < 0) throw 0; while (hi < 2) { rows.unshift([]); hi++; } while (hi > 2) { rows.shift(); hi--; } }  // 머리줄(성명)이 항상 3행에 오도록 맞춤
-        return rows; })
-      .catch(function () { return pub(); });
+        return rows; }); };
+    var mg = MIRROR[sid + "|" + g];
+    var pr = !lv ? pub() : (mg ? live(mg).catch(function () { return live(g); }) : live(g)).catch(function () { return pub(); });
     pr.then(function (rows) {
       CACHE[k] = { t: Date.now(), p: Promise.resolve(rows) }; lsW(k, rows);
       if (stale && JSON.stringify(stale.rows) !== JSON.stringify(rows)) pubUpdated();
@@ -5307,8 +5311,7 @@ const tkGB = (g) => { g = String(g || "").trim(); if (/실무진$/.test(g)) retu
 S.tkGF = S.tkGF || "전체";
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkg]"); if (b) { S.tkGF = b.dataset.tkg; renderLive(); } });
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tkv]"); if (b) { S.tkView = b.dataset.tkv; S.tkGF = "전체"; renderLive(); } });
-/* ===== 12.06 티켓 현황: 세션 탭 → 확정·미확정·불참 세 칸 (보기 전용, 체크는 Claude 「세션별 참석 관리」 페이지) ===== */
-const TK_CHECK_URL = "https://claude.ai/artifact/FSDNStFo8LJqdaT8smfrGx";
+/* ===== 12.06 티켓 현황: 세션 탭 → 확정·미확정·불참 세 칸 (12.11 「체크하러 가기」 버튼 삭제) ===== */
 const TK_SES_HEAD = ["15일(전야제)", "16일(오전개막)", "16일(개막오찬)", "16일(오후포럼)", "17일(오전세션)", "17일(2일차오찬)", "17일(오후밋업)"];
 S.tkSes = S.tkSes || 0; S.tkCol = S.tkCol || "ok";
 document.addEventListener("click", (e) => {
@@ -5410,7 +5413,6 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 예정 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · <b style="color:#dc2626">확인 필요 ${okX.filter((x) => x.pay && x.pay.k === "need").length}</b> · 협의회 ${okX.filter((x) => x.pay && x.pay.k === "hy").length} · 초청 ${okX.filter((x) => x.pay && x.pay.k === "inv").length} · 동행 ${okX.filter((x) => x.pay && x.pay.k === "dong").length} · 무료 등록 ${okX.filter((x) => x.pay && x.pay.k === "free").length})</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
     <span style="flex:1"></span>
     <button id="tkPdf" class="btn">PDF로 받기</button>
-    <a class="btn primary" href="${TK_CHECK_URL}" target="_blank" rel="noopener" style="text-decoration:none">체크하러 가기 ↗</a>
   </div>
   <div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
   <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>
@@ -5421,7 +5423,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
       ${B ? ` <span style="font-size:12px">— 예산 탭 「1. 기존 회원 등록」 ${won(B.pd)} / ${won(B.ex - B.pd)} / ${won(B.ex)}원 ${same ? '<b style="color:#047857">✓ 같아요</b>' : '<b style="color:#b45309">⚠ 다름</b>'}</span>` : ""}</summary>
       <div style="font-size:12.5px;margin-top:6px">· 티켓 명단에 있는 사람 ${T.inN}건: 입금 ${won(T.inPd)}원 · 미입금 ${won(T.inDue)}원<br>
       · 티켓 명단에서 이름이 안 잡힌 등록 ${T.outN}건: 입금 ${won(T.outPd)}원 · 미입금 ${won(T.outDue)}원${T.outN ? `<br><span style="color:#6b7280">${esc(T.outNames.join(", "))}</span>` : ""}</div></details>`; })()}
-  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸 · 체크(참석·미정·불참 바꾸기)는 「체크하러 가기」에서 해요.</div>`;
+  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸</div>`;
 }
 async function tkSesPdf() {
   const btn = $("tkPdf"); if (!window.html2canvas || !window.jspdf) { toast("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."); return; }
@@ -5823,16 +5825,18 @@ function lvRenderHwp(L) {
   { // 12.09 희정: 대분류 국회 → 기업 → 대학 → 대사 → 문화 → 기타, 그 안에서 키맨(분류기준 KEY) → VVIP → VIP → Special 순
     const KN = (typeof repKeyNames === "function" ? repKeyNames() : []), nk = (x) => String(x || "").replace(/\s+/g, "");
     const isKey = (h) => { const nm = String(h.name || "").trim(), og = nk(h.org); return KN.some((k) => nm === k || nm.split(/[･·]/)[0].trim() === k || (k.length > 2 && og.startsWith(nk(k)))); };
-    const v2 = S.lvView === 2;  // 12.09 보기 2: 대학 → 공공(서밋) → 기업(컨펙스) → 주한외교 → 초청자(발표자·문화계·언론) → 기타
+    const v2 = S.lvView === 2;
     const cat2 = (h) => { const f = String(h.field || ""), r = String(h.role || "");
       if (/발표|기조|좌장|패널|토론|연사|연주|공연/.test(r) || /문화|언론/.test(f)) return 4;
       if (/학계|대학/.test(f)) return 0; if (/국회|정부|지자체/.test(f)) return 1; if (/기업|금융/.test(f)) return 2; if (/대사|국제기구|외교/.test(f)) return 3; return 5; };
-    const cat = (h) => { if (v2) return cat2(h); const f = String(h.field || ""); if (/국회/.test(f)) return 0; if (/기업|금융/.test(f)) return 1; if (/학계|대학/.test(f)) return 2; if (/대사|국제기구|외교/.test(f)) return 3; if (/문화|언론/.test(f)) return 4; return 5; };
+    const cat = cat2;  // 12.11 희정: 두 보기 모두 분야 순서는 학계 → 정부·지자체(국회 포함) → 기업·금융 → 주한외교 → 초청자(발표자·문화계·언론) → 기타
     // 12.09: 키맨(분류기준 KEY 줄) → VVIP → Special_VVIP → VIP → Special_VIP, 키맨 안에서도 같은 순서
     const gr = (h) => { const g = String(gFull(h) || h.grade || ""); if (g === "VVIP") return 1; if (/^Special_VVIP/.test(g)) return 2; if (g === "VIP") return 3; if (/^Special/.test(g)) return 4; return 5; };
     const LV_TOP = ["임형섭"];  // 12.11 교수님 「임형섭 1번」: 분야(기업) 안에서 키맨·등급보다 먼저 맨 위
     invAll.forEach((x, i) => { x._i = i; x._c = cat(x.h); x._k = isKey(x.h) ? 1 : 0; x._r = gr(x.h); x._g = x._k ? 0 : x._r; x._p = LV_TOP.includes(String(x.h.name || "").trim()) ? 1 : 0; });
-    invAll.sort((a, b) => a._c - b._c || b._p - a._p || b._k - a._k || a._r - b._r || a._i - b._i);
+    // 12.11 희정: 보기 1 = 등급 기준(VVIP → Special_VVIP → VIP → Special_VIP) 안에서 분야 순, 보기 2 = 분야 기준 안에서 등급 순. 같은 등급·분야 안에서는 임형섭(교수님 지시) → 키맨 → 시트 순서
+    invAll.sort(v2 ? (a, b) => a._c - b._c || b._p - a._p || a._r - b._r || b._k - a._k || a._i - b._i
+                   : (a, b) => a._r - b._r || a._c - b._c || b._p - a._p || b._k - a._k || a._i - b._i);
   }
   // 운영 명단(1~3그룹 내부·졸업생·실무위원회 등): [소속분야, 성명, 소속 직책, 15일, 16일×3, 17일×3]
   const opOn = (v) => v === true || /^(true|참석|●|o|y)$/i.test(String(v || "").trim());
@@ -5870,7 +5874,7 @@ function lvRenderHwp(L) {
   if (S.lvComp === false) { for (let i = rows.length - 1; i >= 0; i--) { const x = rows[i]; if (x.bs || (!x.o && /동행/.test(String(x.h.grade || "") + String(gFull(x.h) || "")))) { if (x.bs) nBs--; rows.splice(i, 1); } } }
   const shown = rows.slice(0, S.liveLimit);
   const ex = !!S.lvExtra, pv = !!S.lvPos, nCol = (ex ? 11 : 9) - (pv ? 0 : 1);  // 12.09: 직위 기준 열은 기본 접힘
-  const tog = `<span class="lv-stlg" style="margin:0"><button data-lvview="1" class="${S.lvView === 2 ? "" : "on"}">보기 1</button><button data-lvview="2" class="${S.lvView === 2 ? "on" : ""}" title="대학 → 공공(서밋) → 기업(컨펙스) → 주한외교 → 초청자(발표자·문화계·언론)">보기 2</button></span><button class="btn small" data-lvcomp>${S.lvComp === false ? "동행 보기 ▾" : "동행 접기 ▴"}</button><button class="btn small" data-lvpos>${pv ? "직위 기준 접기 ▴" : "직위 기준 펼치기 ▾"}</button><button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
+  const tog = `<span class="lv-stlg" style="margin:0"><button data-lvview="1" class="${S.lvView === 2 ? "" : "on"}" title="등급 순(VVIP → Special_VVIP → VIP → Special_VIP), 그 안에서 학계 → 정부·지자체 → 기업·금융 → 주한외교 → 초청자">보기 1</button><button data-lvview="2" class="${S.lvView === 2 ? "on" : ""}" title="학계 → 정부·지자체 → 기업·금융 → 주한외교 → 초청자(발표자·문화계·언론), 그 안에서 등급 순">보기 2</button></span><button class="btn small" data-lvcomp>${S.lvComp === false ? "동행 보기 ▾" : "동행 접기 ▴"}</button><button class="btn small" data-lvpos>${pv ? "직위 기준 접기 ▴" : "직위 기준 펼치기 ▾"}</button><button class="btn small" data-lvx style="margin-left:auto">${ex ? "공문·연혁 접기 ▴" : "공문·연혁 펼치기 ▾"}</button>`;
   const oDay = (v) => opOn(v) ? `<span class="chip green">참석</span>` : `<span style="color:#b6bccb">-</span>`;
   // 12.09 분야(대분류)마다 색 계열, 그 안에서 등급(키맨 → VVIP → VIP → Special)은 점점 연하게
   const CAT_HUE = [215, 150, 28, 270, 340, 0], CAT_SAT = [60, 42, 75, 45, 55, 0], G_L = [83, 88, 92, 94.5, 96.5, 98];  // 12.09 파스텔톤
@@ -6599,8 +6603,11 @@ renderBudget();
   const num = (x) => { const t = String(x == null ? "" : x).replace(/[,\s원]/g, ""); return t === "" || !isFinite(+t) ? null : +t; };
   const str = (x) => { const t = String(x == null ? "" : x).trim(); return t === "" ? null : t; };
   const iso = (x) => { const m = String(x || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : str(x); };
-  const get = (gid) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; return csv(t).slice(1).filter((c) => c.some((v) => String(v).trim())); });
+  const get0 = (gid, key) => fetch(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}&_=${Date.now()}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { if (/^\s*</.test(t)) throw 0; const all = csv(t); if (key && all.slice(0, 5).map((r) => (r || []).join(" ")).join(" ").indexOf(key) < 0) throw 0; return all.slice(1).filter((c) => c.some((v) => String(v).trim())); });
+  // 12.11: 입금·운영 명단은 필터·접힌 묶음에 가려진 줄까지 읽도록 사이트 전용 사본 탭을 먼저 읽음 (못 읽으면 원래 탭)
+  const BMIR = { 26113002: [26121112, "입금"], 26113001: [26121113, "성명"] };
+  const get = (gid) => (BMIR[gid] ? get0(BMIR[gid][0], BMIR[gid][1]).catch(() => get0(gid)) : get0(gid));
   let last = "";
   // 예산_수입 과제명(D) · 입금 명단 예산 구분(P)에 쓰는 이름 → 사이트 내부 이름
   const KMAP = { "푸드테크학과": "서울대_푸드테크학과", "블루푸드테크학과 (학과)": "서울대_블루푸드테크학과 (학과)", "블루푸드테크학과 (현장애로)": "서울대_블루푸드테크학과 (현장애로)", "푸드테크융합전공": "서울대_인력양성", "과천시 연구지원센터": "서울대_과천센터", "연구실 졸업생": "서울대_연구실_졸업", "최고책임자과정 (재학)": "서울대_최고책임자과정", "최고책임자과정 (졸업생)": "서울대_최고책임자과정_졸업" };
