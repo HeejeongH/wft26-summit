@@ -34,7 +34,7 @@ nav{background:#fff;border-right:1px solid var(--line);padding:12px 6px;overflow
 nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:8px 8px;white-space:nowrap;border-radius:8px;text-align:left;color:var(--muted);font-weight:500}
 nav button:hover{background:var(--bg)}
 nav button.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
-#regTabs .rgt{display:inline-flex;background:#f1f3f8;border-radius:10px;padding:3px;margin-bottom:12px}#regTabs .rgt button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4b5563;padding:8px 16px;border-radius:8px;cursor:pointer}#regTabs .rgt button.on{background:#1e3a8a;color:#fff}
+#regTabs .rgt,#stTabs .rgt{display:inline-flex;background:#f1f3f8;border-radius:10px;padding:3px;margin-bottom:12px}#regTabs .rgt button,#stTabs .rgt button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4b5563;padding:8px 16px;border-radius:8px;cursor:pointer}#regTabs .rgt button.on,#stTabs .rgt button.on{background:#1e3a8a;color:#fff}
 nav .count{margin-left:auto;font-size:11px;background:var(--bg);border-radius:999px;padding:1px 8px;color:var(--muted)}
 nav button.on .count{background:#fff}
 nav .hint{font-size:11px;color:var(--muted);padding:14px 12px 0;line-height:1.5}
@@ -1083,7 +1083,6 @@ window.opDays = function (op) {
     <button data-v="tasks" style="display:none">할 일 <span class="count" id="c-tasks">0</span></button>
     <button data-v="issues" style="display:none">결정 사항 <span class="count" id="c-issues">0</span></button>
     <button data-v="guests" style="display:none">초청 명단 <span class="count" id="c-guests">0</span></button>
-    <button data-v="gongmun">공문 만들기</button>
     <button data-v="notes">메모·회의록 <span class="count" id="c-notes">0</span></button>
     <button data-v="kb" style="display:none">에이전트 지식</button>
     <button class="nav-agent" id="agentToggle">✦ AI 에이전트</button>
@@ -1092,6 +1091,7 @@ window.opDays = function (op) {
   <main>
     <div class="banner" id="roBanner">보기 전용 권한이에요. 내용을 고치려면 공유한 분에게 편집(Contributor 이상) 권한을 요청해 주세요.</div>
     <div id="regTabs" style="display:none"><h2 style="margin:0 0 10px">등록 현황</h2><div class="rgt"><button type="button" data-rt="ticket">티켓 현황</button><button type="button" data-rt="list">날짜별 참석 현황 리스트</button><button type="button" data-rt="reg">운영 명단</button></div></div>
+    <div id="stTabs" style="display:none"><h2 style="margin:0 0 10px">초청·공문 현황</h2><div class="rgt"><button type="button" data-stv="status">초청·공문 현황</button><button type="button" data-stv="gongmun">공문 만들기</button></div></div>
     <div class="banner" id="loadBanner">데이터를 아직 불러오지 못했어요. 연결 상태를 확인해 주세요.</div>
 
     <!-- HOME -->
@@ -1536,8 +1536,9 @@ function show(v) {
   if (v === "guests") v = "list";
   S.view = v;
   const lv = LV_VIEWS[v];
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v === "ticket" || v === "list" ? "reg" : v)));
-  { const rt = v === "reg" || v === "ticket" || v === "list"; $("regTabs").style.display = rt ? "" : "none"; $("lvTitle").style.display = v === "ticket" || v === "list" ? "none" : ""; document.querySelectorAll("#regTabs [data-rt]").forEach((b) => b.classList.toggle("on", b.dataset.rt === v)); }
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === (v === "kb" ? "notes" : v === "ticket" || v === "list" ? "reg" : v === "gongmun" ? "status" : v)));
+  { const rt = v === "reg" || v === "ticket" || v === "list"; $("regTabs").style.display = rt ? "" : "none"; $("lvTitle").style.display = v === "ticket" || v === "list" || v === "status" ? "none" : ""; document.querySelectorAll("#regTabs [data-rt]").forEach((b) => b.classList.toggle("on", b.dataset.rt === v)); }
+  { $("stTabs").style.display = v === "status" || v === "gongmun" ? "" : "none"; document.querySelectorAll("#stTabs [data-stv]").forEach((b) => b.classList.toggle("on", b.dataset.stv === v)); }  // 12.11: 공문 만들기는 초청·공문 현황 안 탭
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + (lv ? "live" : v)));
   $("v-live").classList.toggle("list-mode", v === "list");
   $("repWrap").style.display = v === "status" ? "" : "none";
@@ -1552,6 +1553,7 @@ function show(v) {
 function prTab(t) { document.querySelectorAll("#prTabs [data-pt]").forEach((b) => b.classList.toggle("on", b.dataset.pt === t)); $("prNews").style.display = t === "news" ? "" : "none"; $("pressDoc").style.display = t === "news" ? "none" : ""; }
 $("prTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-pt]"); if (!b) return; prTab(b.dataset.pt); history.replaceState(null, "", b.dataset.pt === "news" ? "#news" : "#press"); });
 $("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
+$("stTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-stv]"); if (b) show(b.dataset.stv); });
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v === "reg" ? "ticket" : b.dataset.v); });  // 12.09: 등록 현황은 티켓 현황 탭부터
 const startV = ((location.hash || "").slice(1)).replace(/^(tasks|issues)$/, "");
 if (["home", "program", "live", "crit", "status", "ticket", "reg", "budget", "seat", "press", "refs", "news", "list", "tasks", "issues", "guests", "gongmun", "notes", "kb"].includes(startV)) show(startV);
@@ -2198,7 +2200,7 @@ function repKeyNames() {
   const C = (typeof S !== "undefined" && S.live && S.live.C) || [];
   const row = C.find((r) => /^KEY/i.test(String((r || [])[0] || "").trim()));
   if (!row) return [];
-  return row.slice(2).flatMap((c) => String(c || "").split("\n")).map((l) => l.replace(/^[•\s]+/, "").replace(/\s*\(.*$/, "").trim()).filter(Boolean);
+  return row.slice(2).flatMap((c) => String(c || "").split("\n")).map((l) => l.replace(/^[•◦\s]+/, "").replace(/\s*\(.*$/, "").trim()).filter(Boolean);
 }
 // 내부 인원(시트 「운영 명단」 탭 1·2그룹: 연구실·학과·과천·밥스누·최고책임자과정)을 초청 현황 보고에 등급 「내부」로 넣음
 function repStaffRows(st, inv) {
@@ -5443,8 +5445,8 @@ async function tkSesPdf() {
   const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0b1733;font-family:inherit";
   const PGC = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" }, PPC = (t) => (/완료/.test(t) ? "#047857" : /예정/.test(t) ? "#b45309" : /확인 필요/.test(t) ? "#dc2626" : "#6b7280");
   const tbl = (rows, c, pay) => { const td = "padding:5px 7px;vertical-align:top;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere", th = (x, al) => `<th style="background:${c};color:#fff;text-align:${al || "left"};padding:5px 7px;font-weight:700;white-space:nowrap">${x}</th>`;
-    return `<table style="width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed"><colgroup><col style="width:30px"><col style="width:${pay ? 128 : 150}px"><col style="width:86px"><col style="width:40px"><col>${pay ? '<col style="width:176px">' : ""}</colgroup>
-      <tr>${th("No", "right")}${th("성명")}${th("등급")}${th("그룹", "center")}${th("소속 · 직책")}${pay ? th("입금") : ""}</tr>${rows.map((x, i) => `<tr style="background:${i % 2 ? "#f6f7f9" : "#fff"};border-bottom:1px solid #e9ecf2"><td style="${td};color:#9ca3af;text-align:right">${i + 1}</td><td style="${td};font-weight:700;color:#0b1733">${esc(x.n)}</td><td style="${td};font-weight:700;color:${PGC[x.grade] || "#6b7280"}">${esc(x.grade.replace("_", " "))}</td><td style="${td};text-align:center;color:#6b7280">${esc(x.grp)}</td><td style="${td};color:#374151">${esc(x.org)}</td>${pay ? `<td style="${td}"><span style="font-weight:700;color:${PPC(x.pay)}">${esc(x.pay)}</span>${x.paySub ? `<div style="font-size:9.5px;color:#9ca3af">${esc(x.paySub)}</div>` : ""}</td>` : ""}</tr>`).join("")}</table>`; };
+    return `<table style="width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed"><colgroup><col style="width:28px"><col style="width:${pay ? 146 : 160}px"><col style="width:80px"><col style="width:36px"><col>${pay ? '<col style="width:204px">' : ""}</colgroup>
+      <tr>${th("No", "right")}${th("성명")}${th("등급")}${th("그룹", "center")}${th("소속 · 직책")}${pay ? th("입금") : ""}</tr>${rows.map((x, i) => `<tr style="background:${i % 2 ? "#f6f7f9" : "#fff"};border-bottom:1px solid #e9ecf2"><td style="${td};color:#9ca3af;text-align:right">${i + 1}</td><td style="${td};font-weight:700;color:#0b1733${x.n.length <= 22 ? ";white-space:nowrap" : ""}">${esc(x.n)}</td><td style="${td};font-weight:700;color:${PGC[x.grade] || "#6b7280"}">${esc(x.grade.replace("_", " "))}</td><td style="${td};text-align:center;color:#6b7280">${esc(x.grp)}</td><td style="${td};color:#374151">${esc(x.org)}</td>${pay ? `<td style="${td};white-space:nowrap"><span style="font-weight:700;color:${PPC(x.pay)}">${esc(x.pay)}</span>${x.paySub ? `<span style="font-size:9.5px;color:#9ca3af;margin-left:5px">${esc(x.paySub)}</span>` : ""}</td>` : ""}</tr>`).join("")}</table>`; };
   const ok = take("ok"), wait = take("wait"), no = take("no"), d = new Date();
   host.innerHTML = `<div style="padding:34px 38px"><div style="font-size:22px;font-weight:800">WFT26 Summit ${TK[k][0]} ${TK[k][1]} 참석 명단</div>
     <div style="font-size:11px;color:#666;margin:3px 0 10px">${d.toLocaleString("ko-KR")} 기준 · 정원 ${TK[k][2]}석${S.tkGF !== "전체" ? " · " + esc(S.tkGF) + "만" : ""}</div>
@@ -5937,7 +5939,7 @@ function lvRenderRaw(C) {
     if (isSp && !S.critSp) { h += `<tr><td class="g-Special gcell">${esc(g.grade)}</td><td colspan="${nF}"><button class="btn" data-crit-sp style="font-size:12px;padding:3px 10px">펼치기 ▾</button></td></tr>`; return; }
     g.rows.forEach((cells, i) => {
       h += `<tr>${i === 0 ? `<td rowspan="${g.rows.length}" class="${g.grade ? "g-" + esc(String(g.grade).split(/\s/)[0]) : ""} gcell">${esc(g.grade)}${isSp ? `<div><button class="btn" data-crit-sp style="font-size:11px;padding:2px 8px;margin-top:6px">접기 ▴</button></div>` : ""}</td>` : ""}`;
-      h += isNote(cells) ? `<td colspan="${nF}" class="cnote">${esc(cells[0])}</td>` : cells.map((x, ci) => `<td${/^(KEY|VVIP|VIP|Special)/.test(g.grade) ? ' class="kline"' : ""}${(() => { const st = [/^(KEY|VVIP|VIP|Special)/.test(g.grade) ? "white-space:pre;min-width:0" : "", cells.ex ? "color:#6b7280;font-size:12px;background:#fafbfc" : ""].filter(Boolean).join(";"); return st ? ` style="${st}"` : ""; })()}>${cells.ex && ci === 0 && !x ? '<span style="font-weight:700;color:#9ca3af">예시</span>' : ""}${esc(x).replace(/\(([^()]*)\)/g, '<small style="font-size:10px;color:#a0a6b2">($1)</small>')}</td>`).join("");
+      h += isNote(cells) ? `<td colspan="${nF}" class="cnote">${esc(cells[0])}</td>` : cells.map((x, ci) => `<td${/^(KEY|VVIP|VIP|Special)/.test(g.grade) ? ' class="kline"' : ""}${(() => { const st = [/^(KEY|VVIP|VIP|Special)/.test(g.grade) ? "white-space:pre;min-width:0" : "", cells.ex ? "color:#6b7280;font-size:12px;background:#fafbfc" : ""].filter(Boolean).join(";"); return st ? ` style="${st}"` : ""; })()}>${cells.ex && ci === 0 && !x ? '<span style="font-weight:700;color:#9ca3af">예시</span>' : ""}${esc(x).replace(/\(([^()]*)\)/g, '<small style="font-size:10px;color:#a0a6b2">($1)</small>').split("\n").map((l) => /^\s*◦/.test(l) ? `<span style="color:#b0b5c0" title="주요 참석자 명단에 없음(불참)">${l.replace("◦", "•")}</span>` : l).join("\n")}</td>`).join("");
       h += `</tr>`;
     });
   });
