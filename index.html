@@ -1967,6 +1967,10 @@ function seatWrap(t, m) {
   if (out.length > 1 && seatU(out[out.length - 1]) <= 2 && !/ /.test(out[out.length - 1]) && !/[A-Za-z]/.test(out[out.length - 1])) { const l = out.pop(); out[out.length - 1] += (/\S$/.test(out[out.length - 1]) && t.includes(out[out.length - 1] + " " + l) ? " " : "") + l; }
   return out;
 }
+// 12.11 희정: 도면은 공간이 작으니 소속·직위를 최대한 줄여 씀(시트·명단은 풀네임 그대로). 괄호 부분과 「 · 」 뒤도 뺌
+const SEAT_ABBR = [[/Schr[öo]der-Kim Foundation/gi, "슈뢰더김재단"], [/Nanyang Technological University/gi, "난양공대"], [/Professor/g, "교수"], [/월드푸드테크협의회/g, "WFTC"], [/대한민국국회/g, "국회"], [/한국과학기술한림원/g, "과기한림원"],
+  [/주한유럽연합대표부/g, "EU대표부"], [/주한(\S+?)대사관/g, "$1대사관"], [/충청북도/g, "충북"], [/숙명여자대학교/g, "숙명여대"], [/대학교/g, "대"], [/정진기언론문화재단/g, "정진기재단"]];
+const seatAbbr = (o) => { let t = String(o || "").replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s+·.*$/, ""); SEAT_ABBR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/\s+/g, " ").trim(); };
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
 function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
@@ -2034,7 +2038,7 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = seatWrap(nm, lat ? (ev.gala ? 6.5 : 5.8) : 8), oL = ev.gala ? seatWrap(String(p.o || "").replace(/\s*[(（][^)）]*[)）]/g, "").trim(), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
+        const nL = seatWrap(nm, lat ? (ev.gala ? 6.5 : 5.8) : 8), oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
         const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
