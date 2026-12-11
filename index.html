@@ -2034,7 +2034,7 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = seatWrap(nm, lat ? (ev.gala ? 6.5 : 5.8) : 8), oL = ev.gala ? seatWrap(String(p.o || "").trim(), 8) : [];
+        const nL = seatWrap(nm, lat ? (ev.gala ? 6.5 : 5.8) : 8), oL = ev.gala ? seatWrap(String(p.o || "").replace(/\s*[(（][^)）]*[)）]/g, "").trim(), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
         const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
