@@ -2039,7 +2039,7 @@ function renderSeat() {
         const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
-        const off = G ? 18 : 12, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
+        const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
         lbs.push({ side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
