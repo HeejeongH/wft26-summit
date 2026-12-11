@@ -393,6 +393,31 @@ aside{display:none;border-left:1px solid var(--line);background:#fff;flex-direct
 .form textarea{min-height:90px;resize:vertical}
 .modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .modal .foot .left{margin-right:auto}
+/* 12.12 사람 카드 · 이름 클릭 연동 */
+[data-pn]{cursor:pointer}
+span[data-pn]:hover,b[data-pn]:hover{text-decoration:underline;text-decoration-color:#1d4ed8;text-underline-offset:3px}
+svg text[data-pn]:hover tspan{fill:#1d4ed8}
+.pn-hit{background:#fde68a;border-radius:4px;box-shadow:0 0 0 3px #fde68a}
+tr.pn-hit-row>td{box-shadow:inset 0 2px 0 #f59e0b,inset 0 -2px 0 #f59e0b}
+li.pn-hit-row{background:#fff7d6}
+svg text.pn-hit{box-shadow:none}svg text.pn-hit tspan{fill:#dc2626}
+svg circle.pn-hit,svg g.pn-hit>rect{stroke:#f59e0b!important;stroke-width:5px!important}
+svg g.pn-hit,svg circle.pn-hit{animation:pnPulse 1s ease-in-out 4}
+@keyframes pnPulse{50%{opacity:.35}}
+.pn-card h3{margin:0;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pn-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pn-org{color:var(--muted);font-size:13.5px;margin-top:3px}.pn-src{margin-top:7px;display:flex;gap:5px;flex-wrap:wrap}
+.pn-x{border:0;background:#f1f3f8;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:13px;color:#4b5563;flex:none}
+.pn-sec{border-top:1px solid #eef0f4;margin-top:14px;padding-top:12px}.pn-sec h4{margin:0 0 8px;font-size:12.5px;color:var(--muted);font-weight:700}
+.pn-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.pn-day{border:1px solid #e6e9f0;border-radius:8px;padding:6px 3px;text-align:center;line-height:1.25;background:#fafbfd}
+.pn-day small{display:block;font-size:10.5px;color:#9ca3af}.pn-day b{display:block;font-size:11.5px;color:#374151;word-break:keep-all}.pn-day span{display:block;font-size:12px;font-weight:700;color:#b6bccb;margin-top:3px}
+.pn-day.in{background:#e8f6ee;border-color:#b7e1c7}.pn-day.in span{color:#047857}.pn-day.out{background:#fdecec;border-color:#f5c2c2}.pn-day.out span{color:#dc2626}.pn-day.etc span{color:#b45309}
+.pn-row{display:flex;gap:10px;align-items:baseline;font-size:13.5px;padding:3px 0;flex-wrap:wrap}.pn-k{flex:none;width:92px;color:var(--muted);font-size:12.5px}
+.pn-pill{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px}
+.pn-links{border-top:1px solid #eef0f4;margin-top:14px;padding-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.pn-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .banner{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:8px 12px;font-size:12.5px;margin-bottom:14px;display:none}
@@ -1949,7 +1974,7 @@ function seatPlace(lbs) {
     if (b.side === "T" && b.top + b.h < b.sy - 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top + b.h + 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side === "B" && b.top > b.sy + 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top - 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
-    return ln + `<text class="nm" text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
+    return ln + `<text class="nm"${pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
 // 글을 한 줄 m자 안팎으로 나눔(띄어쓰기 우선, 없으면 m자씩) — 줄이지 않음
@@ -2045,12 +2070,12 @@ function renderSeat() {
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
-        lbs.push({ side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
+        lbs.push({ pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
       // 12.11 희정: 갈라 넓은 도면은 좌석을 의자 모양으로, 좌석 번호 크게(의자 등받이가 바깥쪽)
-      if (G) { dsvg += `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
+      if (G) { dsvg += `<g${p ? pnAttr(p.n, p.o) : ""} transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
           + `<text x="${sx.toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="800" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`; continue; }
-      dsvg += p ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
+      dsvg += p ? `<circle${pnAttr(p.n, p.o)} cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
                : `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7 : 6}" fill="#fff" stroke="#cfd5e1" stroke-width="1.2"><title>${t}-${k} 빈 자리</title></circle>`;
       // 자리 점 안에 좌석 번호
       dsvg += `<text x="${sx.toFixed(1)}" y="${(sy + (wide ? 3.2 : 2.8)).toFixed(1)}" text-anchor="middle" font-size="${wide ? 9 : 7.5}" font-weight="700" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`;
@@ -2059,7 +2084,7 @@ function renderSeat() {
     // 12.11 통역: 테이블 밖 별도 의자 — 1번 자리 이름표 아래에 헤드셋 표시와 함께
     if (itp && ev.gala) { const b1 = lbs.find((b) => b.side === "B"), iy = wide ? Math.max(y + 100, b1 ? b1.top + b1.h + 10 : 0) : y + 52, nm = nmSp(itp.n).replace(/\(.*?\)|（.*?）/g, "").trim();
       const f = wide ? 16 : 9, tw = (seatU("통역 " + nm) * f) + (wide ? 44 : 22), hh = wide ? 30 : 16;
-      svg += `<g><title>${t}번 테이블 통역 · ${esc(itp.n)} · ${esc(itp.o)}</title><line x1="${x}" y1="${y + (wide ? 56 : 41)}" x2="${x}" y2="${iy}" stroke="#93b4ec" stroke-width="1" stroke-dasharray="3 3"/>
+      svg += `<g${pnAttr(itp.n, itp.o)}><title>${t}번 테이블 통역 · ${esc(itp.n)} · ${esc(itp.o)}</title><line x1="${x}" y1="${y + (wide ? 56 : 41)}" x2="${x}" y2="${iy}" stroke="#93b4ec" stroke-width="1" stroke-dasharray="3 3"/>
         <rect x="${(x - tw / 2).toFixed(1)}" y="${iy}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.2"/>
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
@@ -2079,19 +2104,20 @@ function renderSeat() {
       const nNa = ppl.filter((p) => p.na).length;
       return `<h3>전체 명단 <span style="color:var(--muted);font-weight:400;font-size:13px">${ppl.length - nNa}명${nNa ? ` <span style="color:#dc2626">+ 참석 아닌데 자리 있음 ${nNa}명</span>` : ""}</span></h3><div style="max-height:640px;overflow:auto"><table class="seat-all" style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed"><colgroup><col style="width:96px"><col><col style="width:56px"></colgroup>` +
         `<tr style="position:sticky;top:0;background:#fff"><th style="text-align:left;padding:4px 6px">성명</th><th style="text-align:left;padding:4px 6px">소속</th><th style="padding:4px 6px;width:56px">테이블</th></tr>` +
-        ppl.map((p) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.n)}"><span style="color:${SEAT_GC[seatGK(p.g)]}">●</span> ${esc(nmSp(p.n))}</td><td style="padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.na ? "자리는 있지만 명단에서 이 날 참석이 아님 · " : "")}${esc(p.o || "")}">${p.na ? `<b style="color:#dc2626">참석 아님</b> ` : ""}${esc(p.o || "")}</td><td style="padding:4px 6px;text-align:center;font-weight:700">${esc(p.tb || "")}</td></tr>`).join("") + `</table></div>`;
+        ppl.map((p) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.n)}"><span style="color:${SEAT_GC[seatGK(p.g)]}">●</span> <span${pnAttr(p.n, p.o)}>${esc(nmSp(p.n))}</span></td><td style="padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.na ? "자리는 있지만 명단에서 이 날 참석이 아님 · " : "")}${esc(p.o || "")}">${p.na ? `<b style="color:#dc2626">참석 아님</b> ` : ""}${esc(p.o || "")}</td><td style="padding:4px 6px;text-align:center;font-weight:700">${esc(p.tb || "")}</td></tr>`).join("") + `</table></div>`;
     }
     const st = T[sel] || {};
     return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).filter((k) => k !== "9").length}/8명</span></h3><ul class="seat-list">` +
-      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
+      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
   })();
   // 12.09 모바일: 도면 아래에 테이블별 앉은 사람 카드(2열) — 누르면 그 테이블 선택
   const mcards = `<div class="seat-mcards">${order.filter((t) => Object.keys(T[t] || {}).length || order.indexOf(t) < need).map((t) => { const st = T[t] || {}, n = Object.keys(st).filter((k) => k !== "9").length;
-    return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> ${esc(nmSp(st[k].n))} <span class="og">${esc(st[k].o)}</span></div>`).join("") + (st[9] ? `<div><span style="color:#2f6fd6">통역</span> ${esc(nmSp(st[9].n))} <span class="og">${esc(st[9].o)}</span></div>` : "") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
+    return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> <span${pnAttr(st[k].n, st[k].o)}>${esc(nmSp(st[k].n))}</span> <span class="og">${esc(st[k].o)}</span></div>`).join("") + (st[9] ? `<div><span style="color:#2f6fd6">통역</span> <span${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</span> <span class="og">${esc(st[9].o)}</span></div>` : "") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
     <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${svg}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+  if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
 document.addEventListener("click", (e) => {
@@ -2099,6 +2125,100 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest && e.target.closest("#seatBoard [data-st]"); if (t) { const n = t.dataset.st; S.seatSel = S.seatSel === n ? 0 : n; renderSeat(); }
 });
 { const wk = () => (window.innerWidth <= 640 ? 0 : (($("seatBoard") || {}).clientWidth || 0) >= 900 ? 2 : 1); let w0 = wk(); window.addEventListener("resize", () => { const w = wk(); if (w !== w0) { w0 = w; try { renderSeat(); } catch (e) {} } }); }
+
+/* ---------- 12.12 사람 카드 (희정 「서로 클릭하면 연동이 되면 좋겠어요」) ----------
+   어느 화면에서든 이름(data-pn)을 누르면 그 사람의 등급·참석일·자리·입금·공문을 한 장에 보여 주고, 거기서 자리배치·참석 리스트·티켓 현황·운영 명단의 그 사람 줄로 바로 넘어감.
+   사람은 이름(normName)으로 맞추고, 같은 이름이 여럿이면 소속(data-po)이 같은 줄을 먼저 씀 */
+function pnAttr(n, o) { return normName(n) ? ` data-pn="${esc(n)}"${o ? ` data-po="${esc(String(o).slice(0, 60))}"` : ""}` : ""; }
+window.WFT_PN = pnAttr;
+const PN_SES = [["12/15", "갈라디너"], ["12/16", "개막식"], ["12/16", "개막 오찬"], ["12/16", "오후 세션"], ["12/17", "특별세션"], ["12/17", "2일차 오찬"], ["12/17", "오후 세션"]];
+function pnFind(name, org) {
+  const L = S.live || {}, k = normName(name), nm = String(name || "").trim(), raw = (x) => String(x || "").replace(/\s/g, ""), par = (x) => /[(（][^)）]+[)）]/.test(String(x || ""));
+  // 같은 이름: 괄호로 구분해 둔 이름(「이정민(경상북도)」)은 글자가 똑같거나 소속이 같을 때만 같은 사람으로 봄
+  const ok = (n, o) => normName(n) === k && (raw(n) === raw(nm) || (!par(n) && !par(nm)) || (!!org && orgSame(org, String(o || ""))));
+  const pick = (xs, nOf, oOf) => { if (xs.length < 2) return xs[0] || null; const ex = xs.filter((x) => raw(nOf(x)) === raw(nm)), c = ex.length ? ex : xs; return (org && c.find((x) => orgSame(org, String(oOf(x) || "")))) || c[0]; };
+  const Ms = (L.M || []).filter((m) => ok(m.name, m.org)), m = pick(Ms, (x) => x.name, (x) => x.org);
+  const ags = (L.ag || []).filter((r) => ok(r[1], r[2])), r = pick(ags, (x) => x[1], (x) => x[2]);
+  const ops = (L.st || []).filter((x) => ok(x[1], x[2]));
+  const stg = ((window.WFT_BD && window.WFT_BD.stage) || []).filter((x) => ok(x.E, x.F));
+  const seats = (L.seat || []).filter((s) => ok(s[3], s[4]));
+  const h = (L.H || []).find((x) => normName(x.name) === k && (!m || normOrg(x.org) === normOrg(m.org))) || null;
+  return { k, name: (m && m.name) || (r && r[1]) || (ops[0] && ops[0][1]) || nm, m, h, r, ops, stg, seats, same: Math.max(Ms.length, new Set(ags.map((x) => normOrg(x[2]))).size) };
+}
+function pnDays(P) {  // 세션 7칸: 취합 명단 ●(최종 확정) → 운영 명단 체크 → 초청 명단 회신 순으로 봄
+  const opOn = (v) => v === true || /^(true|참석|●|o|y)$/i.test(String(v || "").trim());
+  return PN_SES.map((_, i) => {
+    if (P.r && P.r[4 + i] === "●") return "참석";
+    if (P.ops.some((x) => opOn(x[3 + i]))) return "참석";
+    const v = String((P.m && P.m.days[i] && P.m.days[i].v) || "").trim();
+    return v || "";
+  });
+}
+function pnHtml(P) {
+  const m = P.m, r = P.r, days = pnDays(P), any = m || r || P.ops.length || P.stg.length || P.seats.length;
+  const org = m ? [m.org, m.title].filter(Boolean).join(" ") : r ? r[2] : P.ops[0] ? P.ops[0][2] : P.stg[0] ? [P.stg[0].F, P.stg[0].G].filter(Boolean).join(" ") : P.seats[0] ? P.seats[0][4] : "";
+  const grade = m ? (m.gfull || m.grade) : "";
+  const src = [m ? "초청 명단" : "", P.ops.length || P.stg.length ? "운영 명단" : "", r && /입금 명단/.test(r[0] || "") ? "입금 명단" : "", r && /참가|설문/.test(r[0] || "") ? "참가 등록" : ""].filter(Boolean);
+  const sec = (t, inner) => `<div class="pn-sec"><h4>${t}</h4>${inner}</div>`;
+  const go = (act, label) => `<button type="button" class="btn small" data-pgo="${esc(act)}">${label} →</button>`;
+  // 참석일
+  const dayH = `<div class="pn-days">${PN_SES.map(([d, n], i) => { const v = days[i], c = /^참석/.test(v) ? "in" : v === "불참" ? "out" : v ? "etc" : ""; return `<div class="pn-day ${c}"><small>${d}</small><b>${n}</b><span>${esc(v || "–")}</span></div>`; }).join("")}</div>`;
+  // 자리
+  const seatH = SEAT_EV.map((ev, i) => { const ss = P.seats.filter((s) => s[0] === ev.k), on = /^참석/.test(days[ev.d] || "");
+    if (!ss.length && !on) return "";
+    return `<div class="pn-row"><span class="pn-k">${esc(ev.label)}</span>${ss.length ? ss.map((s) => `<b>${esc(s[1])}번 테이블 ${s[2] === "9" ? "통역석" : esc(s[2]) + "번 자리"}</b> ${go("seat:" + i + ":" + s[1], "도면에서 보기")}`).join("<br>") : `<span style="color:#b45309">참석인데 아직 자리가 없어요</span> ${go("seat:" + i + ":", "자리배치 열기")}`}</div>`; }).join("");
+  // 입금
+  let pay = null; try { pay = tkPayOf(r ? { n: r[1], o: r[2], t: "", g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r } : { n: P.name, o: m ? m.org : org, t: m ? m.title : "", g: grade }); } catch (e) {}
+  const won = (n) => Number(n || 0).toLocaleString("ko-KR");
+  const stg = P.stg.filter((x) => !x.dup), ck = (v, na) => (v ? `<b style="color:#047857">완료</b>` : na ? `<span style="color:#9ca3af">불필요</span>` : `<span style="color:#b45309">아직</span>`);
+  const payH = (pay && (r || m || stg.length) ? `<div class="pn-row"><span class="pn-k">등록비</span><span class="pn-pill" style="color:${pay.c};background:${pay.c}1a">${esc(pay.t)}</span>${pay.amt ? ` <b style="color:${pay.c}">${won(pay.amt)}원</b>` : ""}${pay.sub ? ` <span style="color:#9ca3af;font-size:12px">${esc(pay.sub)}</span>` : ""}</div>` : "")
+    + stg.map((x) => `<div class="pn-row"><span class="pn-k">운영 명단</span><span>${esc([x.D, x.st].filter(Boolean).join(" · "))}<br><span style="font-size:12.5px;color:#4b5563">교수님 통화 ${ck(x.call, x.callNA)} · 담당자 안내 ${ck(x.told, x.toldNA)} · 등록 ${ck(x.reg)}${/^\d/.test(String(x.V || "")) && Number(String(x.V).replace(/[^\d]/g, "")) ? ` · 목표액 ${esc(String(x.V))}` : ""}</span></span></div>`).join("");
+  // 초청·공문
+  const invH = m ? `<div class="pn-row"><span class="pn-k">공문</span>${m.sent === "발송완료" ? `<span class="chip green">발송완료${m.sentDate ? " " + esc(m.sentDate) : ""}</span>` : `<span class="chip">${esc(m.sent || "미발송")}</span> ${go("gm", "공문 만들기")}`}
+      <span class="chip ${m.attend === "참석확정" ? "green" : m.attend === "불참" ? "red" : ""}">${esc(m.attend === "참석확정" ? "참석 회신" : m.attend || "회신 미정")}</span></div>`
+    + (m.role ? `<div class="pn-row"><span class="pn-k">초청역할</span><span>${esc(m.role)}</span></div>` : "")
+    + ((() => { const c = (v) => { v = String(v || "").trim(); return /^[-–0]?$/.test(v) ? "" : v; }, w = [c(m.withN) && c(m.withN) + "명", c(m.withWho)].filter(Boolean).join(" · "); return w ? `<div class="pn-row"><span class="pn-k">동행</span><span>${esc(w)}</span></div>` : ""; })())
+    + (m.note ? `<div class="pn-row"><span class="pn-k">비고</span><span style="color:#4b5563">${esc(m.note.slice(0, 160))}</span></div>` : "") : "";
+  const links = [m || P.ops.length ? go("list", "참석 리스트에서 보기") : "", r && days.some((v) => /^참석/.test(v)) ? go("ticket:" + days.findIndex((v) => /^참석/.test(v)), "티켓 현황에서 보기") : "", P.stg.length ? go("reg", "운영 명단에서 보기") : ""].filter(Boolean).join("");
+  return `<div class="pn-card" data-pnk="${esc(P.name)}" data-pno="${esc(m ? m.org : (r && r[2]) || "")}">
+    <div class="pn-head"><div><h3>${esc(nmSp(P.name))} ${grade ? gchip(m.grade, m.gfull) : ""}</h3><div class="pn-org">${esc(org || "")}${m && m.field ? ` · ${esc(m.field)}` : ""}</div>
+      <div class="pn-src">${src.map((x) => `<span class="chip blue">${x}</span>`).join(" ")}${P.same > 1 ? ` <span class="chip amber">같은 이름 ${P.same}명 · 소속으로 구분</span>` : ""}</div></div>
+      <button type="button" class="pn-x" data-pgo="close" aria-label="닫기">✕</button></div>
+    ${!any ? `<div class="empty">명단에서 이 이름을 찾지 못했어요.</div>` : sec("참석일", dayH) + (seatH ? sec("자리", seatH) : "") + (payH ? sec("등록·입금", payH) : "") + (invH ? sec("초청·공문", invH) : "")}
+    ${links ? `<div class="pn-links">${links}</div>` : ""}</div>`;
+}
+function pnOpen(name, org) { if (!S.live) { toast("명단을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요."); return; } openModal(pnHtml(pnFind(name, org))); }
+window.WFT_PN_OPEN = pnOpen;
+// 넘어간 화면에서 그 사람 줄·자리를 노랗게 표시하고 화면 가운데로
+function pnMark(rootId, k, tries, quiet) {
+  const root = $(rootId); let first = null;
+  if (root) root.querySelectorAll("[data-pn]").forEach((el) => { if (normName(el.dataset.pn) !== k) return; el.classList.add("pn-hit"); const tr = el.closest("tr,li"); if (tr) tr.classList.add("pn-hit-row"); if (!first) first = el; });
+  if (quiet) return !!first;
+  if (first) { try { (first.closest("tr,li") || first).scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} return true; }
+  if ((tries || 0) < 12) setTimeout(() => pnMark(rootId, k, (tries || 0) + 1), 250);
+  return false;
+}
+function pnGo(act, name, org) {
+  const k = normName(name), a = String(act).split(":");
+  closeModal();
+  if (a[0] === "seat") { S.seatEv = +a[1] || 0; S.seatSel = 0; S.pnHit = { k, at: Date.now() }; show("seat"); setTimeout(() => { renderSeat(); pnMark("seatBoard", k); }, 30); }
+  else if (a[0] === "list") {  // 지금 거른 조건에 그 사람이 없으면 조건을 풀고 찾음
+    show("list");
+    setTimeout(() => { const has = () => [...$("lvBody").querySelectorAll("[data-pn]")].some((el) => normName(el.dataset.pn) === k);
+      if (!has()) { S.liveQ.h = {}; S.liveLimit = 100000; renderLive(); }
+      pnMark("lvBody", k); }, 60);
+  }
+  else if (a[0] === "ticket") { S.tkSes = Math.max(0, +a[1] || 0); S.tkGF = "전체"; S.tkCol = "ok"; show("ticket"); setTimeout(() => { renderLive(); const box = $("lvBody").querySelector('[data-tkbox="ok"]'); pnMark("lvBody", k); if (box) { const el = [...box.querySelectorAll("[data-pn]")].find((x) => normName(x.dataset.pn) === k); if (el) { el.classList.add("pn-hit"); el.scrollIntoView({ block: "center" }); } } }, 60); }
+  else if (a[0] === "reg") { show("reg"); setTimeout(() => { if (typeof window.WFT_STQ === "function") window.WFT_STQ(String(name).replace(/\(.*?\)/g, "").trim()); pnMark("stBoard", k); }, 60); }
+  else if (a[0] === "gm") { const P = pnFind(name, org), m = P.m; if (m) { gmOpenFor({ grade: m.grade, name: m.name, org: m.org, title: m.title, role: m.role, field: m.field }); toast(`${m.name} 공문을 채웠어요.`); } }
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest && e.target.closest("[data-pgo]");
+  if (g) { const c = g.closest(".pn-card"); e.stopPropagation(); if (g.dataset.pgo === "close") closeModal(); else pnGo(g.dataset.pgo, c ? c.dataset.pnk : "", c ? c.dataset.pno : ""); return; }
+  const t = e.target.closest && e.target.closest("[data-pn]"); if (!t || (e.target.closest("a,button,input,select,textarea,summary"))) return;
+  e.stopPropagation(); e.preventDefault(); pnOpen(t.dataset.pn, t.dataset.po || "");
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("modal").querySelector(".pn-card")) closeModal(); });
 function renderPrep() {
   try { renderDash(); } catch (e) {}
   const el = $("prepBoard"); if (!el) return;
@@ -2404,7 +2524,7 @@ const agDay = (r, D) => D[2].some((k) => agOn(r, k));
 // 펼친 명단: 사람마다 위 표와 같은 칸에 한 줄 (이름 옆에 입금 여부만), 그룹 줄을 누르면 열고 닫음
 let AG_SEQ = 0;
 const agPersonRows = (ys, id, cellsOf) => [...ys].sort((a, b) => (grpOrd(a.r[1]) - grpOrd(b.r[1])) || String(a.r[1]).localeCompare(String(b.r[1]), "ko")).map((x) => { const pay = agPay(x.r);
-  return `<tr data-of="${id}" style="display:none;background:#fff"><td style="padding:3px 8px 3px 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.r[1] + " · " + (x.r[2] || ""))}"><span style="font-size:12.5px">${esc(x.r[1])}</span>${pay ? ` <small style="color:${pay === "입금완료" ? "#047857" : "#b45309"};font-size:10.5px">${esc(pay)}</small>` : ""}${agGrp(x.r)[0] === GRP_ETC && x.r[2] ? ` <small style="color:#8a94a6;font-size:10.5px">${esc(x.r[2])}</small>` : ""}</td>${cellsOf(x)}</tr>`; }).join("");
+  return `<tr data-of="${id}" style="display:none;background:#fff"><td style="padding:3px 8px 3px 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.r[1] + " · " + (x.r[2] || ""))}"><span style="font-size:12.5px"${pnAttr(x.r[1], x.r[2])}>${esc(x.r[1])}</span>${pay ? ` <small style="color:${pay === "입금완료" ? "#047857" : "#b45309"};font-size:10.5px">${esc(pay)}</small>` : ""}${agGrp(x.r)[0] === GRP_ETC && x.r[2] ? ` <small style="color:#8a94a6;font-size:10.5px">${esc(x.r[2])}</small>` : ""}</td>${cellsOf(x)}</tr>`; }).join("");
 const agDot = (on, dl) => `<td class="${dl ? "dl" : ""}" style="text-align:center;color:#047857;font-size:11px">${on ? "●" : ""}</td>`;
 // 결제 상태: 입금 명단 N열 (이름 + 소속 앞 2글자로 찾음)
 function agPay(r) {
@@ -5432,7 +5552,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
   const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
   const payTag = (x) => (x.pay ? `<div style="margin-top:3px"><span style="font-size:11px;font-weight:700;color:${x.pay.c};background:${x.pay.c}1a;border-radius:5px;padding:1px 6px">${esc(x.pay.t)}</span>${x.pay.amt ? `<span style="font-size:11.5px;font-weight:700;color:${x.pay.c};margin-left:5px">${Number(x.pay.amt).toLocaleString("ko-KR")}원</span>` : ""}${x.pay.sub ? `<span style="font-size:11px;color:#9ca3af;margin-left:5px">${esc(x.pay.sub)}</span>` : ""}</div>` : "");
-  const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733">${esc(x.n)}${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div>${payTag(x)}</div>`;
+  const prow = (x) => `<div style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(x.n)}</span>${chip(x)} <span style="font-size:10.5px;font-weight:700;color:${GCL[x.g] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.g || "미정")}</span></div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div>${payTag(x)}</div>`;
   const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m) }; });
   const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
   okX.sort((a, b) => gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
@@ -5927,18 +6047,18 @@ function lvRenderHwp(L) {
   const invRow = ({ h, m, st, bs, host, _c, _g, _k }) => { const mc = lvMasterCells(m, L.H.indexOf(h)); return bs ? `<tr class="st-bs">
     ${sw(`<td class="pos g-cat" style="${catBg(_c, 5)}" title="${esc(h.field || "")}">${esc(h.field)}</td>`, `<td style="text-align:center;font-weight:600">동행</td>`)}
     ${pv ? `<td class="pos">${host ? "└ " + esc(host) + " 동행" : ""}</td>` : ""}
-    <td class="nm">${!pv && host ? `<span style="font-weight:400">└ </span>` : ""}${esc(h.name)}${!pv && host && !String(h.name).includes(host) ? `<span style="font-weight:400;font-size:11px"> (${esc(host)} 동행)</span>` : ""}</td>
+    <td class="nm">${!pv && host ? `<span style="font-weight:400">└ </span>` : ""}<span${pnAttr(h.name, h.org)}>${esc(h.name)}</span>${!pv && host && !String(h.name).includes(host) ? `<span style="font-weight:400;font-size:11px"> (${esc(host)} 동행)</span>` : ""}</td>
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}">${esc(h.org)}${h.title && h.title !== h.org ? " " + esc(h.title) : ""}</td>
     <td></td>${mc.days}${ex ? mc.sent + `<td class="bio"></td>` : ""}</tr>` : `<tr class="st-${st} rowc" style="--rowbg:${catC(_c, _g)}">
     ${sw(`<td class="pos g-cat" style="${catBg(_c, _g)}font-weight:600" title="${esc(h.field || "")}">${esc(h.field)}</td>`, `<td class="${h.grade ? "g-" + esc(h.grade) : "g-none"}" style="${catBg(_c, _g)}font-weight:800;text-align:center">${esc(gFull(h) || "미정")}${_k ? `<div style="font-size:10.5px;font-weight:700;color:#b45309">★ 키맨</div>` : ""}</td>`)}
     ${pv ? `<td class="pos" title="${esc(h.pos || "")}">${h.pos ? esc(h.pos) : `<span style="color:var(--red)">비어 있음</span>`}</td>` : ""}
-    <td class="nm">${esc(h.name)}</td>
+    <td class="nm"><span${pnAttr(h.name, h.org)}>${esc(h.name)}</span></td>
     <td class="org" title="${esc([h.org, h.title].filter(Boolean).join(" "))}"><b style="font-weight:600">${esc(h.org)}</b>${h.title ? ` <span style="color:var(--muted)">${esc(h.title)}</span>` : ""}</td>
     <td style="text-align:center">${esc(h.role)}</td>${mc.days}${ex ? mc.sent + `<td class="bio">${esc(h.bio)}</td>` : ""}</tr>`; };
   const opRow = ({ o, gi, st }) => `<tr class="st-${st} rowc" style="--rowbg:${catC(5, 5)}">
     ${sw(`<td class="pos" title="${esc(o[0] || "")}">${esc(o[0] || "")}</td>`, `<td style="font-weight:800;text-align:center;color:#1d4ed8;white-space:nowrap">${esc(GRPS[gi] || "기타")} <span style="font-size:10.5px;font-weight:500;color:var(--muted)">운영</span></td>`)}
     ${pv ? `<td><span style="color:#b6bccb">-</span></td>` : ""}
-    <td class="nm">${esc(o[1])}</td>
+    <td class="nm"><span${pnAttr(o[1], o[2])}>${esc(o[1])}</span></td>
     <td class="org" title="${esc(o[2] || "")}"><b style="font-weight:600">${esc(o[2] || "")}</b></td>
     <td style="text-align:center"></td><td class="mc">${oDay(o[3])}</td><td class="mc">${oDay(o[4])}</td><td class="mc">${oDay(o[7])}</td>${ex ? `<td class="mc"><span style="color:#b6bccb">-</span></td><td class="bio"></td>` : ""}</tr>`;
   return lvFilters("h", L, L.H) + legend + `<div class="lv-cnt" style="display:flex;align-items:center;gap:6px">${rows.length - nBs}명${nBs ? ` (+ 동행 배석 없음 ${nBs}명)` : ""}<button class="btn small" data-lvcap style="margin-left:auto" title="지금 고른 조건 그대로 표 전체(아래 줄까지)를 PNG로 저장">🖼 이미지로 저장</button>${tog.replace('style="margin-left:auto"', "")}</div>
@@ -6298,6 +6418,7 @@ const w = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 const eok = (n) => { const v = Math.abs(Number(n) || 0), s = n < 0 ? "−" : ""; return v >= 1e8 ? s + (v / 1e8).toFixed(2).replace(/\.?0+$/, "") + "억" : v >= 1e4 ? s + Math.round(v / 1e4).toLocaleString("ko-KR") + "만" : s + w(v); };
 const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+window.WFT_BD = BD; const PN = (n, o) => (typeof window.WFT_PN === "function" ? window.WFT_PN(n, o) : "");
 const F = { stCat: "", stSt: "", stQ: "", cat: "", tab: "inc", incCat: "", incState: "", expCat: "", expState: "" }, OPEN = new Set();
 const regKey = (n) => String(n || "").replace(/\s*-\s*개별등록$/, "(개별)").replace(/\s/g, "");
 const regOf = (r) => {  // 「입금 명단」 P열 예산 구분 전체(_pk)와 같은 줄이 있으면 그 줄로, 없으면 앞부분(등록구분)으로
@@ -6335,7 +6456,7 @@ const deptChips = () => ""; // 학과 표시(푸드테크·블루푸드) 끔 —
 function regList(rg, key, nd, ind, nc) {  // 펼친 명단: 바깥 표의 예정·입금·잔액·상태 칸에 맞춰 줄로 넣음
   nd = nd || []; ind = ind || 36; nc = nc || 5; const dp = (key && !BD._pay && DUP[key]) || []; const ex = sum(rg, "입금예정액") + feeSum(nd), pd = sum(rg, "입금액"), rt = key && (BD.regTask || {})[key], SN = BD.starNames || {};
   const head = `<tr class="bd-det"><td colspan="${nc}" style="padding:6px 9px 4px ${ind}px;border-bottom:1px solid var(--line)"><div class="bd-sub" style="margin:0">${rg.length + nd.length}명${dp.length ? ` (+ 중복 ${dp.length}명)` : ""} · 예정 ${w(ex)}원 · 입금 ${w(pd)}원${ex - pd > 0 ? ` · <b class="bd-bad">미입금 ${w(ex - pd)}원</b>` : ""}${nd.filter((x) => !x.free && !x.bob && !x.ops).length ? ` <span style="color:#dc2626">(확인 필요 ${nd.filter((x) => !x.free && !x.bob && !x.ops).length}명 포함 · 하루 100만원 기준)</span>` : ""}${nd.some((x) => x.free) ? ` <span style="color:#6b7280">(${e((nd.find((x) => x.free) || {}).freeLabel || "무료")} ${nd.filter((x) => x.free).length}명)</span>` : ""}${(() => { const L2 = [...new Set([...rg.map((x) => x._star), ...nd.map((x) => SN[x.n])].filter(Boolean))]; return L2.length ? ` <span style="color:#d97706">· ★ ${L2.map(e).join(" / ")}</span>` : ""; })()}${rt ? ` <span style="margin-left:8px;color:#6b7280">(과제별: ${rt.map(([n, a]) => `${e(n)} ${w(a)}`).join(" · ")})</span>` : ""}</div></td></tr>`;
-  const nm = (NO, n, extra, o, dim) => `<td style="padding:5px 9px 5px ${ind}px"><div style="display:flex;align-items:baseline;gap:10px;font-size:12.5px;${dim ? "color:#9ca3af;" : ""}"><span style="flex:none;width:22px;color:#9ca3af;text-align:right">${NO}</span><span style="flex:none;width:210px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(n)}${extra || ""}${phChip(n)}</span><span style="color:${dim ? "#9ca3af" : "#4b5563"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(o)}</span></div></td>`;
+  const nm = (NO, n, extra, o, dim) => `<td style="padding:5px 9px 5px ${ind}px"><div style="display:flex;align-items:baseline;gap:10px;font-size:12.5px;${dim ? "color:#9ca3af;" : ""}"><span style="flex:none;width:22px;color:#9ca3af;text-align:right">${NO}</span><span style="flex:none;width:210px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span${PN(n, o)}>${e(n)}</span>${extra || ""}${phChip(n)}</span><span style="color:${dim ? "#9ca3af" : "#4b5563"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(o)}</span></div></td>`;
   const sm = (v, c) => `<td class="bd-r" style="padding:5px 9px;font-size:12.5px;${c ? "color:" + c : ""}">${v}</td>`;
   const tagH = (t) => ` <span style="font-size:10.5px;font-weight:600;color:#6b7280;background:#f1f3f8;border-radius:5px;padding:0 5px">${e(t)}</span>`;
   const it = [...rg.map((x) => { const a = Number(x["입금예정액"]) || 0, p = Number(x["입금액"]) || 0; return { a: a || p, tbd: /이름 미정|○○○|OOO|^\(미정\)$/.test(x._disp || x["성명"]), h: (NO) => `<tr class="bd-det" style="background:#fbfcfe">${nm(NO, x._disp || x["성명"], (x._tag ? tagH(x._tag) : "") + (x._star ? ` <span style="color:#d97706" title="${e(x._star)}">★</span>` : ""), [x["소속"], x["직급"]].filter(Boolean).join(" "))}${sm(w(a), a ? "" : "#9ca3af")}${sm(w(p), p ? "var(--ok)" : "#9ca3af")}${sm(w(Math.max(0, a - p)), a - p > 0 ? "#b91c1c" : "#9ca3af")}<td style="padding:5px 9px;white-space:nowrap">${x["현황"] === "입금완료" ? pill("입금완료", "#2f6b2a") : /미입금/.test(x["현황"] || "") ? pill("입금 예정", "#b45309") : x["현황"] ? pill(e(x["현황"]), "#6b7280") : ""}${x["입금일"] ? ` <span style="font-size:10.5px;color:#9ca3af">${e(String(x["입금일"]).slice(5).replace("-", "/"))}</span>` : ""}</td></tr>` }; }),
@@ -6440,7 +6561,7 @@ function stageTable() {
   const funnel = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${box("① 명단", n, "#6b7280", "납부 대상 (사람 기준)")}${arrow}${box("② 교수님 통화완료", cnt("call"), "#1d4ed8", `연락 필요 ${needC}명 중 ${pct(cnt("call"), needC)}%`)}${box("담당자 안내", cnt("told"), "#7c3aed", `안내 필요 ${needT}명 중 ${pct(cnt("told"), needT)}%`)}${arrow}${box("③ 등록", cnt("reg"), "#b45309", "입금 명단에 있음 · " + pct(cnt("reg"), n) + "%")}${box("입금", cnt("pay"), "#047857", "입금완료·무료 · 등록 중 " + pct(cnt("pay"), cnt("reg")) + "%")}</div>`;
   const rows = stageRows(), ck = (v, c, na, dup) => (dup ? `<span style="color:#9ca3af;font-size:11.5px">(중복)</span>` : v ? `<span style="color:${c};font-weight:800">☑</span>` : na ? `<span style="color:#9ca3af;font-size:11.5px">불필요</span>` : `<span style="color:#d1d5db">☐</span>`);
   const regC = (x) => (x.paid ? pill("입금완료", "#047857") : x.free ? pill("무료", "#6b7280") : x.reg ? pill("등록 · 미입금", "#b45309") : `<span style="color:#d1d5db">—</span>`);
-  const rowH = (x, no, ind) => `<tr${ind ? ' class="bd-mem"' : ""}${x.dup ? ' style="color:#9ca3af"' : x.dong ? ' style="color:#6b7280"' : ""}><td class="bd-z" style="width:28px;text-align:right">${no}</td><td class="bd-m" style="white-space:nowrap;${ind ? "padding-left:22px;font-weight:500" : ""}">${e(x.E)}</td><td style="font-size:12px;color:#1e3a8a;white-space:nowrap">${e(subOf(x))}</td><td style="font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${e([x.F, x.G].filter(Boolean).join(" "))}">${e([x.F, x.G].filter(Boolean).join(" "))}</td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center"></td><td class="bd-r bd-z"${coop(x) ? ' style="color:#2563eb"' : ""}>${/^\d/.test(x.V) ? cTag(x) + w(num0(x.V)) : e(x.V)}</td><td class="bd-r bd-z">${!ind && x.reg && x.amt && !x.dup ? w(x.amt) : ""}</td><td class="bd-r bd-z" style="color:#047857">${!ind && x.paid && x.amt && !x.dup ? w(x.amt) : ""}</td><td>${x.dup ? '<span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span>' : regC(x)}</td></tr>`;
+  const rowH = (x, no, ind) => `<tr${ind ? ' class="bd-mem"' : ""}${x.dup ? ' style="color:#9ca3af"' : x.dong ? ' style="color:#6b7280"' : ""}><td class="bd-z" style="width:28px;text-align:right">${no}</td><td class="bd-m" style="white-space:nowrap;${ind ? "padding-left:22px;font-weight:500" : ""}"><span${PN(x.E, x.F)}>${e(x.E)}</span></td><td style="font-size:12px;color:#1e3a8a;white-space:nowrap">${e(subOf(x))}</td><td style="font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${e([x.F, x.G].filter(Boolean).join(" "))}">${e([x.F, x.G].filter(Boolean).join(" "))}</td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center"></td><td class="bd-r bd-z"${coop(x) ? ' style="color:#2563eb"' : ""}>${/^\d/.test(x.V) ? cTag(x) + w(num0(x.V)) : e(x.V)}</td><td class="bd-r bd-z">${!ind && x.reg && x.amt && !x.dup ? w(x.amt) : ""}</td><td class="bd-r bd-z" style="color:#047857">${!ind && x.paid && x.amt && !x.dup ? w(x.amt) : ""}</td><td>${x.dup ? '<span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span>' : regC(x)}</td></tr>`;
   // 12.08: 대분류 안에서 교수(목표액 있는 납부자)별로 묶고, 그 아래 동행(초청자)·같은 세부 구분 사람을 붙임
   const coop = (x) => /^2단계/.test(x.st || ""), cTag = (x) => (coop(x) ? `<span style="font-size:10px;font-weight:700;color:#2563eb;background:#e8effd;border-radius:4px;padding:0 4px;margin-right:4px">협조</span>` : "");
   const isLead = (x) => x.V === "(연사)" || (/^\d/.test(x.V) && num0(x.V) > 0);  // (중복) 줄도 목표액이 있으면 번호 붙여 시트 순서대로 (회색)
@@ -6458,9 +6579,9 @@ function stageTable() {
     return `<b>${x.Q}장</b>${off ? `<div style="font-size:10.5px;font-weight:700;color:#c2410c;background:#fff1e6;border-radius:4px;padding:0 4px;display:inline-block;margin-top:1px" title="약속 매수와 등록(입금 명단) 매수가 달라요">등록 ${rk}장</div>` : `<div style="font-size:10.5px;color:#047857">등록 일치</div>`}`; };
   const naLast = (a) => [...a.filter((x) => !(x.callNA || x.toldNA)), ...a.filter((x) => x.callNA || x.toldNA)];  // 연락 「불필요」는 묶음 맨 밑으로
   const leadRow = (g, gi) => { const all = [g.lead, ...g.mem].filter((x) => !x.dup), n = all.length, pd = all.filter((x) => x.paid).reduce((t, x) => t + x.amt, 0), rg = all.filter((x) => x.reg).reduce((t, x) => t + x.amt, 0), x = g.lead;
-    if (x.V === "(연사)" && !g.mem.length) return `<tr style="background:#f5f7fd${x.dup ? ";color:#9ca3af" : ""}"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center"></td><td class="bd-r" style="color:#6b7280">(연사)</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">등록비 없음</span></td></tr>`;
-    if (x.dup && !n) return `<tr style="background:#fafafa;color:#9ca3af"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#93a3c8">${e(subOf(x))}</span></td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td style="text-align:center;font-size:12px">${qCell(x)}</td><td class="bd-r">${w(num0(x.V))}</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span></td></tr>`;
-    return `<tr style="background:#f5f7fd"><td colspan="4" style="font-weight:800;color:${x.dup ? "#9ca3af" : "#0b1733"};padding-left:8px">${gi + 1}) ${e(x.E)} <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span> <span style="font-weight:600;font-size:12.5px;color:#4b5563">— 총 ${n}명</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center;font-size:12px">${qCell(x)}</td><td class="bd-r"${coop(x) ? ' style="color:#2563eb"' : ""}>${cTag(x)}${w(num0(x.V))}</td><td class="bd-r" style="font-weight:700">${rg ? w(rg) : "0"}</td><td class="bd-r" style="font-weight:700;color:#047857">${pd ? w(pd) : "0"}</td><td>${regC(x)}</td></tr>`; };
+    if (x.V === "(연사)" && !g.mem.length) return `<tr style="background:#f5f7fd${x.dup ? ";color:#9ca3af" : ""}"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) <span${PN(x.E, x.F)}>${e(x.E)}</span> <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center"></td><td class="bd-r" style="color:#6b7280">(연사)</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">등록비 없음</span></td></tr>`;
+    if (x.dup && !n) return `<tr style="background:#fafafa;color:#9ca3af"><td colspan="4" style="font-weight:700;padding-left:8px">${gi + 1}) <span${PN(x.E, x.F)}>${e(x.E)}</span> <span style="font-weight:500;font-size:12px;color:#93a3c8">${e(subOf(x))}</span></td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td style="text-align:center">${ck(0, "", 0, 1)}</td><td style="text-align:center;font-size:12px">${qCell(x)}</td><td class="bd-r">${w(num0(x.V))}</td><td></td><td></td><td><span style="color:#9ca3af;font-size:11.5px">다른 줄에서 납부</span></td></tr>`;
+    return `<tr style="background:#f5f7fd"><td colspan="4" style="font-weight:800;color:${x.dup ? "#9ca3af" : "#0b1733"};padding-left:8px">${gi + 1}) <span${PN(x.E, x.F)}>${e(x.E)}</span> <span style="font-weight:500;font-size:12px;color:#1e3a8a">${e(subOf(x))}</span> <span style="font-weight:600;font-size:12.5px;color:#4b5563">— 총 ${n}명</span></td><td style="text-align:center">${ck(x.call, "#1d4ed8", x.callNA, x.dup)}</td><td style="text-align:center">${ck(x.told, "#7c3aed", x.toldNA, x.dup)}</td><td style="text-align:center;font-size:12px">${qCell(x)}</td><td class="bd-r"${coop(x) ? ' style="color:#2563eb"' : ""}>${cTag(x)}${w(num0(x.V))}</td><td class="bd-r" style="font-weight:700">${rg ? w(rg) : "0"}</td><td class="bd-r" style="font-weight:700;color:#047857">${pd ? w(pd) : "0"}</td><td>${regC(x)}</td></tr>`; };
   const Ds = [...new Set(rows.map((x) => x.st + "\u0001" + bigOf(x)))];
   const body = Ds.map((k) => { const [st, D] = k.split("\u0001"), rs = rows.filter((x) => x.st === st && bigOf(x) === D), rn = rs.filter((x) => !x.dup), c = (f) => rn.filter(f).length, nd = rs.length - rn.length;
     const big = !F.stQ && !F.stSt, sk = "st:" + k, shut = big && OPEN.has(sk);  // 모든 묶음은 펼친 채로 시작, 제목을 누르면 접힘 (검색·단계 필터 중엔 항상 펼침)
@@ -6617,6 +6738,7 @@ function renderBudget() {
   <div class="bd-c"><div class="bd-h3">지급 일정</div>${sched()}</div>`;
   { const g = document.getElementById("stDetail"); if (g) g.innerHTML = detail(1); }
 }
+window.WFT_STQ = (q) => { F.stQ = q; F.stCat = ""; F.stSt = ""; redrawDetail(); const n = document.querySelector("#stBoard [data-bdq]"); if (n) n.value = q; };
 const redrawDetail = () => { const d = document.getElementById("bdDetail"); if (d) d.innerHTML = detail(); const g = document.getElementById("stDetail"); if (g) g.innerHTML = detail(1); };
 document.addEventListener("click", (ev) => {
   const c = ev.target.closest && ev.target.closest("#bdBoard [data-bdcat]"); if (c) { F.cat = F.cat === c.dataset.bdcat ? "" : c.dataset.bdcat; renderBudget(); return; }
