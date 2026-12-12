@@ -853,7 +853,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-bar .btn{margin-left:0}.sed-bar .btn[disabled]{opacity:.45;cursor:default}
 .sed-n{color:var(--muted);margin:0 6px}.sed-n.on{color:#b45309;font-weight:700}
 .sed-tip{font-size:12.5px;color:var(--muted);margin:0 2px 10px;min-height:19px}.sed-tip b{color:var(--blue)}
-.sed{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.sed{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start;zoom:.8}  /* 12.12 희정: 편집 화면을 80% 크기로 — 한 화면에 더 많이 보이게 */
 @media (max-width:900px){.sed{grid-template-columns:minmax(0,1fr)}}
 .sed-board{overflow-x:auto;padding-bottom:6px}
 .sed-row{display:grid;gap:8px;margin-bottom:10px}
@@ -875,7 +875,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-rtop{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);font-size:12.5px}
 .sed-rtop input[type=search]{flex:1;min-width:0;padding:6px 8px;border:1px solid #d5d9e4;border-radius:8px}
 .sed-rtop label{white-space:nowrap;display:flex;gap:4px;align-items:center}
-.sed-list{max-height:calc(100vh - 150px);overflow:auto}
+.sed-list{max-height:calc(125vh - 190px);overflow:auto}
 .sed-h1{padding:6px 10px;font-size:12px;font-weight:800;background:#f7f8fb;border-left:3px solid #6b7280;position:sticky;top:0;z-index:1}
 .sed-h1 span,.sed-h2 span{font-weight:500;color:#9aa3b5;margin-left:4px}
 .sed-h2{padding:4px 10px 3px 14px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd;cursor:pointer}.sed-h2:hover span{color:var(--blue)}
