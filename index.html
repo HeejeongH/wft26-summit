@@ -5640,7 +5640,7 @@ function tkFld(name, org, tier) {
 const tkFldRank = (f) => { let i = TK_FLDS.indexOf(f); if (i < 0) { i = TK_SP.indexOf(f); return i < 0 ? 99 : 10 + i; } return i; };
 
 /* 12.12 희정 「VVIP·VIP에서 기업은 기업 가치 순, 대학은 서울대 먼저 그 밑에 다른 학교, 기획처장 같은 보직자는 위로」 (기업 순서는 그룹 규모 기준, Claude 판단) */
-const TK_CORP = [/포스코/, /롯데/, /GS/, /신세계|이마트|시그나이트/, /두산/, /삼양/, /동원/, /대상/, /SBVA|소프트뱅크/, /미슬토/, /유일로보틱스/, /뉴로메카/, /바로고/, /누비랩/, /고피자/];
+const TK_CORP = [/포스코/, /롯데/, /GS/, /이마트/, /신세계/, /시그나이트/, /두산/, /삼양/, /동원/, /대상/, /SBVA|소프트뱅크/, /미슬토/, /유일로보틱스/, /뉴로메카/, /바로고/, /누비랩/, /고피자/];
 function tkInRank(x) {
   if (!/VIP/.test(x.tier || "")) return 0;
   const o = String(x.o || "");
@@ -5654,7 +5654,7 @@ function tkInRank(x) {
 const tkWhyRank = (w) => (/융합전공/.test(String(w || "")) ? 1 : 0);
 // 12.12 희정 「서울대학교 교수 이렇게만, 다른 거랑 양식 다 맞춰서」: 교수 소속은 「○○대학교 교수」로
 function tkOrgFmt(x) {
-  const o = String(x.o || "");
+  let o = String(x.o || "").trim(); { const w = o.split(/\s+/); if (w.length === 2 && w[0] === w[1]) o = w[0]; }  // 「이마트 이마트」 같은 겹침
   const isProf = x.fld === "교수" || (/VIP/.test(x.tier || "") && x.fld === "대학" && /교수/.test(o) && !/총장|처장|학장|원장|회장|前/.test(o));
   if (!isProf) return o;
   const u = (o.match(/^\s*([^\s(]*?(대학교|대학|KAIST|POSTECH|과학기술원))/) || [])[1];
