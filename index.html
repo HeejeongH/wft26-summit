@@ -5554,11 +5554,11 @@ function tkTier(name, g, desc) {
 }
 const TK_SP = ["동행자", "직원", "밥스누", "연구실 재학생", "푸드테크학과 재학생", "최책 재학생", "졸업생", "다른 학교", "실무위원회", "회원사·임원"];
 const tkSeg = (desc) => String(desc || "").split("·").map((x) => x.trim()).find((x) => x && !/^\d그룹$/.test(x)) || "";
-function tkSpSub(g, desc) {
+function tkSpSub(g, desc, org) {
   g = String(g || ""); desc = String(desc || ""); const seg = tkSeg(desc);
   if (/^동행/.test(g) || /^동행/.test(desc)) return "동행자";
+  if (/밥스누|BOBSNU/i.test(String(org || ""))) return "밥스누";  // 밥스누 = 교수님 회사(약콩)
   if (/협의회|연구지원센터|직원|수행|비서/.test(seg)) return "직원";
-  if (/최고책임자과정\s*\(?졸업/.test(seg)) return "밥스누";
   if (/최고책임자/.test(seg)) return "최책 재학생";
   if (/졸업/.test(seg)) return "졸업생";
   const uni = (seg.match(/\(([^)]+)\)/) || [])[1] || "";
@@ -5607,7 +5607,7 @@ function tkWhy(name, tier, desc) {
 const TK_FLDS = ["대학", "국회·정부", "기업", "주한대사", "해외초청", "기타"];
 function tkFld(name, org, tier) {
   const inf = tkInvInfo(name), f = inf ? inf.field : "", o = String(org || "");
-  if (tier === "Special") return tkSpSub(tkFld.g, tkFld.d) || "기타";
+  if (tier === "Special") return tkSpSub(tkFld.g, tkFld.d, o) || "기타";
   if (/대사관|대표부|대사(\s|$|\()|참사관|공사(\s|$)/.test(o)) return "주한대사";
   if (!/[가-힣]/.test(String(name || ""))) return "해외초청";
   if (f) {
