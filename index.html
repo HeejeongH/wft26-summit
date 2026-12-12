@@ -847,6 +847,44 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .seat-un .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seat-un .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;background:#fff}
 .seat-note{font-size:12px;color:var(--muted);margin-top:10px}
+/* 12.12 자리 편집 */
+.sed-go{margin-left:0}
+.sed-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f4f6fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.sed-bar .btn{margin-left:0}.sed-bar .btn[disabled]{opacity:.45;cursor:default}
+.sed-n{color:var(--muted);margin:0 6px}.sed-n.on{color:#b45309;font-weight:700}
+.sed-tip{font-size:12.5px;color:var(--muted);margin:0 2px 10px;min-height:19px}.sed-tip b{color:var(--blue)}
+.sed{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+@media (max-width:900px){.sed{grid-template-columns:minmax(0,1fr)}}
+.sed-board{overflow-x:auto;padding-bottom:6px}
+.sed-row{display:grid;gap:8px;margin-bottom:10px}
+.sed-tb{border:1px solid #c9cfdb;border-radius:8px;background:#fff;overflow:hidden;min-width:0}
+.sed-tb h4{margin:0;padding:5px 8px;background:#16224a;color:#fff;font-size:13px;display:flex;justify-content:space-between;cursor:pointer}
+.sed-tb h4 span{font-weight:400;opacity:.85}
+.sed-tb.sed-over,.sed-tb h4.sed-over{outline:2px solid var(--blue);outline-offset:-2px}
+.sed-seat{display:flex;align-items:center;gap:5px;height:27px;padding:0 4px 0 0;border-top:1px solid #eef0f4;font-size:12.5px;cursor:pointer;min-width:0}
+.sed-seat i{flex:none;width:20px;text-align:center;font-style:normal;font-size:11px;color:#9aa3b5}
+.sed-seat b{flex:none;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sed-seat b.na{color:#dc2626}
+.sed-seat small{flex:1;min-width:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sed-seat button{flex:none;border:0;background:transparent;color:#9aa3b5;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer;visibility:hidden}
+.sed-seat:hover button{visibility:visible}.sed-seat button:hover{color:#dc2626}
+.sed-seat[draggable=true]{cursor:grab}.sed-seat.emp{background:#fafbfd}
+.sed-seat.chg{background:#fff7d6}.sed-seat.pick{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.sed-seat.sed-over{background:#dbeafe;box-shadow:inset 0 0 0 2px var(--blue)}
+.sed-ros{position:sticky;top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.sed-ros.sed-over{box-shadow:0 0 0 2px #dc2626}
+.sed-rtop{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);font-size:12.5px}
+.sed-rtop input[type=search]{flex:1;min-width:0;padding:6px 8px;border:1px solid #d5d9e4;border-radius:8px}
+.sed-rtop label{white-space:nowrap;display:flex;gap:4px;align-items:center}
+.sed-list{max-height:calc(100vh - 150px);overflow:auto}
+.sed-h1{padding:6px 10px;font-size:12px;font-weight:800;background:#f7f8fb;border-left:3px solid #6b7280;position:sticky;top:0;z-index:1}
+.sed-h1 span,.sed-h2 span{font-weight:500;color:#9aa3b5;margin-left:4px}
+.sed-h2{padding:4px 10px 3px 14px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd;cursor:pointer}.sed-h2:hover span{color:var(--blue)}
+.sed-p{display:flex;gap:6px;align-items:center;padding:5px 10px;border-top:1px solid #f1f3f8;cursor:grab;font-size:13px}
+.sed-p>div{flex:1;min-width:0}.sed-p b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sed-p small{display:block;color:#9ca3af;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sed-p em{flex:none;font-style:normal;font-size:11px;font-weight:700;color:#dc2626}
+.sed-p.seated{color:#9aa3b5}.sed-p.seated em{color:#047857}
+.sed-p.on{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}.sed-p:hover{background:#f7f9ff}
 .rep .dtab{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 8px;font-variant-numeric:tabular-nums}
 .rep .dtab th{font-weight:600;color:var(--muted);font-size:11px;padding:3px 4px;border-bottom:1px solid #e3e7ef;text-align:right;white-space:nowrap}
 .rep .dtab th:first-child,.rep .dtab td:first-child{text-align:left}
@@ -1938,11 +1976,11 @@ const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", b
 function seatFromGrid(V, L) {
   const cell = (r, c) => String(((V[r - 1] || [])[c]) ?? "").trim();
   const gOf = {}; ((L && L.M) || []).forEach((m) => { if (normName(m.name)) gOf[normName(m.name)] = m.gfull || m.grade || ""; });
-  const out = [];
+  const out = [], pos = (seatFromGrid.pos = {});  // 12.12 자리 편집용: 표마다 머리 행·열, 시트에 적힌 테이블 이름, 좌석별 이름·소속·직책
   // 12.11 표 제목 줄(A열 「12/15(화)…」 등)을 찾아 그 줄을 기준으로 읽음 — 시트에서 표를 위아래로 옮겨도 안전. 못 찾으면 예전 위치
   const baseOf = (ev) => { const re = new RegExp("^" + ev.ttl); for (let r = 1; r <= V.length; r++) if (re.test(cell(r, 0))) return r; return ev.base; };
-  SEAT_EV.forEach((ev) => { const B = baseOf(ev); ev.grid.forEach((row, r) => row.forEach((t, c) => { if (!t) return; const H = B + 2 + 10 * r;
-    for (let k = 1; k <= 8; k++) { const n = cell(H + k, c * 4); if (!n) continue; const o = [cell(H + k, c * 4 + 1), cell(H + k, c * 4 + 2)].filter(Boolean).join(" ");
+  SEAT_EV.forEach((ev) => { const B = baseOf(ev); ev.grid.forEach((row, r) => row.forEach((t, c) => { if (!t) return; const H = B + 2 + 10 * r, tb = ((pos[ev.k] = pos[ev.k] || {})[t] = { head: H, col: c * 4, label: cell(H, c * 4) || t, s: {} });
+    for (let k = 1; k <= 8; k++) { const n = cell(H + k, c * 4); if (!n) continue; tb.s[k] = { n, o1: cell(H + k, c * 4 + 1), o2: cell(H + k, c * 4 + 2) }; const o = [cell(H + k, c * 4 + 1), cell(H + k, c * 4 + 2)].filter(Boolean).join(" ");
       out.push([ev.k, t, String(k), n, o, gOf[normName(n)] || "", ""]); }
     // 12.11 갈라디너 통역: 좌석 8 아래 줄(H+9)에 따로 — 여백 칸에 「통역」이라 적힌 경우만 (테이블 밖 별도 의자, 8석 수에 안 셈)
     if (ev.gala && /통역/.test(cell(H + 9, c * 4 + 3))) { const n = cell(H + 9, c * 4); if (n) out.push([ev.k, t, "9", n, [cell(H + 9, c * 4 + 1), cell(H + 9, c * 4 + 2)].filter(Boolean).join(" "), gOf[normName(n)] || "", "통역"]); } })); });
@@ -2012,6 +2050,7 @@ function renderSeat() {
   const L = S.live;
   if (!L) { el.innerHTML = `<div class="empty">구글 시트를 불러오는 중이에요…</div>`; return; }
   const ev = SEAT_EV[S.seatEv] || SEAT_EV[0];
+  if (S.seatEd && S.seatEd.on) { sedRender(el, ev); return; }
   const rows = (L.seat || []).filter((r) => r[0] === ev.k && r[3]);
   const T = {}; rows.forEach((r) => { const t = String(r[1]), k = +r[2]; if (!t || !k) return; (T[t] = T[t] || {})[k] = { n: r[3], o: r[4] || "", g: r[5] || "", m: r[6] || "" }; });
   let P = []; try { P = tkPack(L).P || []; } catch (e) {}
@@ -2115,7 +2154,7 @@ function renderSeat() {
     return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> <span${pnAttr(st[k].n, st[k].o)}>${esc(nmSp(st[k].n))}</span> <span class="og">${esc(st[k].o)}</span></div>`).join("") + (st[9] ? `<div><span style="color:#2f6fd6">통역</span> <span${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</span> <span class="og">${esc(st[9].o)}</span></div>` : "") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
-    <a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
+    <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
     <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${svg}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
   if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
@@ -2125,6 +2164,180 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest && e.target.closest("#seatBoard [data-st]"); if (t) { const n = t.dataset.st; S.seatSel = S.seatSel === n ? 0 : n; renderSeat(); }
 });
 { const wk = () => (window.innerWidth <= 640 ? 0 : (($("seatBoard") || {}).clientWidth || 0) >= 900 ? 2 : 1); let w0 = wk(); window.addEventListener("resize", () => { const w = wk(); if (w !== w0) { w0 = w; try { renderSeat(); } catch (e) {} } }); }
+
+/* ---------- 12.12 자리 편집 (희정 「명단을 기반으로 자리배치를 간편하게 바로바로 수정」) ----------
+   자리배치 화면의 「자리 편집」: 왼쪽 = 시트와 같은 모양의 테이블 표, 오른쪽 = 그 날 참석 명단(티켓 현황·참석 명단 PDF와 같은 순서, 「취합 명단」 기준).
+   이름을 끌어 자리에 놓거나(자리끼리는 맞바꿈), 명단에서 여러 명을 고른 뒤 테이블 제목을 누르면 빈 자리에 차례로 들어감.
+   고친 내용은 브라우저에 쌓아 두었다가 「시트에 저장」을 누르면 시트 「자리배치」 탭의 성명 칸에만 씀 — 시트에 붙인 Apps Script 웹 앱(연결 주소 + 암호)을 거침.
+   암호는 저장소에 넣지 않고 각자 브라우저에만 저장. 연결 주소가 있으면 자리배치를 웹 앱으로 바로 읽어(게시 사본은 늦게 바뀜) 저장 직후에도 맞게 보임 */
+const SEAT_API_URL = "";
+const seatApi = () => ({ url: String(lsGet("wft26-seat-api") || SEAT_API_URL || "").trim(), key: String(lsGet("wft26-seat-key") || "").trim() });
+async function seatApiGet() {
+  const u = seatApi().url; if (!u) return null;
+  const r = await fetch(u + (u.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache: "no-store" }), j = await r.json();
+  return j && j.ok && Array.isArray(j.grid) ? j.grid : null;
+}
+S.seatEd = S.seatEd || { on: false, ov: lsGet("wft26-seat-ov") || {}, sel: [], pick: "", hist: [], un: false, q: "", saving: false };
+const sedPk = (n) => normName(n) || "#" + String(n || "").trim();
+// 그 날 참석 명단: 15일 = 갈라디너, 16일 = 개막식 또는 개막 오찬, 17일 = 특별세션 또는 2일차 오찬
+function sedRoster(ev) {
+  const L = S.live, c = sedRoster.c || (sedRoster.c = {}), sig = L.at + "|" + (L.ag || []).length;
+  if (c[ev.k] && c[ev.k].sig === sig) return c[ev.k].xs;
+  const ks = ev.gala ? [0] : ev.d === 2 ? [1, 2] : [4, 5]; let xs = [];
+  try {
+    if (L.ag && L.ag.length) {
+      const ok = L.ag.map((r) => ({ n: r[1], o: r[2], t: "", d: [4, 5, 6, 7, 8, 9, 10].map((k) => (r[k] === "●" ? "1" : "0")).join(""), g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r }))
+        .filter((m) => String(m.n || "").trim() && ks.some((k) => m.d[k] === "1")).map((m) => ({ m }));
+      xs = tkOkX(ok).map((x) => ({ n: x.n, o: x.o, tier: x.tier || "기타", fld: x.fld || "" }));
+    }
+  } catch (e) { xs = []; }
+  if (!xs.length) { try { xs = (tkPack(L).P || []).filter((m) => !m.ex && m.d && ks.some((k) => m.d[k] === "1")).map((m) => ({ n: m.n, o: [m.o, m.t].filter(Boolean).join(" "), tier: tkGB(m.g), fld: "" })); } catch (e) {} }
+  const seen = new Set(); xs = xs.filter((x) => { const k = sedPk(x.n); if (seen.has(k)) return false; seen.add(k); return true; });
+  c[ev.k] = { sig, xs }; return xs;
+}
+// 시트에 적힌 자리(base)와 아직 저장 안 한 고침(ov)을 합친 지금 모습(eff)
+function sedState(ev) {
+  const pos = (seatFromGrid.pos || {})[ev.k] || {}, ov = S.seatEd.ov[ev.k] || (S.seatEd.ov[ev.k] = {}), eff = {}, base = {};
+  ev.grid.forEach((row) => row.forEach((t) => { if (!t || !pos[t]) return; for (let k = 1; k <= 8; k++) { const id = t + "|" + k, b = (pos[t].s[k] || {}).n || ""; base[id] = b; if (id in ov && ov[id] === b) delete ov[id]; eff[id] = id in ov ? ov[id] : b; } }));
+  Object.keys(ov).forEach((id) => { if (!(id in base)) delete ov[id]; });
+  return { pos, base, eff };
+}
+function sedHist() { const h = S.seatEd.hist; h.push(JSON.stringify(S.seatEd.ov)); if (h.length > 60) h.shift(); }
+function sedDone() { lsSet("wft26-seat-ov", S.seatEd.ov); renderSeat(); }
+const sedFind = (eff, name) => { const pk = sedPk(name); return Object.keys(eff).find((i) => eff[i] && sedPk(eff[i]) === pk) || ""; };
+// 사람을 자리에 놓기: 이미 다른 자리에 있던 사람이면 두 자리를 맞바꾸고, 명단에서 온 사람이면 그 자리에 있던 사람은 미배정으로
+function sedPlace(ev, name, id) {
+  const { eff } = sedState(ev), ov = S.seatEd.ov[ev.k], from = sedFind(eff, name);
+  if (!(id in eff) || from === id) return false;
+  const cur = eff[id]; if (from) ov[from] = cur || ""; ov[id] = from ? eff[from] : String(name).trim();
+  return true;
+}
+const sedFree = (ev, t) => { const { eff } = sedState(ev); for (let k = 1; k <= 8; k++) if (t + "|" + k in eff && !eff[t + "|" + k]) return t + "|" + k; return ""; };
+function sedFill(ev, t, names) {
+  let n = 0; for (const nm of names) { const id = sedFree(ev, t); if (!id) break; if (sedPlace(ev, nm, id)) n++; }
+  if (n < names.length) toast(`${sedLabel(ev, t)}번 테이블에 빈 자리가 모자라 ${n}명만 넣었어요.`);
+  return n;
+}
+const sedLabel = (ev, t) => ((((seatFromGrid.pos || {})[ev.k] || {})[t] || {}).label || t);
+// 시트에 쓸 고침 목록(모든 행사) — 성명 칸의 행·열과 지금 시트 값(old)을 같이 보내 그 사이 시트가 바뀌었으면 쓰지 않게
+function sedOps() {
+  const out = [], L = S.live || {};
+  SEAT_EV.forEach((ev) => { const { pos, base, eff } = sedState(ev);
+    Object.keys(eff).forEach((id) => { if (eff[id] === base[id]) return; const [t, k] = id.split("|"), P = pos[t], nm = eff[id]; let org = "", title = "";
+      if (nm) { const pk = sedPk(nm), src = Object.keys(base).find((i) => base[i] && sedPk(base[i]) === pk), s = src ? pos[src.split("|")[0]].s[src.split("|")[1]] : null, m = (L.M || []).find((x) => normName(x.name) && normName(x.name) === normName(nm));
+        if (s && (s.o1 || s.o2)) { org = s.o1; title = s.o2; } else if (m) { org = m.org || ""; title = m.title || ""; } else { const r = sedRoster(ev).find((x) => sedPk(x.n) === pk); org = r ? r.o : ""; } }
+      out.push({ ev: ev.label, t: P.label, k: +k, row: P.head + +k, col: P.col + 1, head: P.head + 1, old: base[id], neu: nm, org, title }); }); });
+  return out;
+}
+const sedOpsText = (ops) => ops.map((o) => `[${o.ev}] ${o.t}번 ${o.k}석: ${o.old || "(빈 자리)"} → ${o.neu || "(비움)"}`).join("\n");
+function sedRender(el, ev) {
+  const E = S.seatEd, L = S.live, { pos, base, eff } = sedState(ev), ros = sedRoster(ev);
+  if (!Object.keys(pos).length) { el.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 이 행사 표를 찾지 못했어요.</div>`; return; }
+  const at = {}; Object.keys(eff).forEach((id) => { if (eff[id]) at[sedPk(eff[id])] = id; });
+  const inRos = new Set(ros.map((x) => sedPk(x.n))), rosOf = {}; ros.forEach((x) => { rosOf[sedPk(x.n)] = x; });
+  E.sel = E.sel.filter((n) => inRos.has(sedPk(n)) && !at[sedPk(n)]); if (E.pick && !eff[E.pick]) E.pick = "";
+  const seatTxt = (id) => { const [t, k] = id.split("|"); return sedLabel(ev, t) + "-" + k; };
+  const nOps = sedOps().length, nSeat = Object.values(eff).filter(Boolean).length, nUn = ros.filter((x) => !at[sedPk(x.n)]).length;
+  const na = Object.keys(eff).filter((id) => eff[id] && !inRos.has(sedPk(eff[id])));
+  const baseAt = {}; Object.keys(base).forEach((id) => { if (base[id]) baseAt[sedPk(base[id])] = id; });
+  const orgOf = (id) => { const nm = eff[id], src = baseAt[sedPk(nm)], s = src ? pos[src.split("|")[0]].s[src.split("|")[1]] : null; if (s && (s.o1 || s.o2)) return [s.o1, s.o2].filter(Boolean).join(" "); const r = rosOf[sedPk(nm)]; return r ? r.o : ""; };
+  const board = ev.grid.map((row) => `<div class="sed-row" style="grid-template-columns:repeat(${row.length},minmax(146px,1fr))">${row.map((t) => { if (!t || !pos[t]) return `<div></div>`;
+    const cnt = [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => eff[t + "|" + k]).length;
+    return `<div class="sed-tb"><h4 data-sedt="${esc(t)}" title="명단에서 고른 사람을 이 테이블 빈 자리에 넣기">${esc(sedLabel(ev, t))}번 <span style="color:${cnt === 8 ? "#047857" : "inherit"}">${cnt}/8</span></h4>${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const id = t + "|" + k, nm = eff[id];
+      return `<div class="sed-seat${nm !== base[id] ? " chg" : ""}${E.pick === id ? " pick" : ""}${nm ? "" : " emp"}" data-seat="${esc(id)}"${nm ? ` draggable="true" title="${esc(nm + (orgOf(id) ? " · " + orgOf(id) : ""))}"` : ""}><i>${k}</i>${nm ? `<b${inRos.has(sedPk(nm)) ? "" : ' class="na" title="이 날 참석 명단에 없는 사람"'}>${esc(nmSp(nm))}</b><small>${esc(orgOf(id))}</small><button data-sedx="${esc(id)}" title="자리에서 빼기">×</button>` : `<small>${nm !== base[id] ? esc(nmSp(base[id])) + " 뺌" : ""}</small>`}</div>`; }).join("")}</div>`; }).join("")}</div>`).join("");
+  let lastT = null, lastF = null;
+  const list = ros.filter((x) => !E.un || !at[sedPk(x.n)]).map((x) => { const pk = sedPk(x.n), sid = at[pk], g = x.tier, f = x.fld, grp = g + "‖" + f;
+    const h = g !== lastT ? `<div class="sed-h1" style="color:${TK_TIER_C[g] || "#6b7280"};border-left-color:${TK_TIER_C[g] || "#6b7280"}">${esc(g)} ${ros.filter((y) => y.tier === g).length}명 <span>미배정 ${ros.filter((y) => y.tier === g && !at[sedPk(y.n)]).length}</span></div>` : "";
+    const h2 = f && (g !== lastT || f !== lastF) ? `<div class="sed-h2" data-sedg="${esc(grp)}" title="이 묶음의 미배정 사람을 모두 고르기">${esc(f)} <span>미배정 ${ros.filter((y) => y.tier === g && y.fld === f && !at[sedPk(y.n)]).length} / ${ros.filter((y) => y.tier === g && y.fld === f).length} · 모두 고르기</span></div>` : "";
+    lastT = g; lastF = f;
+    return h + h2 + `<div class="sed-p${sid ? " seated" : ""}${E.sel.includes(x.n) ? " on" : ""}" data-sp="${esc(x.n)}" data-q="${esc((x.n + " " + x.o).toLowerCase())}" draggable="true"><div><b>${esc(nmSp(x.n))}</b><small>${esc(x.o)}</small></div><em>${sid ? esc(seatTxt(sid)) : "미배정"}</em></div>`; }).join("");
+  const naHtml = na.length ? `<div class="sed-h1" style="color:#dc2626;border-left-color:#dc2626">명단에 없는데 자리 있음 ${na.length}명</div>` + na.map((id) => `<div class="sed-p seated" data-q="${esc(eff[id].toLowerCase())}"><div><b style="color:#dc2626">${esc(nmSp(eff[id]))}</b><small>${esc(orgOf(id))}</small></div><em>${esc(seatTxt(id))}</em></div>`).join("") : "";
+  const sc = { l: (el.querySelector(".sed-list") || {}).scrollTop || 0, bx: (el.querySelector(".sed-board") || {}).scrollLeft || 0 };
+  el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
+    <div class="seat-stats"><span>참석 명단 <b>${ros.length}</b>명</span><span>배정 <b>${nSeat}</b>명</span><span>미배정 <b style="color:${nUn ? "#dc2626" : "inherit"}">${nUn}</b>명</span>${na.length ? `<span style="color:#dc2626">명단에 없음 <b style="color:#dc2626">${na.length}</b>명</span>` : ""}</div></div>
+    <div class="sed-bar"><b>✏️ 자리 편집</b><span class="sed-n${nOps ? " on" : ""}">저장 안 한 고침 ${nOps}건</span>
+      <button class="btn small" data-sed="undo"${E.hist.length ? "" : " disabled"}>되돌리기</button><button class="btn small" data-sed="reset"${nOps ? "" : " disabled"}>모두 취소</button>
+      <button class="btn small" data-sed="copy"${nOps ? "" : " disabled"}>고친 내용 복사</button>
+      <span style="flex:1"></span><button class="btn small" data-sed="conn">저장 연결 ${seatApi().url && seatApi().key ? "✓" : "설정"}</button>
+      <button class="btn small primary" data-sed="save"${nOps && !E.saving ? "" : " disabled"}>${E.saving ? "저장하는 중…" : "시트에 저장"}</button><button class="btn small" data-sed="exit">편집 끝내기</button></div>
+    <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 제목을 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 제목을 누르세요.` : "이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 제목을 누르기."}</div>
+    <div class="sed"><div class="sed-board">${board}</div>
+      <div class="sed-ros" data-sedros="1"><div class="sed-rtop"><input id="sedQ" type="search" placeholder="이름·소속 검색" value="${esc(E.q)}"><label><input type="checkbox" id="sedUn"${E.un ? " checked" : ""}> 미배정만</label></div><div class="sed-list">${list}${naHtml}</div></div></div>`;
+  const ls = el.querySelector(".sed-list"), bd = el.querySelector(".sed-board"); if (ls) ls.scrollTop = sc.l; if (bd) bd.scrollLeft = sc.bx; sedFilter();
+}
+function sedFilter() { const q = String(S.seatEd.q || "").trim().toLowerCase(); document.querySelectorAll("#seatBoard .sed-p").forEach((d) => { d.style.display = !q || (d.dataset.q || "").includes(q) ? "" : "none"; }); }
+function sedConn(msg) {
+  const a = seatApi();
+  openModal(`<h3 style="margin:0 0 6px">시트 저장 연결</h3>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px">${msg ? `<b style="color:#dc2626">${esc(msg)}</b><br>` : ""}자리 편집에서 고친 내용을 구글 시트 「자리배치」 탭에 바로 쓰려면, 시트에 붙여 둔 연결 스크립트의 <b>웹 앱 주소</b>와 <b>암호</b>가 필요해요. 이 브라우저에만 저장됩니다.</div>
+    <label style="font-size:12.5px;font-weight:700">웹 앱 주소</label><input id="sedUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(a.url)}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d5d9e4;border-radius:8px;margin:4px 0 10px">
+    <label style="font-size:12.5px;font-weight:700">암호</label><input id="sedKey" type="text" autocomplete="off" value="${esc(a.key)}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d5d9e4;border-radius:8px;margin:4px 0 12px">
+    <div style="display:flex;gap:8px;align-items:center"><button class="btn primary" id="sedConnOk" style="margin:0">저장</button><button class="btn" id="sedConnTest" style="margin:0">연결 확인</button><span id="sedConnMsg" style="font-size:12.5px;color:var(--muted)"></span></div>`, (m) => {
+    const put = () => { lsSet("wft26-seat-api", m.querySelector("#sedUrl").value.trim()); lsSet("wft26-seat-key", m.querySelector("#sedKey").value.trim()); };
+    m.querySelector("#sedConnOk").onclick = () => { put(); closeModal(); renderSeat(); toast("연결 정보를 저장했어요."); };
+    m.querySelector("#sedConnTest").onclick = async () => { put(); const o = m.querySelector("#sedConnMsg"); o.textContent = "확인하는 중…";
+      try { const a2 = seatApi(), j = await (await fetch(a2.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: a2.key, ops: [] }) })).json();
+        o.textContent = j && j.ok ? "✓ 연결됐어요." : j && j.error === "key" ? "주소는 맞는데 암호가 달라요." : "연결하지 못했어요."; if (j && j.ok) o.style.color = "#047857"; } catch (e) { o.textContent = "주소에 연결하지 못했어요."; } };
+  });
+}
+function sedApplyGrid(grid) { try { S.live.seat = seatFromGrid(grid.map((r) => (r || []).map(lvS)), S.live); } catch (e) {} }
+async function sedSave() {
+  const E = S.seatEd, ops = sedOps(), a = seatApi(); if (!ops.length || E.saving) return;
+  if (!a.url || !a.key) { sedConn("아직 시트 저장 연결이 안 되어 있어요."); return; }
+  E.saving = true; renderSeat();
+  try {
+    const j = await (await fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: a.key, ops: ops.map((o) => ({ row: o.row, col: o.col, head: o.head, old: o.old, neu: o.neu, org: o.org, title: o.title })) }) })).json();
+    if (j && j.ok) { if (j.grid) sedApplyGrid(j.grid); E.ov = {}; E.hist = []; E.sel = []; E.pick = ""; lsSet("wft26-seat-ov", E.ov); toast(`시트에 ${ops.length}건 저장했어요.`); }
+    else if (j && j.error === "conflict") { if (j.grid) sedApplyGrid(j.grid); toast(`그 사이 시트에서 ${(j.bad || []).length}자리가 바뀌어 저장하지 않았어요. 화면을 새로 맞췄으니 확인하고 다시 저장해 주세요.`); }
+    else if (j && j.error === "key") { E.saving = false; sedConn("암호가 달라 저장하지 못했어요."); return; }
+    else toast("저장하지 못했어요. " + ((j && j.error) || ""));
+  } catch (e) { toast("연결 주소에 닿지 못해 저장하지 못했어요. 고친 내용은 그대로 남아 있어요."); }
+  E.saving = false; renderSeat();
+}
+document.addEventListener("click", (e) => {
+  const E = S.seatEd, c = (s) => e.target.closest && e.target.closest(s), ev = SEAT_EV[S.seatEv] || SEAT_EV[0];
+  const b = c("[data-sed]");
+  if (b) { const k = b.dataset.sed; e.preventDefault();
+    if (k === "on") { if (!S.live) return; E.on = true; S.seatSel = 0; renderSeat(); }
+    else if (k === "exit") { E.on = false; E.sel = []; E.pick = ""; renderSeat(); if (sedOps().length) toast("저장 안 한 고침은 이 브라우저에 남겨 뒀어요."); }
+    else if (k === "undo") { const h = E.hist.pop(); if (h) { E.ov = JSON.parse(h); sedDone(); } }
+    else if (k === "reset") { if (confirmOk("저장 안 한 고침을 모두 취소할까요?")) { sedHist(); E.ov = {}; sedDone(); } }
+    else if (k === "clr") { E.sel = []; renderSeat(); }
+    else if (k === "conn") sedConn();
+    else if (k === "save") sedSave();
+    else if (k === "copy") { const t = sedOpsText(sedOps()); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("고친 내용을 복사했어요."), () => openModal(`<h3 style="margin:0 0 8px">고친 내용</h3><textarea style="width:100%;height:320px;box-sizing:border-box">${esc(t)}</textarea>`)); }
+    return; }
+  if (!E.on || !c("#seatBoard")) return;
+  const x = c("[data-sedx]"); if (x) { sedHist(); S.seatEd.ov[ev.k][x.dataset.sedx] = ""; if (E.pick === x.dataset.sedx) E.pick = ""; sedDone(); return; }
+  const g = c("[data-sedg]"); if (g) { const [tier, fld] = g.dataset.sedg.split("‖"), { eff } = sedState(ev), xs = sedRoster(ev).filter((p) => p.tier === tier && p.fld === fld && !sedFind(eff, p.n)).map((p) => p.n);
+    const all = xs.length && xs.every((n) => E.sel.includes(n)); E.sel = all ? E.sel.filter((n) => !xs.includes(n)) : E.sel.concat(xs.filter((n) => !E.sel.includes(n))); E.pick = ""; renderSeat(); return; }
+  const p = c("[data-sp]"); if (p) { const n = p.dataset.sp, { eff } = sedState(ev), sid = sedFind(eff, n);
+    if (sid) { E.sel = []; E.pick = E.pick === sid ? "" : sid; const d = document.querySelector(`#seatBoard [data-seat="${CSS.escape(sid)}"]`); renderSeat(); const d2 = document.querySelector(`#seatBoard [data-seat="${CSS.escape(sid)}"]`); if (d2 && d2.scrollIntoView) d2.scrollIntoView({ block: "nearest", inline: "nearest" }); return; }
+    E.pick = ""; E.sel = E.sel.includes(n) ? E.sel.filter((y) => y !== n) : E.sel.concat([n]); renderSeat(); return; }
+  const h = c("[data-sedt]"); if (h) { const t = h.dataset.sedt, { eff } = sedState(ev);
+    if (E.sel.length) { sedHist(); const names = E.sel.slice(), n = sedFill(ev, t, names); E.sel = names.slice(n); sedDone(); }
+    else if (E.pick && eff[E.pick]) { const id = sedFree(ev, t); if (!id) { toast("빈 자리가 없어요."); return; } sedHist(); sedPlace(ev, eff[E.pick], id); E.pick = ""; sedDone(); }
+    else toast("먼저 오른쪽 명단이나 자리에서 사람을 고르세요.");
+    return; }
+  const s = c("[data-seat]"); if (s) { const id = s.dataset.seat, { eff } = sedState(ev);
+    if (E.sel.length) { sedHist(); const n = E.sel.shift(); sedPlace(ev, n, id); sedDone(); }
+    else if (E.pick && E.pick !== id && eff[E.pick]) { sedHist(); sedPlace(ev, eff[E.pick], id); E.pick = ""; sedDone(); }
+    else if (eff[id]) { E.pick = E.pick === id ? "" : id; renderSeat(); }
+    else toast("먼저 오른쪽 명단이나 자리에서 사람을 고르세요."); }
+});
+function confirmOk(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
+document.addEventListener("input", (e) => { if (e.target && e.target.id === "sedQ") { S.seatEd.q = e.target.value; sedFilter(); } });
+document.addEventListener("change", (e) => { if (e.target && e.target.id === "sedUn") { S.seatEd.un = e.target.checked; renderSeat(); } });
+// 끌어서 놓기
+document.addEventListener("dragstart", (e) => { if (!S.seatEd.on) return; const t = e.target.closest && e.target.closest("#seatBoard [data-seat],#seatBoard [data-sp]"); if (!t) return;
+  const ev = SEAT_EV[S.seatEv] || SEAT_EV[0], nm = t.dataset.sp || sedState(ev).eff[t.dataset.seat]; if (!nm) return; S.seatEd.drag = { n: nm, seat: t.dataset.seat || "" }; try { e.dataTransfer.setData("text/plain", nm); e.dataTransfer.effectAllowed = "move"; } catch (x) {} });
+const sedDropAt = (e) => (S.seatEd.on && S.seatEd.drag && e.target.closest ? e.target.closest("#seatBoard [data-seat],#seatBoard [data-sedt],#seatBoard .sed-tb,#seatBoard [data-sedros]") : null);
+document.addEventListener("dragover", (e) => { const t = sedDropAt(e); if (!t) return; e.preventDefault(); document.querySelectorAll("#seatBoard .sed-over").forEach((d) => d !== t && d.classList.remove("sed-over")); t.classList.add("sed-over"); });
+document.addEventListener("dragend", () => { S.seatEd.drag = null; document.querySelectorAll("#seatBoard .sed-over").forEach((d) => d.classList.remove("sed-over")); });
+document.addEventListener("drop", (e) => { const t = sedDropAt(e); if (!t) return; e.preventDefault(); const D = S.seatEd.drag, ev = SEAT_EV[S.seatEv] || SEAT_EV[0]; S.seatEd.drag = null;
+  if (t.dataset.sedros) { if (!D.seat) return; sedHist(); S.seatEd.ov[ev.k][D.seat] = ""; sedDone(); return; }
+  let id = t.dataset.seat || ""; if (!id) { const tb = t.dataset.sedt || ((t.querySelector("[data-sedt]") || {}).dataset || {}).sedt; id = tb ? sedFree(ev, tb) : ""; if (!id) { toast("빈 자리가 없어요."); return; } }
+  sedHist(); S.seatEd.sel = S.seatEd.sel.filter((n) => n !== D.n); S.seatEd.pick = ""; if (sedPlace(ev, D.n, id)) sedDone(); else { S.seatEd.hist.pop(); renderSeat(); } });
 
 /* ---------- 12.12 사람 카드 (희정 「서로 클릭하면 연동이 되면 좋겠어요」) ----------
    어느 화면에서든 이름(data-pn)을 누르면 그 사람의 등급·참석일·자리·입금·공문을 한 장에 보여 주고, 거기서 자리배치·참석 리스트·티켓 현황·운영 명단의 그 사람 줄로 바로 넘어감.
@@ -5343,6 +5556,7 @@ async function liveLoad(silent) {
     const [a, c, tk] = await Promise.all([call("초청 명단!A8:AG1200"), call("분류기준!A1:K60"), call("티켓 현황!A17:D36").catch(() => null)]);
     let vpr = []; try { vpr = valuesOf(await call("행사 준비!A1:M80")) || []; } catch {}
     let vst = []; try { vst = valuesOf(await call("자리배치!A1:X200")) || []; } catch {}
+    if (typeof seatApi === "function" && seatApi().url) { try { const g = await seatApiGet(); if (g) vst = g; } catch {} }  // 12.12 저장 연결이 있으면 시트를 바로 읽음(게시 사본은 늦게 바뀜)
     let vrs = [];
     const KWS = [/오전|AM/i, /오찬|Lunch/i, /오후|PM/i], b01 = (x) => (x ? "1" : "0");
     try { const rr = await mcp.callTool(SHEET_SERVER, "get_values", { spreadsheetId: "1k60hEZfW4PRoQDxq4KqvL-n170s4F1ioIlXbRREuki4", range: "설문지 응답 시트1!A2:K1000" }, { cache: false });
@@ -5423,7 +5637,7 @@ async function liveLoad(silent) {
 function liveAuto() {
   if (!S.live || Date.now() - S.live.at > 60000) liveLoad(true); else renderLive();
 }
-setInterval(() => { if ((LV_VIEWS[S.view] || S.view === "prep" || S.view === "seat") && !document.hidden && !S.tkSaving && !Object.keys(S.tkPend || {}).length && (!S.live || Date.now() - S.live.at > 120000)) liveLoad(true); }, 30000);
+setInterval(() => { if ((LV_VIEWS[S.view] || S.view === "prep" || S.view === "seat") && !document.hidden && !S.tkSaving && !(S.seatEd && S.seatEd.saving) && !Object.keys(S.tkPend || {}).length && (!S.live || Date.now() - S.live.at > 120000)) liveLoad(true); }, 30000);
 $("lvReload").onclick = () => liveLoad(false);
 
 function lvSummary(L) {
@@ -5699,14 +5913,8 @@ function tkSesLists(TK, people, on, KEYF, GV) {
   const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).map((x) => { const t = tkTier(x.n, x.g, x.g, x.o); return Object.assign(x, { tier: t, why: tkWhy(x.n, t, x.g), fld: (tkFld.g = x.g, tkFld.d = x.g, tkFld(x.n, x.o, t)) }); }).sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || tkInRank(a) - tkInRank(b) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || tkWhyRank(a.why) - tkWhyRank(b.why) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || rank(a) - rank(b));
   return { k, ok, wait: pick("미정"), no: pick("불참"), hasInv: !!(S.live && S.live.inv8 && S.live.inv8.length) };
 }
-function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
-  const L = tkSesLists(TK, people, on, KEYF, GV), k = L.k, r = TK[k];
-  const tabs = TK.map((t, i) => { const a = i === k; return `<button data-tkses="${i}" style="flex:none;border:1px solid ${a ? "#1e3a8a" : "#e6e9f0"};background:${a ? "#1e3a8a" : "#fff"};color:${a ? "#fff" : "#374151"};border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.2"><span style="display:block;font-size:11px;opacity:.75">${t[0]}</span><b style="font-size:13.5px;white-space:nowrap">${esc(t[1])}</b> <span style="font-size:12px;opacity:.8">${use[i]}</span></button>`; }).join("");
-  const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
-  const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
-  const payTag = (x) => (x.pay ? `<div style="margin-top:3px"><span style="font-size:11px;font-weight:700;color:${x.pay.c};background:${x.pay.c}1a;border-radius:5px;padding:1px 6px">${esc(x.pay.t)}</span>${x.pay.amt ? `<span style="font-size:11.5px;font-weight:700;color:${x.pay.c};margin-left:5px">${Number(x.pay.amt).toLocaleString("ko-KR")}원</span>` : ""}${x.pay.sub ? `<span style="font-size:11px;color:#9ca3af;margin-left:5px">${esc(x.pay.sub)}</span>` : ""}</div>` : "");
-  const prow = (x) => `<div data-tier="${esc(x.tier || "")}" data-why="${esc(x.why || "")}" data-fld="${esc(x.fld || "")}" style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(/^\(이름\s*미정\)/.test(x.n) ? "(이름 미정)" : /^Muhammad Adib/.test(x.n) ? "Muhammad Adib" : x.n)}</span>${x.why ? ` <span style="font-size:10.5px;font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.why)}</span>` : ""}</div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tkOrgFmt(x))}</div>${payTag(x)}</div>`;
-  const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m), tier: tkTier(m.n, m.g, m.r ? m.r[3] : m.g, [m.o, m.t].filter(Boolean).join(" ")) }; }).map((x, i) => Object.assign(x, { why: tkWhy(x.n, x.tier, L.ok[i].m.r ? L.ok[i].m.r[3] : x.g), fld: (tkFld.g = x.g, tkFld.d = L.ok[i].m.r ? L.ok[i].m.r[3] : x.g, tkFld(x.n, x.o, x.tier)) }));
+function tkOkX(ok) {  // 확정 명단을 참석 명단 순서(구역 → 분야 → 의전)로 — 티켓 현황·PDF·자리 편집 공용
+  const okX = ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m), tier: tkTier(m.n, m.g, m.r ? m.r[3] : m.g, [m.o, m.t].filter(Boolean).join(" ")) }; }).map((x, i) => Object.assign(x, { why: tkWhy(x.n, x.tier, ok[i].m.r ? ok[i].m.r[3] : x.g), fld: (tkFld.g = x.g, tkFld.d = ok[i].m.r ? ok[i].m.r[3] : x.g, tkFld(x.n, x.o, x.tier)) }));
   const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
   const okCmp = (a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || tkInRank(a) - tkInRank(b) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || tkWhyRank(a.why) - tkWhyRank(b.why) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9);
   okX.sort(okCmp);
@@ -5715,6 +5923,16 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
     const hostPos = (x) => { const h = String(x.why || "").replace(/\s*동행$/, ""); return x.fld === "동행자" && pos.has(normName(h)) ? pos.get(normName(h)) : 9999; };
     okX.sort((a, b) => (a.fld === "동행자" && b.fld === "동행자" && a.tier === b.tier ? hostPos(a) - hostPos(b) : 0) || okCmp(a, b));
   }
+  return okX;
+}
+function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
+  const L = tkSesLists(TK, people, on, KEYF, GV), k = L.k, r = TK[k];
+  const tabs = TK.map((t, i) => { const a = i === k; return `<button data-tkses="${i}" style="flex:none;border:1px solid ${a ? "#1e3a8a" : "#e6e9f0"};background:${a ? "#1e3a8a" : "#fff"};color:${a ? "#fff" : "#374151"};border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.2"><span style="display:block;font-size:11px;opacity:.75">${t[0]}</span><b style="font-size:13.5px;white-space:nowrap">${esc(t[1])}</b> <span style="font-size:12px;opacity:.8">${use[i]}</span></button>`; }).join("");
+  const chip = (x) => { const n = tkGNum(x.grp); return n ? `<span title="${esc(x.grp)}" style="font-size:10.5px;font-weight:800;color:#fff;background:${TK_GTC[n - 1]};border-radius:6px;padding:1px 6px;margin-left:5px">G${n}</span>` : ""; };
+  const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
+  const payTag = (x) => (x.pay ? `<div style="margin-top:3px"><span style="font-size:11px;font-weight:700;color:${x.pay.c};background:${x.pay.c}1a;border-radius:5px;padding:1px 6px">${esc(x.pay.t)}</span>${x.pay.amt ? `<span style="font-size:11.5px;font-weight:700;color:${x.pay.c};margin-left:5px">${Number(x.pay.amt).toLocaleString("ko-KR")}원</span>` : ""}${x.pay.sub ? `<span style="font-size:11px;color:#9ca3af;margin-left:5px">${esc(x.pay.sub)}</span>` : ""}</div>` : "");
+  const prow = (x) => `<div data-tier="${esc(x.tier || "")}" data-why="${esc(x.why || "")}" data-fld="${esc(x.fld || "")}" style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(/^\(이름\s*미정\)/.test(x.n) ? "(이름 미정)" : /^Muhammad Adib/.test(x.n) ? "Muhammad Adib" : x.n)}</span>${x.why ? ` <span style="font-size:10.5px;font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.why)}</span>` : ""}</div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tkOrgFmt(x))}</div>${payTag(x)}</div>`;
+  const okX = tkOkX(L.ok);
   const withHeads = (xs) => { let last = null, lastF = null; return xs.map((x) => { const g = x.tier || "기타", f = x.fld || ""; const h = g !== last ? `<div style="padding:6px 10px;font-size:12px;font-weight:800;color:${TK_TIER_C[g] || "#6b7280"};background:#f7f8fb;border-left:3px solid ${TK_TIER_C[g] || "#6b7280"}">${esc(g)} ${xs.filter((y) => (y.tier || "기타") === g).length}명</div>` : ""; const h2 = f && (g !== last || f !== lastF) ? `<div style="padding:4px 10px 3px 16px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd">${esc(f)} ${xs.filter((y) => (y.tier || "기타") === g && (y.fld || "") === f).length}</div>` : ""; last = g; lastF = f; return h + h2 + prow(x); }).join(""); };
   const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(okX);
   const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
