@@ -884,6 +884,12 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-p small{display:block;color:#9ca3af;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sed-p em{flex:none;font-style:normal;font-size:11px;font-weight:700;color:#dc2626}
 .sed-p.seated{color:#9aa3b5}.sed-p.seated em{color:#047857}
+.sed-d{zoom:1;grid-template-columns:minmax(0,1fr) 236px}.sed-d .sed-rtop,.sed-d .sed-list{zoom:.85}.sed-d .sed-list{max-height:calc(118vh - 190px)}
+@media (max-width:900px){.sed-d{grid-template-columns:minmax(0,1fr)}}
+.sed-g{grid-template-columns:minmax(0,1fr)}.sed-g .sed-ros{position:static}.sed-g .sed-list{max-height:none;columns:230px;column-gap:0}.sed-g .sed-h1{position:static}.sed-g .sed-p,.sed-g .sed-h1,.sed-g .sed-h2{break-inside:avoid}
+.sed-plan svg{user-select:none;-webkit-user-select:none}.sed-plan [data-seat]{cursor:pointer;touch-action:none}
+.sed-plan .sed-over circle,.sed-plan .sed-over rect,.sed-plan circle.sed-over{stroke:#2563eb;stroke-width:3}.sed-plan text.sed-over{fill:#2563eb}
+.sed-ghost{position:fixed;z-index:9999;pointer-events:none;background:#16224a;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .sed-p.on{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}.sed-p:hover{background:#f7f9ff}
 .rep .dtab{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 8px;font-variant-numeric:tabular-nums}
 .rep .dtab th{font-weight:600;color:var(--muted);font-size:11px;padding:3px 4px;border-bottom:1px solid #e3e7ef;text-align:right;white-space:nowrap}
@@ -2012,7 +2018,7 @@ function seatPlace(lbs) {
     if (b.side === "T" && b.top + b.h < b.sy - 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top + b.h + 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side === "B" && b.top > b.sy + 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top - 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
-    return ln + `<text class="nm"${pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
+    return ln + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
 // 글을 한 줄 m자 안팎으로 나눔(띄어쓰기 우선, 없으면 m자씩) — 줄이지 않음
@@ -2050,9 +2056,16 @@ function renderSeat() {
   const L = S.live;
   if (!L) { el.innerHTML = `<div class="empty">구글 시트를 불러오는 중이에요…</div>`; return; }
   const ev = SEAT_EV[S.seatEv] || SEAT_EV[0];
-  if (S.seatEd && S.seatEd.on) { sedRender(el, ev); return; }
+  const ED = !!(S.seatEd && S.seatEd.on);  // 12.12 희정 「이 상태(무대 도면)에서 바로 수정」: 편집 중에도 같은 도면을 그리고 자리에 data-seat를 붙임
+  if (ED && S.seatEd.view === "tb") { sedRender(el, ev); return; }
   const rows = (L.seat || []).filter((r) => r[0] === ev.k && r[3]);
   const T = {}; rows.forEach((r) => { const t = String(r[1]), k = +r[2]; if (!t || !k) return; (T[t] = T[t] || {})[k] = { n: r[3], o: r[4] || "", g: r[5] || "", m: r[6] || "" }; });
+  let EDS = null;
+  if (ED) { EDS = sedState(ev); const gm = {}; (L.M || []).forEach((m) => { if (normName(m.name)) gm[normName(m.name)] = m.gfull || m.grade || ""; });
+    Object.keys(T).forEach((t) => { const i9 = T[t][9]; T[t] = i9 ? { 9: i9 } : {}; });
+    Object.keys(EDS.eff).forEach((id) => { const nm = EDS.eff[id]; if (!nm) return; const [t, k] = id.split("|"); (T[t] = T[t] || {})[k] = { n: nm, o: sedOrg(ev, EDS, id), g: gm[normName(nm)] || "", m: "" }; }); }
+  const sA = (t, k) => ` data-seat="${t}|${k}"`;
+  const sRing = (t, k, x, y, r) => { if (!ED) return ""; const id = t + "|" + k, pk = S.seatEd.pick === id, ch = EDS.eff[id] !== EDS.base[id]; return pk || ch ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${pk ? "#2563eb" : "#f59e0b"}" stroke-width="3" pointer-events="none"/>` : ""; };
   let P = []; try { P = tkPack(L).P || []; } catch (e) {}
   // 12.09 갈라디너(15일)는 초청 명단 「참석」만 셈 — 입금·운영 명단의 15일 체크는 넣지 않음
   const invOnly = ev.gala ? new Set((L.M || []).filter((m) => m.days && m.days[ev.d] && m.days[ev.d].v === "참석").map((m) => normName(m.name)).filter(Boolean)) : null;
@@ -2092,7 +2105,7 @@ function renderSeat() {
   tabs.forEach(({ t, x, y }) => {
     const st = T[t] || {}, cnt = Object.keys(st).filter((k) => k !== "9").length, itp = st[9];
     const used = cnt > 0 || order.indexOf(t) < need;
-    svg += `<g class="tb${sel === t ? " sel" : ""}" data-st="${t}" opacity="${used ? 1 : 0.38}"><title>${t}번 테이블 · ${cnt}/8명</title>`;
+    svg += `<g class="tb${sel === t ? " sel" : ""}"${ED ? "" : ` data-st="${t}"`} opacity="${used || ED ? 1 : 0.38}"><title>${t}번 테이블 · ${cnt}/8명</title>`;
     const lbs = []; let dsvg = "";
     for (let k = 1; k <= 8; k++) {
       // 12.10 의전 순서(이정민 선생님 공유 도면): ① 아래 가운데(무대를 보는 상석) → ② 오른쪽 아래 → ③ 왼쪽 아래 → ④ 오른쪽 → ⑤ 왼쪽 → ⑥ 오른쪽 위 → ⑦ 왼쪽 위 → ⑧ 맨 위(호스트)
@@ -2109,13 +2122,13 @@ function renderSeat() {
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
-        lbs.push({ pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
+        lbs.push({ sid: ED ? t + "|" + k : "", pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
       // 12.11 희정: 갈라 넓은 도면은 좌석을 의자 모양으로, 좌석 번호 크게(의자 등받이가 바깥쪽)
-      if (G) { dsvg += `<g${p ? pnAttr(p.n, p.o) : ""} transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
+      if (G) { dsvg += sRing(t, k, sx, sy, 21) + `<g${ED ? sA(t, k) : p ? pnAttr(p.n, p.o) : ""} transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
           + `<text x="${sx.toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="800" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`; continue; }
-      dsvg += p ? `<circle${pnAttr(p.n, p.o)} cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
-               : `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7 : 6}" fill="#fff" stroke="#cfd5e1" stroke-width="1.2"><title>${t}-${k} 빈 자리</title></circle>`;
+      dsvg += sRing(t, k, sx, sy, wide ? 11 : 10) + (p ? `<circle${ED ? sA(t, k) : pnAttr(p.n, p.o)} cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7.5 : 6.5}" fill="${SEAT_GC[seatGK(p.g)]}"><title>${t}-${k} ${esc(p.n)} · ${esc(p.o)}</title></circle>`
+               : `<circle${ED ? sA(t, k) : ""} cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${wide ? 7 : 6}" fill="#fff" stroke="#cfd5e1" stroke-width="1.2"><title>${t}-${k} 빈 자리</title></circle>`);
       // 자리 점 안에 좌석 번호
       dsvg += `<text x="${sx.toFixed(1)}" y="${(sy + (wide ? 3.2 : 2.8)).toFixed(1)}" text-anchor="middle" font-size="${wide ? 9 : 7.5}" font-weight="700" fill="${p ? "#fff" : "#9aa3b5"}" pointer-events="none">${k}</text>`;
     }
@@ -2127,13 +2140,14 @@ function renderSeat() {
         <rect x="${(x - tw / 2).toFixed(1)}" y="${iy}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.2"/>
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
-    svg += `<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 26 : 28) : 24}" fill="${wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
+    svg += `${ED ? `<g data-sedt="${t}" style="cursor:pointer">` : ""}<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 26 : 28) : 24}" fill="${wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
       <text x="${x}" y="${y + (wide && ev.gala ? 2 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 19 : t.length > 2 ? 12 : 15}" font-weight="700" fill="#16224a">${t}${wide && ev.gala ? "번" : ""}</text>
-      <text x="${x}" y="${y + (wide && ev.gala ? 17 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 10.5 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text></g>`;
+      <text x="${x}" y="${y + (wide && ev.gala ? 17 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 10.5 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text>${ED ? "</g>" : ""}</g>`;
   });
   svg += `</svg>`;
   const lg = Object.entries({ VVIP: "VVIP", Special_VVIP: "Special VVIP", VIP: "VIP", Special_VIP: "Special VIP", 실무위원회: "실무위원회", 동행: "동행", 참가등록: "참가등록·기타" })
     .map(([k, v]) => `<span><i style="background:${SEAT_GC[k]}"></i>${v}</span>`).join("") + `<span><i style="background:#fff;border:1px solid #cfd5e1"></i>빈 자리</span>`;
+  if (ED) { sedRender(el, ev, `${svg}<div class="seat-legend">${lg}<span><i style="border:2px solid #f59e0b;background:#fff"></i>저장 안 한 고침</span></div>`); return; }
   const side = (() => {
     if (!sel) {
       const at = {}; rows.forEach((r) => { const k = normName(r[3]) || "#" + r[3] + "|" + r[4]; at[k] = r[1] + (r[2] === "9" ? " 통역" : "-" + r[2]); });
@@ -2177,7 +2191,7 @@ async function seatApiGet() {
   const r = await fetch(u + (u.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache: "no-store" }), j = await r.json();
   return j && j.ok && Array.isArray(j.grid) ? j.grid : null;
 }
-S.seatEd = S.seatEd || { on: false, ov: lsGet("wft26-seat-ov") || {}, sel: [], pick: "", hist: [], un: false, q: "", saving: false };
+S.seatEd = S.seatEd || { view: lsGet("wft26-seat-view") || "", on: false, ov: lsGet("wft26-seat-ov") || {}, sel: [], pick: "", hist: [], un: false, q: "", saving: false };
 const sedPk = (n) => normName(n) || "#" + String(n || "").trim();
 // 그 날 참석 명단: 15일 = 갈라디너, 16일 = 개막식 또는 개막 오찬, 17일 = 특별세션 또는 2일차 오찬
 function sedRoster(ev) {
@@ -2218,7 +2232,7 @@ function sedFill(ev, t, names) {
   if (n < names.length) toast(`${sedLabel(ev, t)}번 테이블에 빈 자리가 모자라 ${n}명만 넣었어요.`);
   return n;
 }
-const sedLabel = (ev, t) => ((((seatFromGrid.pos || {})[ev.k] || {})[t] || {}).label || t);
+const sedLabel = (ev, t) => (S.seatEd.view === "tb" ? (((seatFromGrid.pos || {})[ev.k] || {})[t] || {}).label || t : t);  // 표 보기는 시트에 적힌 이름, 도면 보기는 도면 번호
 // 시트에 쓸 고침 목록(모든 행사) — 성명 칸의 행·열과 지금 시트 값(old)을 같이 보내 그 사이 시트가 바뀌었으면 쓰지 않게
 function sedOps() {
   const out = [], L = S.live || {};
@@ -2230,7 +2244,11 @@ function sedOps() {
   return out;
 }
 const sedOpsText = (ops) => ops.map((o) => `[${o.ev}] ${o.t}번 ${o.k}석: ${o.old || "(빈 자리)"} → ${o.neu || "(비움)"}`).join("\n");
-function sedRender(el, ev) {
+function sedOrg(ev, st, id) {
+  const nm = st.eff[id], pk = sedPk(nm), src = Object.keys(st.base).find((i) => st.base[i] && sedPk(st.base[i]) === pk), s = src ? st.pos[src.split("|")[0]].s[src.split("|")[1]] : null;
+  if (s && (s.o1 || s.o2)) return [s.o1, s.o2].filter(Boolean).join(" "); const r = sedRoster(ev).find((x) => sedPk(x.n) === pk); return r ? r.o : "";
+}
+function sedRender(el, ev, plan) {
   const E = S.seatEd, L = S.live, { pos, base, eff } = sedState(ev), ros = sedRoster(ev);
   if (!Object.keys(pos).length) { el.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 이 행사 표를 찾지 못했어요.</div>`; return; }
   const at = {}; Object.keys(eff).forEach((id) => { if (eff[id]) at[sedPk(eff[id])] = id; });
@@ -2257,11 +2275,11 @@ function sedRender(el, ev) {
     <div class="seat-stats"><span>참석 명단 <b>${ros.length}</b>명</span><span>배정 <b>${nSeat}</b>명</span><span>미배정 <b style="color:${nUn ? "#dc2626" : "inherit"}">${nUn}</b>명</span>${na.length ? `<span style="color:#dc2626">명단에 없음 <b style="color:#dc2626">${na.length}</b>명</span>` : ""}</div></div>
     <div class="sed-bar"><b>✏️ 자리 편집</b><span class="sed-n${nOps ? " on" : ""}">저장 안 한 고침 ${nOps}건</span>
       <button class="btn small" data-sed="undo"${E.hist.length ? "" : " disabled"}>되돌리기</button><button class="btn small" data-sed="reset"${nOps ? "" : " disabled"}>모두 취소</button>
-      <button class="btn small" data-sed="copy"${nOps ? "" : " disabled"}>고친 내용 복사</button>
+      <button class="btn small" data-sed="copy"${nOps ? "" : " disabled"}>고친 내용 복사</button><button class="btn small" data-sed="view">${plan ? "표로 보기" : "도면으로 보기"}</button>
       <span style="flex:1"></span><button class="btn small" data-sed="conn">저장 연결 ${seatApi().url && seatApi().key ? "✓" : "설정"}</button>
       <button class="btn small primary" data-sed="save"${nOps && !E.saving ? "" : " disabled"}>${E.saving ? "저장하는 중…" : "시트에 저장"}</button><button class="btn small" data-sed="exit">편집 끝내기</button></div>
-    <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 제목을 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 제목을 누르세요.` : "이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 제목을 누르기."}</div>
-    <div class="sed"><div class="sed-board">${board}</div>
+    <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 ${plan ? "번호" : "제목"}를 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 ${plan ? "번호" : "제목"}를 누르세요. <a href="#" data-sed="out">자리에서 빼기</a>` : `이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 ${plan ? "번호" : "제목"}를 누르기.`}</div>
+    <div class="sed${plan ? " sed-d" + (ev.gala ? " sed-g" : "") : ""}">${plan ? `<div class="seat-plan sed-plan">${plan}</div>` : `<div class="sed-board">${board}</div>`}
       <div class="sed-ros" data-sedros="1"><div class="sed-rtop"><input id="sedQ" type="search" placeholder="이름·소속 검색" value="${esc(E.q)}"><label><input type="checkbox" id="sedUn"${E.un ? " checked" : ""}> 미배정만</label></div><div class="sed-list">${list}${naHtml}</div></div></div>`;
   const ls = el.querySelector(".sed-list"), bd = el.querySelector(".sed-board"); if (ls) ls.scrollTop = sc.l; if (bd) bd.scrollLeft = sc.bx; sedFilter();
 }
@@ -2296,8 +2314,11 @@ async function sedSave() {
 }
 document.addEventListener("click", (e) => {
   const E = S.seatEd, c = (s) => e.target.closest && e.target.closest(s), ev = SEAT_EV[S.seatEv] || SEAT_EV[0];
+  if (E.noClick && Date.now() - E.noClick < 400) return;
   const b = c("[data-sed]");
   if (b) { const k = b.dataset.sed; e.preventDefault();
+    if (k === "view") { E.view = E.view === "tb" ? "" : "tb"; lsSet("wft26-seat-view", E.view); renderSeat(); return; }
+    if (k === "out") { if (E.pick) { sedHist(); E.ov[ev.k][E.pick] = ""; E.pick = ""; sedDone(); } return; }
     if (k === "on") { if (!S.live) return; E.on = true; S.seatSel = 0; renderSeat(); }
     else if (k === "exit") { E.on = false; E.sel = []; E.pick = ""; renderSeat(); if (sedOps().length) toast("저장 안 한 고침은 이 브라우저에 남겨 뒀어요."); }
     else if (k === "undo") { const h = E.hist.pop(); if (h) { E.ov = JSON.parse(h); sedDone(); } }
@@ -2334,10 +2355,21 @@ document.addEventListener("dragstart", (e) => { if (!S.seatEd.on) return; const 
 const sedDropAt = (e) => (S.seatEd.on && S.seatEd.drag && e.target.closest ? e.target.closest("#seatBoard [data-seat],#seatBoard [data-sedt],#seatBoard .sed-tb,#seatBoard [data-sedros]") : null);
 document.addEventListener("dragover", (e) => { const t = sedDropAt(e); if (!t) return; e.preventDefault(); document.querySelectorAll("#seatBoard .sed-over").forEach((d) => d !== t && d.classList.remove("sed-over")); t.classList.add("sed-over"); });
 document.addEventListener("dragend", () => { S.seatEd.drag = null; document.querySelectorAll("#seatBoard .sed-over").forEach((d) => d.classList.remove("sed-over")); });
-document.addEventListener("drop", (e) => { const t = sedDropAt(e); if (!t) return; e.preventDefault(); const D = S.seatEd.drag, ev = SEAT_EV[S.seatEv] || SEAT_EV[0]; S.seatEd.drag = null;
+document.addEventListener("drop", (e) => { const t = sedDropAt(e); if (!t) return; e.preventDefault(); const D = S.seatEd.drag; S.seatEd.drag = null; sedDrop(D, t); });
+// 도면의 자리·이름은 SVG라 브라우저 끌어다 놓기가 안 됨 → 포인터로 직접 끌기
+const sedHit = (x, y) => { const o = document.elementFromPoint(x, y); return o && o.closest ? o.closest("#seatBoard [data-seat],#seatBoard [data-sedt],#seatBoard .sed-tb,#seatBoard [data-sedros]") : null; };
+const sedOverOff = (keep) => document.querySelectorAll("#seatBoard .sed-over").forEach((d) => d !== keep && d.classList.remove("sed-over"));
+document.addEventListener("pointerdown", (e) => { const E = S.seatEd; if (!E.on || e.button) return; const t = e.target.closest && e.target.closest("#seatBoard svg [data-seat]"); if (!t) return;
+  const nm = sedState(SEAT_EV[S.seatEv] || SEAT_EV[0]).eff[t.dataset.seat]; if (!nm) return; E.pd = { n: nm, seat: t.dataset.seat, x: e.clientX, y: e.clientY, go: false }; });
+document.addEventListener("pointermove", (e) => { const P = S.seatEd.pd; if (!P) return;
+  if (!P.go) { if (Math.hypot(e.clientX - P.x, e.clientY - P.y) < 6) return; P.go = true; P.el = document.createElement("div"); P.el.className = "sed-ghost"; P.el.textContent = nmSp(P.n); document.body.appendChild(P.el); try { window.getSelection().removeAllRanges(); } catch (x) {} }
+  P.el.style.left = e.clientX + 12 + "px"; P.el.style.top = e.clientY + 10 + "px"; const t = sedHit(e.clientX, e.clientY); sedOverOff(t); if (t) t.classList.add("sed-over"); });
+const sedPdEnd = (e, drop) => { const P = S.seatEd.pd; S.seatEd.pd = null; if (!P || !P.go) return; P.el.remove(); S.seatEd.noClick = Date.now(); const t = drop ? sedHit(e.clientX, e.clientY) : null; sedOverOff(); if (t) sedDrop({ n: P.n, seat: P.seat }, t); };
+document.addEventListener("pointerup", (e) => sedPdEnd(e, true)); document.addEventListener("pointercancel", (e) => sedPdEnd(e, false));
+function sedDrop(D, t) { const ev = SEAT_EV[S.seatEv] || SEAT_EV[0]; if (!D) return;
   if (t.dataset.sedros) { if (!D.seat) return; sedHist(); S.seatEd.ov[ev.k][D.seat] = ""; sedDone(); return; }
   let id = t.dataset.seat || ""; if (!id) { const tb = t.dataset.sedt || ((t.querySelector("[data-sedt]") || {}).dataset || {}).sedt; id = tb ? sedFree(ev, tb) : ""; if (!id) { toast("빈 자리가 없어요."); return; } }
-  sedHist(); S.seatEd.sel = S.seatEd.sel.filter((n) => n !== D.n); S.seatEd.pick = ""; if (sedPlace(ev, D.n, id)) sedDone(); else { S.seatEd.hist.pop(); renderSeat(); } });
+  sedHist(); S.seatEd.sel = S.seatEd.sel.filter((n) => n !== D.n); S.seatEd.pick = ""; if (sedPlace(ev, D.n, id)) sedDone(); else { S.seatEd.hist.pop(); renderSeat(); } }
 
 /* ---------- 12.12 사람 카드 (희정 「서로 클릭하면 연동이 되면 좋겠어요」) ----------
    어느 화면에서든 이름(data-pn)을 누르면 그 사람의 등급·참석일·자리·입금·공문을 한 장에 보여 주고, 거기서 자리배치·참석 리스트·티켓 현황·운영 명단의 그 사람 줄로 바로 넘어감.
