@@ -5553,7 +5553,7 @@ function tkTier(name, g, desc, org) {
   // 12.12 희정: Special = 동행자·직원·밥스누·연구실 재학생·푸드테크학과 재학생·최책 재학생·졸업생·다른 학교 (교수님 기준, 안에서 나눔)
   return tkSpSub(g, desc, org, name) ? "Special" : "기타";
 }
-const TK_SP = ["동행자", "직원", "밥스누", "교수", "연구실 재학생", "푸드테크학과 재학생", "최고책임자과정", "최책 재학생", "졸업생", "다른 학교 학생", "실무위원회", "회원사·임원"];
+const TK_SP = ["동행자", "직원", "밥스누", "교수", "연구실 재학생", "푸드테크학과 재학생", "블루푸드테크학과 재학생", "최고책임자과정", "최책 재학생", "졸업생", "다른 학교 학생", "실무위원회", "회원사·임원"];
 // 12.12 희정 지정 (그룹 안 순서도 이 순서)
 const TK_SP_OVR = (() => { const o = {}, put = (g, xs) => xs.forEach((n, i) => { o[n] = [g, i]; });
   put("교수", ["이승호", "이성주", "하남출", "김종성", "이창근", "조철훈", "정영훈", "김수정", "김종은", "노은미리", "이창형", "정성근", "정성근 동행 1", "이상길", "황희정(경상국립대)", "김성보", "이준구", "한동엽", "이종훈", "한혜빈", "김선범", "김광표", "강경모", "목진홍", "박유현"]);
@@ -5563,7 +5563,7 @@ const TK_SP_OVR = (() => { const o = {}, put = (g, xs) => xs.forEach((n, i) => {
   o["김선의"] = ["직원", 100]; o["박정현"] = ["밥스누", 0]; o["김남현 동행 1"] = ["최고책임자과정", 900];
   return o; })();
 const tkOvr = (name) => TK_SP_OVR[String(name || "").trim()] || null;
-const tkSeg = (desc) => String(desc || "").split("·").map((x) => x.trim()).find((x) => x && !/^\d그룹$/.test(x)) || "";
+const tkSeg = (desc) => String(desc || "").split("·").map((x) => x.trim()).find((x) => x && !/^\d그룹$/.test(x) && !/입금|무료|명단$|확인 필요/.test(x)) || "";  // 12.12 희정: 기준 칸에 입금 상태가 나오지 않게
 function tkSpSub(g, desc, org, name) {
   const ov = tkOvr(name); if (ov) return ov[0];
   g = String(g || ""); desc = String(desc || ""); org = String(org || ""); const seg = tkSeg(desc);
@@ -5577,7 +5577,7 @@ function tkSpSub(g, desc, org, name) {
   const uni = (seg.match(/\(([^)]+)\)/) || [])[1] || "";
   if (/융합전공|학과|연구실|과제|학생|석사|박사|학부|사업화교육/.test(seg) && uni && !/서울대/.test(uni)) return prof ? "교수" : "다른 학교 학생";
   if (/연구실|과제|석사|박사/.test(seg)) return "연구실 재학생";
-  if (/융합전공|학과|학부|학생|사업화교육/.test(seg)) return prof ? "교수" : "푸드테크학과 재학생";
+  if (/융합전공|학과|학부|학생|사업화교육/.test(seg)) return prof ? "교수" : /블루푸드/.test(seg) ? "블루푸드테크학과 재학생" : "푸드테크학과 재학생";  // 12.12 희정: 푸드테크학과를 블루푸드테크학과보다 위, 따로 묶음
   if (/실무위원회/.test(seg)) return "실무위원회";
   if (/회장단|임원|신규회원|회원|개별 등록/.test(seg)) return "회원사·임원";
   // 12.12 희정 「기타의 대학도 다른 학교로」
@@ -5639,6 +5639,17 @@ function tkFld(name, org, tier) {
 }
 const tkFldRank = (f) => { let i = TK_FLDS.indexOf(f); if (i < 0) { i = TK_SP.indexOf(f); return i < 0 ? 99 : 10 + i; } return i; };
 
+/* 12.12 희정 「VVIP·VIP에서 기업은 기업 가치 순, 대학은 서울대 먼저 그 밑에 다른 학교, 기획처장 같은 보직자는 위로」 (기업 순서는 그룹 규모 기준, Claude 판단) */
+const TK_CORP = [/포스코/, /롯데/, /GS/, /신세계|이마트|시그나이트/, /두산/, /삼양/, /동원/, /대상/, /SBVA|소프트뱅크/, /미슬토/, /유일로보틱스/, /뉴로메카/, /바로고/, /누비랩/, /고피자/];
+function tkInRank(x) {
+  if (!/VIP/.test(x.tier || "")) return 0;
+  const o = String(x.o || "");
+  const tr = /차기\s*총장/.test(o) ? 0 : /前\s*총장|전\s*총장/.test(o) ? 1 : /부총장/.test(o) ? 2 : /총장/.test(o) ? 0 : /회장/.test(o) && !/부회장|前/.test(o) ? 0 : /부회장/.test(o) ? 1 : /처장|학장|원장|소장|센터장/.test(o) && !/前/.test(o) ? 3 : /前/.test(o) ? 4 : /대표|CEO|사장/.test(o) ? 2 : /명예교수/.test(o) ? 6 : 5;
+  if (x.fld === "기업") { const i = TK_CORP.findIndex((re) => re.test(o)); return (i < 0 ? 50 : i) * 10 + tr; }
+  if (x.fld === "대학") return (/^서울대/.test(o) ? 0 : 100) + tr * 10;
+  return 0;
+}
+
 const tkTierRank = (t) => { const i = TK_TIERS.indexOf(t); return i < 0 ? 9 : i; };
 function tkSesLists(TK, people, on, KEYF, GV) {
   const k = Math.min(S.tkSes, TK.length - 1);
@@ -5648,7 +5659,7 @@ function tkSesLists(TK, people, on, KEYF, GV) {
   const inv = tkInvRows(k) || [];
   const key2 = (x) => (GV ? (tkGNum(x.grp) ? GRPS[tkGNum(x.grp) - 1] : GRPS[GRP_ETC]) : tkGB(x.g));
   const rank = (x) => { const i = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"].indexOf(x.g); return (i < 0 ? 9 : i) * 10 + (tkGNum(x.grp) || 9); };
-  const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).map((x) => { const t = tkTier(x.n, x.g, x.g, x.o); return Object.assign(x, { tier: t, why: tkWhy(x.n, t, x.g), fld: (tkFld.g = x.g, tkFld.d = x.g, tkFld(x.n, x.o, t)) }); }).sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || rank(a) - rank(b));
+  const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).map((x) => { const t = tkTier(x.n, x.g, x.g, x.o); return Object.assign(x, { tier: t, why: tkWhy(x.n, t, x.g), fld: (tkFld.g = x.g, tkFld.d = x.g, tkFld(x.n, x.o, t)) }); }).sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || tkInRank(a) - tkInRank(b) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || rank(a) - rank(b));
   return { k, ok, wait: pick("미정"), no: pick("불참"), hasInv: !!(S.live && S.live.inv8 && S.live.inv8.length) };
 }
 function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
@@ -5660,7 +5671,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const prow = (x) => `<div data-tier="${esc(x.tier || "")}" data-why="${esc(x.why || "")}" data-fld="${esc(x.fld || "")}" style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(x.n)}</span>${x.why ? ` <span style="font-size:10.5px;font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.why)}</span>` : ""}</div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div>${payTag(x)}</div>`;
   const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m), tier: tkTier(m.n, m.g, m.r ? m.r[3] : m.g, [m.o, m.t].filter(Boolean).join(" ")) }; }).map((x, i) => Object.assign(x, { why: tkWhy(x.n, x.tier, L.ok[i].m.r ? L.ok[i].m.r[3] : x.g), fld: (tkFld.g = x.g, tkFld.d = L.ok[i].m.r ? L.ok[i].m.r[3] : x.g, tkFld(x.n, x.o, x.tier)) }));
   const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
-  okX.sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
+  okX.sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || tkInRank(a) - tkInRank(b) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
   const withHeads = (xs) => { let last = null, lastF = null; return xs.map((x) => { const g = x.tier || "기타", f = x.fld || ""; const h = g !== last ? `<div style="padding:6px 10px;font-size:12px;font-weight:800;color:${TK_TIER_C[g] || "#6b7280"};background:#f7f8fb;border-left:3px solid ${TK_TIER_C[g] || "#6b7280"}">${esc(g)} ${xs.filter((y) => (y.tier || "기타") === g).length}명</div>` : ""; const h2 = f && (g !== last || f !== lastF) ? `<div style="padding:4px 10px 3px 16px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd">${esc(f)} ${xs.filter((y) => (y.tier || "기타") === g && (y.fld || "") === f).length}</div>` : ""; last = g; lastF = f; return h + h2 + prow(x); }).join(""); };
   const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(okX);
   const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
@@ -5706,8 +5717,8 @@ async function tkSesPdf() {
   const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0b1733;font-family:inherit";
   const PGC = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" }, PPC = (t) => (/완료/.test(t) ? "#047857" : /예정/.test(t) ? "#b45309" : /확인 필요/.test(t) ? "#dc2626" : "#6b7280");
   const tbl = (rows, c, pay) => { const td = "padding:5px 7px;vertical-align:top;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere", th = (x, al) => `<th style="background:${c};color:#fff;text-align:${al || "left"};padding:5px 7px;font-weight:700;white-space:nowrap">${x}</th>`;
-    return `<table style="width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed"><colgroup><col style="width:34px"><col style="width:${pay ? 130 : 150}px"><col style="width:150px"><col>${pay ? '<col style="width:204px">' : ""}</colgroup>
-      <tr>${th("No", "right")}${th("성명")}${th("기준")}${th("소속 · 직책")}${pay ? th("입금") : ""}</tr>${rows.map((x, i) => `${i === 0 || rows[i - 1].tier !== x.tier ? `<tr><td colspan="${pay ? 5 : 4}" style="padding:7px 7px 4px;font-size:12px;font-weight:800;color:${TK_TIER_C[x.tier] || "#6b7280"};border-bottom:2px solid ${TK_TIER_C[x.tier] || "#6b7280"}">${esc(x.tier)} <span style="font-weight:600;color:#6b7280">${rows.filter((y) => y.tier === x.tier).length}명</span></td></tr>` : ""}${x.fld && (i === 0 || rows[i - 1].tier !== x.tier || rows[i - 1].fld !== x.fld) ? `<tr><td colspan="${pay ? 5 : 4}" style="padding:5px 7px 3px 14px;font-size:10.5px;font-weight:700;color:#4b5563;background:#eef1f6">${esc(x.fld)} <span style="font-weight:500;color:#9ca3af">${rows.filter((y) => y.tier === x.tier && y.fld === x.fld).length}명</span></td></tr>` : ""}<tr style="background:${i % 2 ? "#f6f7f9" : "#fff"};border-bottom:1px solid #e9ecf2"><td style="${td};color:#9ca3af;text-align:right">${i + 1}</td><td style="${td};font-weight:700;color:#0b1733${x.n.length <= 22 ? ";white-space:nowrap" : ""}">${esc(x.n)}</td><td style="${td};font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"}">${esc(x.why)}</td><td style="${td};color:#374151">${esc(x.org)}</td>${pay ? `<td style="${td};white-space:nowrap"><span style="font-weight:700;color:${PPC(x.pay)}">${esc(x.pay)}</span>${x.paySub ? `<span style="font-size:9.5px;color:#9ca3af;margin-left:5px">${esc(x.paySub)}</span>` : ""}</td>` : ""}</tr>`).join("")}</table>`; };
+    return `<table style="width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed"><colgroup><col style="width:34px"><col style="width:${pay ? 128 : 150}px"><col style="width:${pay ? 168 : 190}px"><col>${pay ? '<col style="width:204px">' : ""}</colgroup>
+      <tr>${th("No", "right")}${th("성명")}${th("기준")}${th("소속 · 직책")}${pay ? th("입금") : ""}</tr>${rows.map((x, i) => `${i === 0 || rows[i - 1].tier !== x.tier ? `<tr><td colspan="${pay ? 5 : 4}" style="padding:7px 7px 4px;font-size:12px;font-weight:800;color:${TK_TIER_C[x.tier] || "#6b7280"};border-bottom:2px solid ${TK_TIER_C[x.tier] || "#6b7280"}">${esc(x.tier)} <span style="font-weight:600;color:#6b7280">${rows.filter((y) => y.tier === x.tier).length}명</span></td></tr>` : ""}${x.fld && (i === 0 || rows[i - 1].tier !== x.tier || rows[i - 1].fld !== x.fld) ? `<tr><td colspan="${pay ? 5 : 4}" style="padding:5px 7px 3px 14px;font-size:10.5px;font-weight:700;color:#4b5563;background:#eef1f6">${esc(x.fld)} <span style="font-weight:500;color:#9ca3af">${rows.filter((y) => y.tier === x.tier && y.fld === x.fld).length}명</span></td></tr>` : ""}<tr style="background:${i % 2 ? "#f6f7f9" : "#fff"};border-bottom:1px solid #e9ecf2"><td style="${td};color:#9ca3af;text-align:right">${i + 1}</td><td style="${td};font-weight:700;color:#0b1733${x.n.length <= 22 ? ";white-space:nowrap" : ""}">${esc(x.n)}</td><td style="${td};font-weight:700;font-size:9.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:clip;color:${TK_TIER_C[x.tier] || "#6b7280"}">${esc(String(x.why || "").replace(/\s*\(서울대\)/, ""))}</td><td style="${td};color:#374151">${esc(x.org)}</td>${pay ? `<td style="${td};white-space:nowrap"><span style="font-weight:700;color:${PPC(x.pay)}">${esc(x.pay)}</span>${x.paySub ? `<span style="font-size:9.5px;color:#9ca3af;margin-left:5px">${esc(x.paySub)}</span>` : ""}</td>` : ""}</tr>`).join("")}</table>`; };
   const ok = take("ok"), d = new Date();  // 12.12 희정 「미확정 불참은 삭제」: PDF는 확정만
   host.innerHTML = `<div style="padding:34px 38px"><div style="font-size:22px;font-weight:800">WFT26 Summit ${TK[k][0]} ${TK[k][1]} 참석 명단</div>
     <div style="font-size:11px;color:#666;margin:3px 0 10px">${d.toLocaleString("ko-KR")} 기준 · 정원 ${TK[k][2]}석${S.tkGF !== "전체" ? " · " + esc(S.tkGF) + "만" : ""}</div>
