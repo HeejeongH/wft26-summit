@@ -5535,15 +5535,21 @@ function tkFeeTotals(people) {  // 예산 파일 등록 명단(등록비)을 티
   return { inN: inL.length, inPd: S2(inL, "입금액"), inDue: S2(inL, "입금예정액") - S2(inL, "입금액"), outN: out.length, outPd: S2(out, "입금액"), outDue: S2(out, "입금예정액") - S2(out, "입금액"),
     outNames: out.map((x) => `${x["성명"]}(${x["소속"]})`), pd: S2(rows, "입금액"), ex: S2(rows, "입금예정액") };
 }
-// 12.12 희정: 명단을 키맨 → VVIP → VIP → Special → 실무 → 학생 순으로 나눠 보이게
-const TK_TIERS = ["키맨", "VVIP", "VIP", "Special", "실무", "학생", "기타"];
-const TK_TIER_C = { 키맨: "#be123c", VVIP: "#b45309", VIP: "#1e3a8a", Special: "#047857", 실무: "#6b7280", 학생: "#7c3aed", 기타: "#9ca3af" };
+// 12.12 희정: 명단을 교수님 등급 기준(12.11)으로 나눠 보이게 — VVIP = 키맨(KEY 줄 + 초청 명단 VVIP) → VIP(분야 대표·세션 연사, 시트 Special VVIP·VIP 포함) → Special(동행·밥스누·최책·졸업생·타 학교) → 실무(직원·수행원·실무위원회) → 학생(재학생)
+const TK_TIERS = ["VVIP · 키맨", "VIP", "Special", "실무", "학생", "기타"];
+const TK_TIER_C = { "VVIP · 키맨": "#be123c", VIP: "#1e3a8a", Special: "#047857", 실무: "#6b7280", 학생: "#7c3aed", 기타: "#9ca3af" };
+/* 12.11 새기준 v25(교수님 기준) 분류: 1=VVIP·키맨, 2=VIP */
+const TK_V25 = {"우원식":1,"조경태":1,"오세정":1,"Mohd Zamruni Khalid":1,"김종구":1,"김정일":1,"김홍국":1,"이기원":1,"최양희":1,"김주한":1,"김무환":1,"Roland Honekamp":1,"Gareth Weir":1,"위정환":1,"박진선":1,"So-yeon Schröder-Kim":1,"박희재":1,"유정현":1,"Nam-Joon Cho":1,"이정동":1,"신계용":2,"육동한":2,"이계인":2,"윤원주":2,"임형섭":2,"정성미":2,"윤정한":2,"Michel-Antoine Renaud":2,"박민혜":2,"Sarah Borg":2,"박주홍":2,"권오상":2,"Raymund Scheffler":2,"박홍재":2,"황선희":2,"우윤화":2,"구선모":2,"김홍극":2,"김민수":2,"민승규":2,"한훈":2,"서해동":2,"박미성":2,"박원호":2,"정문목":2,"서훈교":2,"전지현":2,"정수종":2,"정경석":2,"이은미":2,"김유리":2,"Jason K. Kim":2,"Minwoo Lee":2,"황성훈":2,"이태권":2,"서웅준":2,"양영진":2,"손웅희":2,"이효연":2,"백형희":2,"김동헌":2,"이기웅":2,"김주진":2,"이강덕":2,"최창수":2,"홍유석":2,"강대희":2,"문효은":2,"임재성":2,"이영한":2,"송건호":2,"정복철":2,"이형주":2,"이정은":2,"김형서":2,"하태민":2,"임정민":2,"하승수":2,"이현정":2};
 function tkTier(name, g, desc) {
   if (!tkTier.kn || tkTier.at !== S.live) { tkTier.at = S.live; tkTier.kn = new Set((typeof repKeyNames === "function" ? repKeyNames() : []).map(normName)); }
-  if (tkTier.kn.has(normName(name))) return "키맨";
   g = String(g || "").trim(); desc = String(desc || "");
-  if (g === "VVIP") return "VVIP"; if (g === "VIP") return "VIP"; if (/^Special/.test(g)) return "Special";
-  if (/^동행/.test(g) || /^동행/.test(desc)) return "실무";  // 동행·수행원 = 실무 (교수님 기준)
+  if (!tkTier.v25) { tkTier.v25 = new Map(Object.entries(TK_V25).map(([k, v]) => [normName(k), v])); }
+  const v = tkTier.v25.get(normName(name));
+  if (v === 1) return "VVIP · 키맨";
+  if (v === 2) return "VIP";
+  if (tkTier.kn.has(normName(name)) || g === "VVIP") return "VVIP · 키맨";
+  if (g === "VIP" || /^Special/.test(g)) return "VIP";
+  if (/^동행/.test(g) || /^동행/.test(desc)) return /수행|비서|보좌|직원/.test(desc) ? "실무" : "Special";
   const seg = desc.split("·").map((x) => x.trim()).find((x) => x && !/^\d그룹$/.test(x)) || "";
   if (/실무위원회|협의회|연구지원센터/.test(seg)) return "실무";
   if (/최고책임자|회장단|임원|사업화교육|신규회원|개별 등록|졸업/.test(seg)) return "Special";
