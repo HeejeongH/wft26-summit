@@ -5541,7 +5541,7 @@ const TK_TIER_C = { "VVIP · 키맨": "#be123c", VIP: "#1e3a8a", Special: "#0478
 /* 12.11 새기준 v25(교수님 기준) 분류: [1=VVIP·키맨 / 2=VIP, 기준] */
 const TK_V25 = {"우원식":[1,"환영사"],"조경태":[1,"축사"],"오세정":[1,"오너급"],"Mohd Zamruni Khalid":[1,"오너급"],"김종구":[1,"축사"],"김정일":[1,"오너급"],"김홍국":[1,"오너급"],"이기원":[1,"오너급"],"최양희":[1,"오너급"],"김주한":[1,"오너급"],"김무환":[1,"기조강연"],"Roland Honekamp":[1,"오너급"],"Gareth Weir":[1,"오너급"],"위정환":[1,"오너급"],"박진선":[1,"오너급"],"So-yeon Schröder-Kim":[1,"오너급"],"박희재":[1,"기조강연"],"유정현":[1,"오너급"],"Nam-Joon Cho":[1,"기조강연"],"이정동":[1,"기조강연"],"신계용":[2,"정부·지자체 대표"],"육동한":[2,"정부·지자체 대표"],"이계인":[2,"기업 대표"],"윤원주":[2,"기업 대표"],"임형섭":[2,"기업 대표"],"정성미":[2,"좌장"],"윤정한":[2,"학계 대표"],"Michel-Antoine Renaud":[2,"외교 대표"],"박민혜":[2,"외교 대표"],"Sarah Borg":[2,"발표"],"박주홍":[2,"패널"],"권오상":[2,"좌장"],"Raymund Scheffler":[2,"발표"],"박홍재":[2,"정부·지자체 대표"],"황선희":[2,"정부·지자체 대표"],"우윤화":[2,"정부·지자체 대표"],"구선모":[2,"기업 대표"],"김홍극":[2,"기업 대표"],"김민수":[2,"기업 대표"],"민승규":[2,"기관 대표"],"한훈":[2,"정부·지자체 대표"],"서해동":[2,"정부·지자체 대표"],"박미성":[2,"정부·지자체 대표"],"박원호":[2,"학계 대표"],"정문목":[2,"기업 대표"],"서훈교":[2,"기업 대표"],"전지현":[2,"기관 대표"],"정수종":[2,"발표"],"정경석":[2,"정부·지자체 대표"],"이은미":[2,"정부·지자체 대표"],"김유리":[2,"학계 대표"],"Jason K. Kim":[2,"학계 대표"],"Minwoo Lee":[2,"학계 대표"],"황성훈":[2,"기업 대표"],"이태권":[2,"기업 대표"],"서웅준":[2,"기업 대표"],"양영진":[2,"정부·지자체 대표"],"손웅희":[2,"정부·지자체 대표"],"이효연":[2,"정부·지자체 대표"],"백형희":[2,"학계 대표"],"김동헌":[2,"기업 대표"],"이기웅":[2,"기업 대표"],"김주진":[2,"기업 대표"],"이강덕":[2,"기관 대표"],"최창수":[2,"정부·지자체 대표"],"홍유석":[2,"학계 대표"],"강대희":[2,"학계 대표"],"문효은":[2,"기업 대표"],"임재성":[2,"기업 대표"],"이영한":[2,"기업 대표"],"송건호":[2,"기업 대표"],"정복철":[2,"정부·지자체 대표"],"이형주":[2,"학계 대표"],"이정은":[2,"학계 대표"],"김형서":[2,"기업 대표"],"하태민":[2,"기업 대표"],"임정민":[2,"기업 대표"],"하승수":[2,"기업 대표"],"이현정":[2,"학계 대표"]};
 function tkTier(name, g, desc, org) {
-  if (TK_SP_OVR[String(name || "").trim()]) return "Special";
+  if (tkOvr(name)) return "Special";
   if (!tkTier.kn || tkTier.at !== S.live) { tkTier.at = S.live; tkTier.kn = new Set((typeof repKeyNames === "function" ? repKeyNames() : []).map(normName)); }
   g = String(g || "").trim(); desc = String(desc || "");
   if (!tkTier.v25) { tkTier.v25 = new Map(Object.entries(TK_V25).map(([k, v]) => [normName(k), v[0]])); }
@@ -5553,27 +5553,35 @@ function tkTier(name, g, desc, org) {
   // 12.12 희정: Special = 동행자·직원·밥스누·연구실 재학생·푸드테크학과 재학생·최책 재학생·졸업생·다른 학교 (교수님 기준, 안에서 나눔)
   return tkSpSub(g, desc, org, name) ? "Special" : "기타";
 }
-const TK_SP = ["동행자", "직원", "밥스누", "연구실 재학생", "푸드테크학과 교수", "푸드테크학과 재학생", "최책 재학생", "졸업생", "다른 학교 교수", "다른 학교 학생", "실무위원회", "회원사·임원"];
-// 12.12 희정 지정
-const TK_SP_OVR = Object.assign({}, ...["황희정", "안병민", "이준영", "김예은", "오성만", "유정연", "김지우", "류혜리", "엄찬영", "임나리", "홍재원", "안도영", "오민하", "김서영", "길민규", "박정현"].map((n) => ({ [n]: "연구실 재학생" })), ...["최현아", "김선의", "이보경", "곽민재"].map((n) => ({ [n]: "직원" })));
+const TK_SP = ["동행자", "직원", "밥스누", "교수", "연구실 재학생", "푸드테크학과 재학생", "최고책임자과정", "최책 재학생", "졸업생", "다른 학교 학생", "실무위원회", "회원사·임원"];
+// 12.12 희정 지정 (그룹 안 순서도 이 순서)
+const TK_SP_OVR = (() => { const o = {}, put = (g, xs) => xs.forEach((n, i) => { o[n] = [g, i]; });
+  put("교수", ["이승호", "이성주", "하남출", "김종성", "이창근", "조철훈", "정영훈", "김수정", "김종은", "노은미리", "이창형", "정성근", "정성근 동행 1", "이상길", "황희정(경상국립대)", "김성보", "이준구", "한동엽", "이종훈", "한혜빈", "김선범", "김광표", "강경모", "목진홍", "박유현"]);
+  put("연구실 재학생", ["황희정", "안병민", "이준영", "김예은", "오성만", "유정연", "김지우", "Andrua Haque", "류혜리", "엄찬영", "임나리", "홍재원", "안도영", "오민하", "김서영", "길민규"]);
+  o["박지현"] = ["연구실 재학생", 900];
+  put("직원", ["이정민", "이상준", "이보경", "김은애", "김슬기", "임지원", "서상우", "곽민재", "최현아", "진정희", "권윤경", "최ㅇㅇ"]);
+  o["김선의"] = ["직원", 100]; o["박정현"] = ["밥스누", 0]; o["김남현 동행 1"] = ["최고책임자과정", 900];
+  return o; })();
+const tkOvr = (name) => TK_SP_OVR[String(name || "").trim()] || null;
 const tkSeg = (desc) => String(desc || "").split("·").map((x) => x.trim()).find((x) => x && !/^\d그룹$/.test(x)) || "";
 function tkSpSub(g, desc, org, name) {
-  const ov = TK_SP_OVR[String(name || "").trim()]; if (ov) return ov;
+  const ov = tkOvr(name); if (ov) return ov[0];
   g = String(g || ""); desc = String(desc || ""); org = String(org || ""); const seg = tkSeg(desc);
   const prof = /교수/.test(org) && !/학생|석사|박사과정|연구원/.test(org);
   if (/^동행/.test(g) || /^동행/.test(desc)) return "동행자";
   if (/밥스누|BOBSNU/i.test(org)) return "밥스누";  // 밥스누 = 교수님 회사(약콩)
   if (/협의회|연구지원센터|직원|수행|비서/.test(seg)) return "직원";
   if (/최고책임자/.test(seg) && !/졸업/.test(seg)) return "최책 재학생";
+  if (/최고책임자/.test(seg)) return "최고책임자과정";  // 12.12 희정: 최책 졸업생은 「최고책임자과정」으로
   if (/졸업/.test(seg)) return "졸업생";
   const uni = (seg.match(/\(([^)]+)\)/) || [])[1] || "";
-  if (/융합전공|학과|연구실|과제|학생|석사|박사|학부|사업화교육/.test(seg) && uni && !/서울대/.test(uni)) return prof ? "다른 학교 교수" : "다른 학교 학생";
+  if (/융합전공|학과|연구실|과제|학생|석사|박사|학부|사업화교육/.test(seg) && uni && !/서울대/.test(uni)) return prof ? "교수" : "다른 학교 학생";
   if (/연구실|과제|석사|박사/.test(seg)) return "연구실 재학생";
-  if (/융합전공|학과|학부|학생|사업화교육/.test(seg)) return prof ? "푸드테크학과 교수" : "푸드테크학과 재학생";
+  if (/융합전공|학과|학부|학생|사업화교육/.test(seg)) return prof ? "교수" : "푸드테크학과 재학생";
   if (/실무위원회/.test(seg)) return "실무위원회";
   if (/회장단|임원|신규회원|회원|개별 등록/.test(seg)) return "회원사·임원";
   // 12.12 희정 「기타의 대학도 다른 학교로」
-  if (/대학|KAIST|POSTECH|카이스트|과학기술원/.test(org) && !/^서울대/.test(org)) return prof ? "다른 학교 교수" : "다른 학교 학생";
+  if (/대학|KAIST|POSTECH|카이스트|과학기술원/.test(org) && !/^서울대/.test(org)) return prof ? "교수" : "다른 학교 학생";
   return "";
 }
 /* 12.12 희정 「등급·그룹 빼고 기준이 들어가게(환영사, 축사, 오너급, 기업 대표…)」: 사람마다 왜 그 구역인지 */
@@ -5588,7 +5596,7 @@ function tkInvInfo(name) {
   return tkInvInfo.m.get(normName(name)) || null;
 }
 function tkWhy(name, tier, desc) {
-  if (tier === "Special" && TK_SP_OVR[String(name || "").trim()]) return TK_SP_OVR[String(name || "").trim()];
+  if (tier === "Special" && tkOvr(name)) { const ov = tkOvr(name); if (ov[0] === "최고책임자과정") return "최고책임자과정"; }
   if (tier === "Special") { const d = String(desc || ""), h = d.match(/^동행\s*·\s*(.+)$/); if (h) return h[1].trim() + " 동행"; const sg = tkSeg(d).replace(/^\d그룹·?/, ""); if (sg && !/^동행$/.test(sg)) return sg; }
   const v = TK_V25[name] || (() => { const k = normName(name); const e = Object.entries(TK_V25).find(([n]) => normName(n) === k); return e && e[1]; })();
   if (v) return v[1];
@@ -5640,7 +5648,7 @@ function tkSesLists(TK, people, on, KEYF, GV) {
   const inv = tkInvRows(k) || [];
   const key2 = (x) => (GV ? (tkGNum(x.grp) ? GRPS[tkGNum(x.grp) - 1] : GRPS[GRP_ETC]) : tkGB(x.g));
   const rank = (x) => { const i = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"].indexOf(x.g); return (i < 0 ? 9 : i) * 10 + (tkGNum(x.grp) || 9); };
-  const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).map((x) => { const t = tkTier(x.n, x.g, x.g, x.o); return Object.assign(x, { tier: t, why: tkWhy(x.n, t, x.g), fld: (tkFld.g = x.g, tkFld.d = x.g, tkFld(x.n, x.o, t)) }); }).sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? String(a.why || "").localeCompare(String(b.why || "")) : 0) || rank(a) - rank(b));
+  const pick = (v) => inv.filter((x) => x.v === v && !seen.has(normName(x.n)) && passF(key2(x))).map((x) => { const t = tkTier(x.n, x.g, x.g, x.o); return Object.assign(x, { tier: t, why: tkWhy(x.n, t, x.g), fld: (tkFld.g = x.g, tkFld.d = x.g, tkFld(x.n, x.o, t)) }); }).sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || rank(a) - rank(b));
   return { k, ok, wait: pick("미정"), no: pick("불참"), hasInv: !!(S.live && S.live.inv8 && S.live.inv8.length) };
 }
 function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
@@ -5652,7 +5660,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const prow = (x) => `<div data-tier="${esc(x.tier || "")}" data-why="${esc(x.why || "")}" data-fld="${esc(x.fld || "")}" style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(x.n)}</span>${x.why ? ` <span style="font-size:10.5px;font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.why)}</span>` : ""}</div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.o)}</div>${payTag(x)}</div>`;
   const okX = L.ok.map(({ m }) => { let grp = ""; try { const g = m.r ? agGrp(m.r) : null; if (g && g[0] !== GRP_ETC) grp = (g[0] + 1) + "그룹"; } catch (e) {} return { n: m.n, g: m.g || "", grp, o: [m.o, m.t].filter(Boolean).join(" "), pay: tkPayOf(m), tier: tkTier(m.n, m.g, m.r ? m.r[3] : m.g, [m.o, m.t].filter(Boolean).join(" ")) }; }).map((x, i) => Object.assign(x, { why: tkWhy(x.n, x.tier, L.ok[i].m.r ? L.ok[i].m.r[3] : x.g), fld: (tkFld.g = x.g, tkFld.d = L.ok[i].m.r ? L.ok[i].m.r[3] : x.g, tkFld(x.n, x.o, x.tier)) }));
   const GORD = ["VVIP", "Special_VVIP", "VIP", "Special_VIP"], gRank = (x) => { const i = GORD.indexOf(x.g); return i < 0 ? 9 : i; };
-  okX.sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? String(a.why || "").localeCompare(String(b.why || "")) : 0) || gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
+  okX.sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || tkFldRank(a.fld) - tkFldRank(b.fld) || String(a.fld || "").localeCompare(String(b.fld || "")) || (a.tier === "Special" ? ((tkOvr(a.n) || [0, 500])[1] - (tkOvr(b.n) || [0, 500])[1]) || String(a.why || "").localeCompare(String(b.why || "")) : 0) || gRank(a) - gRank(b) || (tkGNum(a.grp) || 9) - (tkGNum(b.grp) || 9));
   const withHeads = (xs) => { let last = null, lastF = null; return xs.map((x) => { const g = x.tier || "기타", f = x.fld || ""; const h = g !== last ? `<div style="padding:6px 10px;font-size:12px;font-weight:800;color:${TK_TIER_C[g] || "#6b7280"};background:#f7f8fb;border-left:3px solid ${TK_TIER_C[g] || "#6b7280"}">${esc(g)} ${xs.filter((y) => (y.tier || "기타") === g).length}명</div>` : ""; const h2 = f && (g !== last || f !== lastF) ? `<div style="padding:4px 10px 3px 16px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd">${esc(f)} ${xs.filter((y) => (y.tier || "기타") === g && (y.fld || "") === f).length}</div>` : ""; last = g; lastF = f; return h + h2 + prow(x); }).join(""); };
   const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(okX);
   const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
