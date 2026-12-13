@@ -1977,7 +1977,7 @@ $("prCopy").addEventListener("click", async () => {
 /* ---------- 행사 준비 현황판 ---------- */
 
 /* ---------- 자리배치 (시트 「자리배치」 탭) ---------- */
-const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, ttl: "12\\/15", gala: 1, grid: [["6", "4", "2", "1", "3", "5"]] }  /* 12.11 교수님 확인: 왼쪽부터 6·4·2·1·3·5 (5번이 문 쪽 마지막) */, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, ttl: "12\\/16", grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, ttl: "12\\/17", grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }];
+const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, ttl: "12\\/15", gala: 1, grid: [[null, "4", "2", "1", "3", "5"]] /* 12.13 희정: 갈라 테이블 6개→5개 — 6번(시트 A열 표)을 뺌, 왼쪽부터 4·2·1·3·5 */ }  /* 12.11 교수님 확인: 왼쪽부터 6·4·2·1·3·5 (5번이 문 쪽 마지막) */, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, ttl: "12\\/16", grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, ttl: "12\\/17", grid: [[null, "1", "H1", "H2", "2", null], ["7", "5", "3", "4", "6", "8"], ["13", "11", "9", "10", "12", "14"], ["19", "17", "15", "16", "18", "20"]] }];
 // 시트 「자리배치」는 행사장 모양 그대로 표가 놓인 격자: 행사 제목 행(base), 무대(base+1), 테이블 줄 r의 머리 행 = base+2+10r, 좌석 1~8 = 그 아래 8행, 표 하나 = 4열(성명·소속·직책·여백)
 function seatFromGrid(V, L) {
   const cell = (r, c) => String(((V[r - 1] || [])[c]) ?? "").trim();
@@ -2045,10 +2045,10 @@ function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
     // 12.10 넓은 화면: 자리 옆에 이름을 적을 수 있게 테이블 사이를 넓힘 (도면 폭 1320)
     // 12.10 갈라디너: 무대를 둘러싼 곡선(가운데 2·1번이 무대 정면, 바깥 6·5번이 무대 옆 — 순서는 SEAT_EV grid)으로 놓아 이름 칸 간격 확보 (도면 폭 1600)
-    if (wide && ev.gala) { const P = [[245, 490], [587, 545], [929, 590], [1271, 590], [1613, 545], [1955, 490]]; /* 12.11 희정: 좀 더 일자로 — 가운데 2·1번이 무대 바로 앞인 게 보이게 */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
+    if (wide && ev.gala) { const m = ts.length, P = {}; ts.forEach(([t, c], i) => { const d = i - (m - 1) / 2; P[c] = [Math.round(1100 + d * (m >= 6 ? 342 : 380)), Math.round(595 - Math.abs(d) * (m >= 6 ? 42 : 48))]; }); /* 12.11 희정: 좀 더 일자로 — 가운데 2·1번이 무대 바로 앞인 게 보이게 */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
     // 16·17일 넓은 도면: 폭 1700, 테이블 간격 265 — 이름만 표시(소속은 오른쪽 명단·카드에서)
     if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 265), y: 270 + r * 235 })); return; }
-    ts.forEach(([t, c]) => out.push({ t, x: Math.round(320 + (c - (n - 1) / 2) * (ev.gala ? 98 : gap)), y: ev.gala ? 300 + (c === 0 || c === n - 1 ? -14 : 0) : 210 + r * 128 })); });
+    ts.forEach(([t, c], i) => out.push({ t, x: Math.round(320 + ((ev.gala ? i : c) - ((ev.gala ? ts.length : n) - 1) / 2) * (ev.gala ? 108 : gap)), y: ev.gala ? 300 + (i === 0 || i === ts.length - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
 function renderSeat() {
@@ -2080,11 +2080,11 @@ function renderSeat() {
   const sel = S.seatSel;
   let svg = ev.gala ? (wide ? `<svg viewBox="0 0 2200 860" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="2160" height="828" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
-    <text x="1100" y="310" text-anchor="middle" font-size="19" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
+    <text x="1100" y="310" text-anchor="middle" font-size="19" font-weight="700" fill="#b45309">총 40명 (8명 × 5T)</text>
     <text x="1100" y="832" text-anchor="middle" font-size="18" fill="#6b7389">▲ 입구</text>
     <g transform="translate(1100 0) scale(1.35) translate(-320 0)">` : `<svg viewBox="${mob ? "20 150 600 215" : "0 0 640 420"}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="600" height="388" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
-    <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">총 48명 (8명 × 6T)</text>
+    <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">총 40명 (8명 × 5T)</text>
     <text x="320" y="394" text-anchor="middle" font-size="11" fill="#6b7389">▲ 입구</text><g>`) + `
     <rect x="130" y="30" width="380" height="46" rx="3" fill="#1d2bbf"/><text x="320" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">LED · WFT26</text>
     <path d="M150 84 L490 84 L490 150 L378 150 L378 186 L262 186 L262 150 L150 150 Z" fill="#e5e7ee" stroke="#b8bfce" stroke-width="1.5"/><text x="210" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#16224a">STAGE</text>
@@ -2259,7 +2259,7 @@ function sedRender(el, ev, plan) {
   const na = Object.keys(eff).filter((id) => eff[id] && !inRos.has(sedPk(eff[id])));
   const baseAt = {}; Object.keys(base).forEach((id) => { if (base[id]) baseAt[sedPk(base[id])] = id; });
   const orgOf = (id) => { const nm = eff[id], src = baseAt[sedPk(nm)], s = src ? pos[src.split("|")[0]].s[src.split("|")[1]] : null; if (s && (s.o1 || s.o2)) return [s.o1, s.o2].filter(Boolean).join(" "); const r = rosOf[sedPk(nm)]; return r ? r.o : ""; };
-  const board = ev.grid.map((row) => `<div class="sed-row" style="grid-template-columns:repeat(${row.length},minmax(146px,1fr))">${row.map((t) => { if (!t || !pos[t]) return `<div></div>`;
+  const board = ev.grid.map((row) => (ev.gala ? row.filter(Boolean) : row)).map((row) => `<div class="sed-row" style="grid-template-columns:repeat(${row.length},minmax(146px,1fr))">${row.map((t) => { if (!t || !pos[t]) return `<div></div>`;
     const cnt = [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => eff[t + "|" + k]).length;
     return `<div class="sed-tb"><h4 data-sedt="${esc(t)}" title="명단에서 고른 사람을 이 테이블 빈 자리에 넣기">${esc(sedLabel(ev, t))}번 <span style="color:${cnt === 8 ? "#047857" : "inherit"}">${cnt}/8</span></h4>${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const id = t + "|" + k, nm = eff[id];
       return `<div class="sed-seat${nm !== base[id] ? " chg" : ""}${E.pick === id ? " pick" : ""}${nm ? "" : " emp"}" data-seat="${esc(id)}"${nm ? ` draggable="true" title="${esc(nm + (orgOf(id) ? " · " + orgOf(id) : ""))}"` : ""}><i>${k}</i>${nm ? `<b${inRos.has(sedPk(nm)) ? "" : ' class="na" title="이 날 참석 명단에 없는 사람"'}>${esc(nmSp(nm))}</b><small>${esc(orgOf(id))}</small><button data-sedx="${esc(id)}" title="자리에서 빼기">×</button>` : `<small>${nm !== base[id] ? esc(nmSp(base[id])) + " 뺌" : ""}</small>`}</div>`; }).join("")}</div>`; }).join("")}</div>`).join("");
