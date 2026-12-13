@@ -2039,6 +2039,14 @@ function seatPlace(lbs) {
 }
 // 글을 한 줄 m자 안팎으로 나눔(띄어쓰기 우선, 없으면 m자씩) — 줄이지 않음
 // 12.13 희정: 영문 이름은 낱말 안에서 끊지 않음(So-yeon / Schröder-Kim 두 줄) — 띄어쓰기에서만 줄바꿈
+// 12.13 희정: 외국인 이름은 최대한 두 줄 — 띄어쓰기가 있으면 두 줄 폭이 비슷해지는 자리에서 나눔
+function seatWrap2(t) {
+  const w = String(t || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (w.length < 2) return w;
+  let best = null;
+  for (let i = 1; i < w.length; i++) { if (/^[A-Za-z]\.$/.test(w[i]) && i < w.length - 1) continue;  /* 가운데 이니셜(Y.)은 앞 이름에 붙임 */ const a = w.slice(0, i).join(" "), b = w.slice(i).join(" "), m = Math.max(seatU(a), seatU(b)); if (!best || m < best[0]) best = [m, a, b]; }
+  return [best[1], best[2]];
+}
 function seatWrapW(t, m) {
   const out = []; let cur = "";
   String(t || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).forEach((w) => { if (!cur) cur = w; else if (seatU(cur + " " + w) <= m) cur += " " + w; else { out.push(cur); cur = w; } });
@@ -2140,7 +2148,7 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 7) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
+        const nL = lat ? seatWrap2(nm) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
         const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 14.5 : 20),  /* 12.13 희정: 16·17일 이름 크게 */ ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 10.5 + 12 : 0, 10);
