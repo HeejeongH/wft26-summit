@@ -1987,7 +1987,7 @@ $("prCopy").addEventListener("click", async () => {
 /* ---------- 행사 준비 현황판 ---------- */
 
 /* ---------- 자리배치 (시트 「자리배치」 탭) ---------- */
-const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, ttl: "12\\/15", gala: 1, grid: [[null, "4", "2", "H", "1", "3"]] /* 12.13 20시 교수님 기준: 헤드·1·2 = VVIP, 3 = 연사, 4 = 스페셜 / 오른쪽이 시니어 — 왼쪽부터 4·2·H·1·3 */ /* 12.13 희정: 갈라 테이블 6개→5개(6번 뺌), 2번·3번 위치 맞바꿈, 4번·5번은 번호만 맞바꿈(사람 그대로) — 왼쪽부터 5·3·1·2·4 */ }  /* 12.11 교수님 확인: 왼쪽부터 6·4·2·1·3·5 (5번이 문 쪽 마지막) */, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, ttl: "12\\/16", grid: [[null, "2", "H2", "H1", "1", null], ["8", "6", "4", "3", "5", "7"], ["14", "12", "10", "9", "11", "13"], ["20", "18", "16", "15", "17", "19"], ["26", "24", "22", "21", "23", "25"]] /* 12.13 희정: 왼쪽이 큰 번호 · 다섯째 줄(21~26 실무·학생) 추가 */ }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, ttl: "12\\/17", grid: [[null, "2", "H2", "H1", "1", null], ["8", "6", "4", "3", "5", "7"], ["14", "12", "10", "9", "11", "13"], ["20", "18", "16", "15", "17", "19"], ["26", "24", "22", "21", "23", "25"]] /* 12.13 희정: 왼쪽이 큰 번호 · 다섯째 줄(21~26 실무·학생) 추가 */ }];
+const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", base: 4, ttl: "12\\/15", gala: 1, grid: [[null, "5", "3", "1", "2", "4"]] /* 12.13 희정: 갈라 테이블 6개→5개(6번 뺌), 2번·3번 위치 맞바꿈, 4번·5번은 번호만 맞바꿈(사람 그대로) — 왼쪽부터 5·3·1·2·4 */ }  /* 12.11 교수님 확인: 왼쪽부터 6·4·2·1·3·5 (5번이 문 쪽 마지막) */, { k: "16일 개막식·개막오찬", d: 2, label: "12/16 개막식·개막 오찬", base: 38, ttl: "12\\/16", grid: [[null, "2", "H2", "H1", "1", null], ["8", "6", "4", "3", "5", "7"], ["14", "12", "10", "9", "11", "13"], ["20", "18", "16", "15", "17", "19"], ["26", "24", "22", "21", "23", "25"]] /* 12.13 희정: 왼쪽이 큰 번호 · 다섯째 줄(21~26 실무·학생) 추가 */ }, { k: "17일 특별세션·오찬", d: 5, label: "12/17 특별세션·2일차 오찬", base: 82, ttl: "12\\/17", grid: [[null, "2", "H2", "H1", "1", null], ["8", "6", "4", "3", "5", "7"], ["14", "12", "10", "9", "11", "13"], ["20", "18", "16", "15", "17", "19"], ["26", "24", "22", "21", "23", "25"]] /* 12.13 희정: 왼쪽이 큰 번호 · 다섯째 줄(21~26 실무·학생) 추가 */ }];
 // 시트 「자리배치」는 행사장 모양 그대로 표가 놓인 격자: 행사 제목 행(base), 무대(base+1), 테이블 줄 r의 머리 행 = base+2+10r, 좌석 1~8 = 그 아래 8행, 표 하나 = 4열(성명·소속·직책·여백)
 function seatFromGrid(V, L) {
   const cell = (r, c) => String(((V[r - 1] || [])[c]) ?? "").trim();
@@ -2006,7 +2006,7 @@ const SEAT_GC = { VVIP: "#db2777", Special_VVIP: "#ea580c", VIP: "#1e40af", Spec
 const seatGK = (g) => { g = String(g || ""); if (/Special_VVIP|특별.*VVIP/.test(g)) return "Special_VVIP"; if (/Special_VIP|특별/.test(g)) return "Special_VIP"; if (/^VVIP/.test(g)) return "VVIP"; if (/^VIP/.test(g)) return "VIP"; if (/실무/.test(g)) return "실무위원회"; if (/동행/.test(g)) return "동행"; if (/참가|설문/.test(g)) return "참가등록"; return "기타"; };
 S.seatEv = S.seatEv || 0; S.seatSel = S.seatSel || 0;
 // 그림 위치: 줄마다 있는 테이블을 가운데 정렬. 목록 순서는 1, H1, H2, 2, 3 … (번호 순)
-const seatKey = (t) => (t === "H" ? 0.5 : /^H(\d+)$/.test(t) ? 1 + RegExp.$1 / 10 : +t);
+const seatKey = (t) => (/^H(\d+)$/.test(t) ? 1 + RegExp.$1 / 10 : +t);
 // 글자 폭(한글 1, 영문·숫자·기호 0.58)
 const seatU = (t) => [...String(t)].reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch) ? 0.58 : 1), 0);
 // 한 테이블의 이름표를 겹치지 않게 위아래로 벌리고(왼쪽 7·5·3, 오른쪽 6·4·2), 점에서 멀어지면 가는 선으로 이음
@@ -2183,7 +2183,7 @@ function renderSeat() {
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
     const fr = !ev.gala && (ev.grid[0] || []).includes(t); /* 12.13 희정: 16·17일 앞 4개 테이블(2·H2·H1·1) 진분홍 강조 */
     svg += `${ED ? `<g data-sedt="${t}" style="cursor:pointer">` : ""}<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 26 : 28) : 24}" fill="${fr ? "#fde2ee" : wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${fr ? "#d6336c" : cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${fr ? 3 : cnt ? 1.8 : 1.2}"/>
-      <text x="${x}" y="${y + (wide && ev.gala ? 2 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 19 : t.length > 2 ? 12 : 15}" font-weight="700" fill="${fr ? "#c2185b" : "#16224a"}">${t === "H" ? "헤드" : t + (wide && ev.gala ? "번" : "")}</text>
+      <text x="${x}" y="${y + (wide && ev.gala ? 2 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 19 : t.length > 2 ? 12 : 15}" font-weight="700" fill="${fr ? "#c2185b" : "#16224a"}">${t}${wide && ev.gala ? "번" : ""}</text>
       <text x="${x}" y="${y + (wide && ev.gala ? 17 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 10.5 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text>${ED ? "</g>" : ""}</g>`;
   });
   svg += `</svg>`;
