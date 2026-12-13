@@ -2006,7 +2006,10 @@ const seatKey = (t) => (/^H(\d+)$/.test(t) ? 1 + RegExp.$1 / 10 : +t);
 // 글자 폭(한글 1, 영문·숫자·기호 0.58)
 const seatU = (t) => [...String(t)].reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch) ? 0.58 : 1), 0);
 // 한 테이블의 이름표를 겹치지 않게 위아래로 벌리고(왼쪽 7·5·3, 오른쪽 6·4·2), 점에서 멀어지면 가는 선으로 이음
-const SEAT_HL = "#fff36b";  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
+const SEAT_HL = "#fff36b";
+/* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
+const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
+const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k]; if (!m) return ""; const k = normName(n); for (const x in m) if (normName(x) === k) return m[x]; return ""; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
 function seatPlace(lbs) {
   const T = lbs.find((b) => b.side === "T"), B = lbs.find((b) => b.side === "B"), hx = (a, b) => a.x0 < b.x0 + b.w + 4 && b.x0 < a.x0 + a.w + 4;
   ["L", "R"].forEach((sd) => {
@@ -2021,13 +2024,17 @@ function seatPlace(lbs) {
     const anc = b.side === "R" ? "start" : b.side === "L" ? "end" : "middle"; let yy = b.top, out = "", ln = "";
     b.nL.forEach((l) => { yy += b.lhN; out += `<tspan x="${b.lx.toFixed(1)}" y="${(yy - 4).toFixed(1)}"${b.hl ? ` stroke="${SEAT_HL}"` : ""}>${esc(l)}</tspan>`; });
     // 12.13 희정: 1번 자리 = 테이블 대표 → 이름에 노란 형광 배경
-    const hb = b.hl ? `<rect x="${(b.x0 - 5).toFixed(1)}" y="${(b.top + 1).toFixed(1)}" width="${(b.w + 10).toFixed(1)}" height="${(b.nL.length * b.lhN + 2).toFixed(1)}" rx="4" fill="${SEAT_HL}" pointer-events="none"/>` : "";
+    const nwx = Math.max(...b.nL.map((l) => seatU(l) * b.fs), 10), nx0 = b.side === "R" ? b.lx : b.side === "L" ? b.lx - nwx : b.lx - nwx / 2;
+    const hb = b.hl ? `<rect x="${(nx0 - 5).toFixed(1)}" y="${(b.top + 1).toFixed(1)}" width="${(nwx + 10).toFixed(1)}" height="${(b.nL.length * b.lhN + 2).toFixed(1)}" rx="4" fill="${SEAT_HL}" pointer-events="none"/>` : "";
     b.oL.forEach((l) => { yy += b.lhO; out += `<tspan x="${b.lx.toFixed(1)}" y="${(yy - 3).toFixed(1)}" font-size="${b.ofs || 11.5}" font-weight="400" fill="#6b7389">${esc(l)}</tspan>`; });
     const ly = Math.min(Math.max(b.sy, b.top + 4), b.top + b.h - 4);
     if (b.side === "T" && b.top + b.h < b.sy - 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top + b.h + 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side === "B" && b.top > b.sy + 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top - 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
-    return ln + hb + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
+    let tg = "";
+    if (b.tag) { const tw = seatU(b.tag) * 10.5 + 12, tx = b.side === "R" ? b.lx : b.side === "L" ? b.lx - tw : b.lx - tw / 2, ty = yy + 2;
+      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="#16224a"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
+    return ln + hb + tg + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
 // 글을 한 줄 m자 안팎으로 나눔(띄어쓰기 우선, 없으면 m자씩) — 줄이지 않음
@@ -2135,12 +2142,12 @@ function renderSeat() {
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
         const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 5.8) : seatWrap(nm, 8), oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
-        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, h = nL.length * lhN + oL.length * lhO;
-        const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), 10);
+        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
+        const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 10.5 + 12 : 0, 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
-        lbs.push({ hl: k === 1, sid: ED ? t + "|" + k : "", pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
+        lbs.push({ tag, hl: k === 1, sid: ED ? t + "|" + k : "", pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
       // 12.11 희정: 갈라 넓은 도면은 좌석을 의자 모양으로, 좌석 번호 크게(의자 등받이가 바깥쪽)
       if (G) { dsvg += sRing(t, k, sx, sy, 21) + `<g${ED ? sA(t, k) : p ? pnAttr(p.n, p.o) : ""} transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
