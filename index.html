@@ -37,6 +37,11 @@ nav button.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
 #regTabs .rgt,#stTabs .rgt{display:inline-flex;background:#f1f3f8;border-radius:10px;padding:3px;margin-bottom:12px}#regTabs .rgt button,#stTabs .rgt button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4b5563;padding:8px 16px;border-radius:8px;cursor:pointer}#regTabs .rgt button.on,#stTabs .rgt button.on{background:#1e3a8a;color:#fff}
 nav .count{margin-left:auto;font-size:11px;background:var(--bg);border-radius:999px;padding:1px 8px;color:var(--muted)}
 nav button.on .count{background:#fff}
+/* 12.13 희정: 왼쪽 메뉴 접기 */
+#navFold{justify-content:center;color:#6b7389;font-size:18px;font-weight:700;margin-bottom:4px;padding:4px 8px}
+.app.nav-fold,.app.nav-fold.agent-open{grid-template-columns:38px 1fr!important}
+.app.nav-fold nav{padding:12px 3px}.app.nav-fold nav button:not(#navFold){display:none!important}
+@media (max-width:760px){#navFold{display:none!important}.app.nav-fold nav button:not(#navFold){display:flex!important}.app.nav-fold,.app.nav-fold.agent-open{grid-template-columns:1fr!important}}
 nav .hint{font-size:11px;color:var(--muted);padding:14px 12px 0;line-height:1.5}
 main{overflow:auto;padding:22px 26px 60px}
 .view{display:none;max-width:none}
@@ -1143,6 +1148,7 @@ window.opDays = function (op) {
   </header>
 
   <nav id="nav">
+    <button id="navFold" title="메뉴 접기">«</button>
     <button data-v="home" class="on">대시보드</button>
     <button data-v="program">프로그램</button>
     <button data-v="prep">행사 준비</button>
@@ -2105,7 +2111,9 @@ function renderSeat() {
     <rect x="360" y="70" width="130" height="12" fill="#94a3b8"/><text x="425" y="102" text-anchor="middle" font-size="13" fill="#6b7389">SCREEN</text>
     <rect x="1210" y="70" width="130" height="12" fill="#94a3b8"/><text x="1275" y="102" text-anchor="middle" font-size="13" fill="#6b7389">SCREEN</text>
     <text x="850" y="148" text-anchor="middle" font-size="14" fill="#6b7389">Grand Ballroom · ${tabs.length} tables × 8 seats</text>
-    <text x="850" y="1158" text-anchor="middle" font-size="14" fill="#6b7389">▲ 입구 (Lobby)</text>` : `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <text x="850" y="1158" text-anchor="middle" font-size="14" fill="#6b7389">▲ 입구 (Lobby)</text>
+    <!-- 12.13 희정: 16·17일 도면 왼쪽 벽에 문 표시 -->
+    <g><title>문</title><rect x="13" y="562" width="14" height="120" rx="3" fill="#f59e0b"/><text x="36" y="629" font-size="20" font-weight="800" fill="#b45309">◀ 문</text></g>` : `<svg viewBox="0 0 640 800" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <path d="M40 120 L40 70 Q320 18 600 70 L600 120 L620 120 L620 790 L20 790 L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="215" y="62" width="210" height="52" rx="4" fill="#16224a"/><text x="320" y="93" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">STAGE</text>
     <rect x="120" y="70" width="70" height="10" fill="#94a3b8"/><text x="155" y="98" text-anchor="middle" font-size="10" fill="#6b7389">SCREEN</text>
@@ -7346,6 +7354,17 @@ renderBudget();
   load(); setInterval(() => { if (!document.hidden) load(); }, 90000);
 }
 }
+</script>
+<script>
+/* 12.13 희정: 왼쪽 메뉴 접기·펴기 (브라우저에 기억) */
+(function () {
+  var app = document.getElementById("app"), b = document.getElementById("navFold"), K = "wft26-nav-fold";
+  if (!app || !b) return;
+  function set(on) { app.classList.toggle("nav-fold", on); b.textContent = on ? "»" : "«"; b.title = on ? "메뉴 펴기" : "메뉴 접기"; try { localStorage.setItem(K, on ? "1" : ""); } catch (e) {} window.dispatchEvent(new Event("resize")); }
+  var v = ""; try { v = localStorage.getItem(K) || ""; } catch (e) {}
+  set(v === "1");
+  b.addEventListener("click", function (e) { e.stopPropagation(); set(!app.classList.contains("nav-fold")); });
+})();
 </script>
 </body>
 </html>
