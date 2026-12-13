@@ -2070,7 +2070,7 @@ function seatTables(ev, wide) {
     // 12.10 갈라디너: 무대를 둘러싼 곡선(가운데 2·1번이 무대 정면, 바깥 6·5번이 무대 옆 — 순서는 SEAT_EV grid)으로 놓아 이름 칸 간격 확보 (도면 폭 1600)
     if (wide && ev.gala) { const m = ts.length, P = {}; ts.forEach(([t, c], i) => { const d = i - (m - 1) / 2; P[c] = [Math.round(1100 + d * (m >= 6 ? 342 : 380)), Math.round(595 - Math.abs(d) * (m >= 6 ? 42 : 48))]; }); /* 12.11 희정: 좀 더 일자로 — 가운데 2·1번이 무대 바로 앞인 게 보이게 */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
     // 16·17일 넓은 도면: 폭 1700, 테이블 간격 265 — 이름만 표시(소속은 오른쪽 명단·카드에서)
-    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 265), y: 270 + r * 235 })); return; }
+    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 300), y: 270 + r * 235 })); return; }
     ts.forEach(([t, c], i) => out.push({ t, x: Math.round(320 + ((ev.gala ? i : c) - ((ev.gala ? ts.length : n) - 1) / 2) * (ev.gala ? 108 : gap)), y: ev.gala ? 300 + (i === 0 || i === ts.length - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
@@ -2140,9 +2140,9 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 5.8) : seatWrap(nm, 8), oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
+        const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 7) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
-        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
+        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 14.5 : 20),  /* 12.13 희정: 16·17일 이름 크게 */ ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 10.5 + 12 : 0, 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
