@@ -2013,7 +2013,10 @@ const seatU = (t) => [...String(t)].reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch
 const SEAT_HL = "#fff36b";
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
 const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
-const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k]; if (!m) return ""; const k = normName(n); for (const x in m) if (normName(x) === k) return m[x]; return ""; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
+const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
+  /* 12.13 희정 「기조인 사람은 기조로 표시」: 초청 명단 초청역할이 기조면 「기조」 (세션 표시가 있으면 함께) */
+  let r = ""; try { const i = tkInvInfo(n); r = i ? i.role : ""; if (!r) { const P = pnFind(n); r = P.m ? P.m.role : ""; } } catch (e) {}
+  return /기조/.test(r) ? (t ? "기조 · " + t : "기조") : t; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
 function seatPlace(lbs) {
   const T = lbs.find((b) => b.side === "T"), B = lbs.find((b) => b.side === "B"), hx = (a, b) => a.x0 < b.x0 + b.w + 4 && b.x0 < a.x0 + a.w + 4;
   ["L", "R"].forEach((sd) => {
@@ -2037,7 +2040,7 @@ function seatPlace(lbs) {
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     let tg = "";
     if (b.tag) { const tw = seatU(b.tag) * 10.5 + 12, tx = b.side === "R" ? b.lx : b.side === "L" ? b.lx - tw : b.lx - tw / 2, ty = yy + 2;
-      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="#16224a"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
+      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="${/^기조/.test(b.tag) ? "#e8590c" : "#16224a"}"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
     return ln + hb + tg + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
