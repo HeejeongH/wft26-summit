@@ -2008,7 +2008,7 @@ const seatU = (t) => [...String(t)].reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch
 // 한 테이블의 이름표를 겹치지 않게 위아래로 벌리고(왼쪽 7·5·3, 오른쪽 6·4·2), 점에서 멀어지면 가는 선으로 이음
 const SEAT_HL = "#fff36b";
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
-const SEAT_TAG = { "16일 개막식·개막오찬": { "우원식": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "이기원": "Venture", "Andrua Haque": "Initiative" } };
+const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k]; if (!m) return ""; const k = normName(n); for (const x in m) if (normName(x) === k) return m[x]; return ""; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
 function seatPlace(lbs) {
   const T = lbs.find((b) => b.side === "T"), B = lbs.find((b) => b.side === "B"), hx = (a, b) => a.x0 < b.x0 + b.w + 4 && b.x0 < a.x0 + a.w + 4;
