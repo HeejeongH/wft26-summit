@@ -2514,7 +2514,9 @@ function renderProf() {
   const cN = ci(/성명/, 2), cT = ci(/직책/, 4), cH = ci(/^동행/, 5), ks = O.dR.ks || [];
   const TR = (r, k) => tx(r[k]).toUpperCase() === "TRUE";
   const OP = O.RR.filter((r) => r !== O.dR.h && tx(r[cN]) && tx(r[cH])).map((r) => ({ n: tx(r[cN]), t: tx(r[cT]), h: tx(r[cH]), a16: [1, 2, 3].some((i) => TR(r, ks[i])), a17: [4, 5, 6].some((i) => TR(r, ks[i])) }));
-  const P = R.filter(isProf);
+  const ORole = {}; O.RR.forEach((r) => { if (r !== O.dR.h && tx(r[cN])) ORole[tx(r[cN])] = tx(r[cT - 1]) + " " + tx(r[cT]); });
+  const hosts = new Set(OP.map((o) => o.h));
+  const P = R.filter((r) => isProf(r) || hosts.has(r[1]) && /교수/.test(ORole[r[1]] || "") && !/총장|처장|학장|원장/.test(ORole[r[1]] || "")).map((r) => (isProf(r) ? r : [r[0], r[1], ORole[r[1]]].concat(r.slice(3))));
   const nm = (x) => normName(String(x).replace(/\(.*?\)/g, ""));
   const rows = P.map((p) => { const ss = OP.filter((o) => o.h === p[1] || nm(o.h) === nm(p[1]) && (o.h.includes("(") ? o.h === p[1] || p[2].includes(o.h.replace(/.*\(|\).*/g, "")) : true));
     return { p, ss, st: ss.filter((o) => isStu(o.t)).length, s16: ss.filter((o) => o.a16).length, s17: ss.filter((o) => o.a17).length, k: d16(p) && d17(p) ? 0 : d16(p) ? 1 : d17(p) ? 2 : 3 }; });
