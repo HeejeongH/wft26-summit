@@ -2506,22 +2506,26 @@ function renderProf() {
   const el = $("profBoard"); if (!el) return;
   const R = (S.live && S.live.ag) || []; if (!R.length) return;
   const isProf = (r) => /교수|Professor/.test(r[2] || "") && !/총장|처장|학장|원장|회장/.test(r[2] || "");
-  const isStu = (r) => /학생|석사|박사과정|학부|대학원|인턴/.test(r[2] || "") && !isProf(r);
-  const on = (r, a, b) => r.slice(a, b).some((x) => x === "●");
-  const d16 = (r) => on(r, 5, 8), d17 = (r) => on(r, 8, 11);
-  const labs = (r) => String(r[3] || "").split("·").map((x) => x.trim()).filter((x) => x.includes("(") && !/그룹|최고책임자|사업화교육|연구실\(졸업생\)|임원|개별 등록/.test(x));
-  const P = R.filter(isProf), ST = R.filter(isStu), cnt = {};
-  P.forEach((p) => labs(p).forEach((l) => (cnt[l] = (cnt[l] || 0) + 1)));
-  const rows = P.map((p) => { const ls = labs(p), ss = ST.filter((s) => labs(s).some((l) => ls.includes(l))), sh = ls.filter((l) => cnt[l] > 1 && ss.some((s) => labs(s).includes(l)));
-    return { p, ss, s16: ss.filter(d16).length, s17: ss.filter(d17).length, lab: ls.join(" · "), sh, k: d16(p) && d17(p) ? 0 : d16(p) ? 1 : d17(p) ? 2 : 3 }; });
+  const isStu = (t) => /학생|석사|박사|학부|대학원|인턴/.test(t || "");
+  const d16 = (r) => r.slice(5, 8).some((x) => x === "●"), d17 = (r) => r.slice(8, 11).some((x) => x === "●");
+  /* 12.13 희정 「김수정 데리고 오는 사람 많은데?」: 학생 수는 「운영 명단」 동행(초청자) 칸에 그 교수님 이름이 적힌 사람으로 셈 */
+  const O = S.opRaw || { RR: [], dR: { h: null, ks: [] } }, H = O.dR.h || [], tx = (v) => String(v == null ? "" : v).trim();
+  const ci = (re, d) => { const k = H.findIndex((v) => re.test(tx(v))); return k < 0 ? d : k; };
+  const cN = ci(/성명/, 2), cT = ci(/직책/, 4), cH = ci(/^동행/, 5), ks = O.dR.ks || [];
+  const TR = (r, k) => tx(r[k]).toUpperCase() === "TRUE";
+  const OP = O.RR.filter((r) => r !== O.dR.h && tx(r[cN]) && tx(r[cH])).map((r) => ({ n: tx(r[cN]), t: tx(r[cT]), h: tx(r[cH]), a16: [1, 2, 3].some((i) => TR(r, ks[i])), a17: [4, 5, 6].some((i) => TR(r, ks[i])) }));
+  const P = R.filter(isProf);
+  const nm = (x) => normName(String(x).replace(/\(.*?\)/g, ""));
+  const rows = P.map((p) => { const ss = OP.filter((o) => o.h === p[1] || nm(o.h) === nm(p[1]) && (o.h.includes("(") ? o.h === p[1] || p[2].includes(o.h.replace(/.*\(|\).*/g, "")) : true));
+    return { p, ss, st: ss.filter((o) => isStu(o.t)).length, s16: ss.filter((o) => o.a16).length, s17: ss.filter((o) => o.a17).length, k: d16(p) && d17(p) ? 0 : d16(p) ? 1 : d17(p) ? 2 : 3 }; });
   const uni = (o) => (String(o).match(/^[^\s(]+/) || [""])[0];
   const G = [["16·17일 둘 다", "#1e3a8a"], ["16일만", "#047857"], ["17일만", "#b45309"]];
   const cell = "padding:7px 10px;border-top:1px solid #f1f3f8;font-size:13px;vertical-align:top";
   const sec = (k) => { const xs = rows.filter((x) => x.k === k).sort((a, b) => b.ss.length - a.ss.length || uni(a.p[2]).localeCompare(uni(b.p[2])) || a.p[1].localeCompare(b.p[1]));
     return `<div style="margin:14px 0 6px;font-size:15px;font-weight:800;color:${G[k][1]};border-left:4px solid ${G[k][1]};padding-left:8px">${G[k][0]} <span style="font-weight:600;color:#6b7280">${xs.length}명</span></div>
-    <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e6e9f0;border-radius:10px;overflow:hidden"><tr style="background:#f7f8fb;font-size:12px;color:#6b7280;text-align:left"><th style="padding:6px 10px;width:28px">#</th><th style="padding:6px 10px">교수님</th><th style="padding:6px 10px">소속</th><th style="padding:6px 10px;width:110px">데려오는 학생</th><th style="padding:6px 10px">학생 그룹</th></tr>
-    ${xs.map((x, i) => `<tr><td style="${cell};color:#9ca3af">${i + 1}</td><td style="${cell};font-weight:700;color:#0b1733"><span${pnAttr(x.p[1], x.p[2])}>${esc(x.p[1])}</span></td><td style="${cell};color:#4b5563">${esc(x.p[2])}</td><td style="${cell}">${x.ss.length ? `<b style="font-size:15px;color:#0b1733">${x.ss.length}명</b><div style="font-size:11.5px;color:#6b7280">16일 ${x.s16} · 17일 ${x.s17}</div>` : '<span style="color:#cbd0d8">0</span>'}</td><td style="${cell};font-size:12px;color:#6b7280">${x.ss.length ? esc(x.lab) : ""}${x.sh.length ? `<div style="color:#b45309;font-size:11.5px">여러 교수님 공동 그룹</div>` : ""}${x.ss.length ? `<details><summary style="cursor:pointer;font-size:11.5px">학생 명단</summary><div style="font-size:12px;color:#374151;line-height:1.6">${x.ss.map((s) => `<span${pnAttr(s[1], s[2])}>${esc(s[1])}</span><span style="color:#9ca3af"> (${[d16(s) ? "16" : "", d17(s) ? "17" : ""].filter(Boolean).join("·") || "-"})</span>`).join(", ")}</div></details>` : ""}</td></tr>`).join("")}</table>`; };
-  el.innerHTML = `<h2 style="margin:0 0 4px">교수 참석</h2><div style="font-size:12.5px;color:#6b7280">「취합 명단」 소속·직책에 교수가 있는 분(총장·학장 등 제외) · 학생 = 같은 그룹(예: 푸드테크 융합전공 (서울대))으로 등록된 학생·석박사 · 교수님 ${P.length}명</div>${[0, 1, 2].map(sec).join("")}`;
+    <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e6e9f0;border-radius:10px;overflow:hidden"><tr style="background:#f7f8fb;font-size:12px;color:#6b7280;text-align:left"><th style="padding:6px 10px;width:28px">#</th><th style="padding:6px 10px">교수님</th><th style="padding:6px 10px">소속</th><th style="padding:6px 10px;width:130px">데려오는 사람</th><th style="padding:6px 10px">데려오는 사람 명단 <span style="font-weight:400">(괄호 = 참석 체크한 날)</span></th></tr>
+    ${xs.map((x, i) => `<tr><td style="${cell};color:#9ca3af">${i + 1}</td><td style="${cell};font-weight:700;color:#0b1733"><span${pnAttr(x.p[1], x.p[2])}>${esc(x.p[1])}</span></td><td style="${cell};color:#4b5563">${esc(x.p[2])}</td><td style="${cell}">${x.ss.length ? `<b style="font-size:15px;color:#0b1733">${x.ss.length}명</b><div style="font-size:11.5px;color:#6b7280">학생 ${x.st} · 16일 체크 ${x.s16} · 17일 체크 ${x.s17}</div>` : '<span style="color:#cbd0d8">0</span>'}</td><td style="${cell};font-size:12px;color:#374151;line-height:1.6">${x.ss.map((s) => `<span${pnAttr(s.n, "")}>${esc(s.n)}</span><span style="color:#9ca3af"> ${esc(s.t)}${s.a16 || s.a17 ? " (" + [s.a16 ? "16" : "", s.a17 ? "17" : ""].filter(Boolean).join("·") + ")" : ""}</span>`).join(", ")}</td></tr>`).join("")}</table>`; };
+  el.innerHTML = `<h2 style="margin:0 0 4px">교수 참석</h2><div style="font-size:12.5px;color:#6b7280">「취합 명단」 소속·직책에 교수가 있는 분(총장·학장 등 제외) · 데려오는 사람 = 「운영 명단」 동행(초청자) 칸에 교수님 이름이 적힌 사람 · 날짜는 운영 명단 참석 일자 체크 기준 · 교수님 ${P.length}명</div>${[0, 1, 2].map(sec).join("")}`;
 }
 function renderPrep() {
   try { renderDash(); } catch (e) {}
@@ -5675,7 +5679,7 @@ async function liveLoad(silent) {
           if (t.length !== 1) return true; for (let c = 4; c <= 10; c++) if (r[c] === "●") t[0][c] = "●"; return false; }); }
     } catch { S.agRows = S.agRows || []; }
     try { const rr = await call("운영 명단!A3:Y2000");   // 운영 명단(1~3그룹) — 티켓 집계, 참석 일자 열은 제목 「15일」로 찾음
-      const RR = valuesOf(rr) || [], dR = window.opDays(RR);
+      const RR = valuesOf(rr) || [], dR = window.opDays(RR); S.opRaw = { RR, dR };
       RR.forEach((r) => { if (r === dR.h) return; const n = lvS(r[2]); if (!n) return; const T = (k) => lvS(r[k]).toUpperCase() === "TRUE";
         vrs.push([n, "운영 명단 · " + lvS(r[0]) + " " + lvS(r[1]), [lvS(r[3]), lvS(r[4])].filter(Boolean).join(" "), dR.ks.map((k) => b01(T(k))).join(""), /^3그룹/.test(lvS(r[0])) ? "운영 명단" : "실무진"]); }); } catch {}
     let vex = [];
