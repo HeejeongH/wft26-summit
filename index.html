@@ -2032,8 +2032,8 @@ function seatPlace(lbs) {
     else if (b.side === "B" && b.top > b.sy + 16) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${(b.top - 1).toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     let tg = "";
-    if (b.tag) { const tw = seatU(b.tag) * 10.5 + 12, tx = b.side === "R" ? b.lx : b.side === "L" ? b.lx - tw : b.lx - tw / 2, ty = yy + 2;
-      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="#16224a"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
+    if (b.tag) { const tw = seatU(b.tag) * 14.5 + 16, tx = b.side === "R" ? b.lx : b.side === "L" ? b.lx - tw : b.lx - tw / 2, ty = yy + 2;
+      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="21" rx="10.5" fill="#16224a"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 15.3).toFixed(1)}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
     return ln + hb + tg + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
@@ -2140,10 +2140,10 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 5.8) : seatWrap(nm, 8), oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
+        const nL = lat ? seatWrapW(nm, ev.gala ? 6.5 : 7) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
-        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
-        const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 10.5 + 12 : 0, 10);
+        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 12.5 : 16), ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 24 : 0);
+        const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 14.5 + 16 : 0, 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
