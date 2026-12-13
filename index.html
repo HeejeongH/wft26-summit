@@ -2181,8 +2181,9 @@ function renderSeat() {
         <rect x="${(x - tw / 2).toFixed(1)}" y="${iy}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.2"/>
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
-    svg += `${ED ? `<g data-sedt="${t}" style="cursor:pointer">` : ""}<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 26 : 28) : 24}" fill="${wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${cnt ? 1.8 : 1.2}"/>
-      <text x="${x}" y="${y + (wide && ev.gala ? 2 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 19 : t.length > 2 ? 12 : 15}" font-weight="700" fill="#16224a">${t}${wide && ev.gala ? "번" : ""}</text>
+    const fr = !ev.gala && (ev.grid[0] || []).includes(t); /* 12.13 희정: 16·17일 앞 4개 테이블(2·H2·H1·1) 진분홍 강조 */
+    svg += `${ED ? `<g data-sedt="${t}" style="cursor:pointer">` : ""}<circle class="t" cx="${x}" cy="${y}" r="${wide ? (ev.gala ? 26 : 28) : 24}" fill="${fr ? "#fde2ee" : wide && ev.gala ? "#f4f6fa" : "#fff"}" stroke="${fr ? "#d6336c" : cnt ? "#16224a" : "#cfd5e1"}" stroke-width="${fr ? 3 : cnt ? 1.8 : 1.2}"/>
+      <text x="${x}" y="${y + (wide && ev.gala ? 2 : 1)}" text-anchor="middle" font-size="${wide && ev.gala ? 19 : t.length > 2 ? 12 : 15}" font-weight="700" fill="${fr ? "#c2185b" : "#16224a"}">${t}${wide && ev.gala ? "번" : ""}</text>
       <text x="${x}" y="${y + (wide && ev.gala ? 17 : 15)}" text-anchor="middle" font-size="${wide && ev.gala ? 10.5 : 9.5}" fill="${cnt === 8 ? "#047857" : "#6b7389"}">${cnt}/8</text>${ED ? "</g>" : ""}</g>`;
   });
   svg += `</svg>`;
