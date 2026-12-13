@@ -2514,7 +2514,8 @@ function renderProf() {
   const cN = ci(/성명/, 2), cT = ci(/직책/, 4), cH = ci(/^동행/, 5), ks = O.dR.ks || [];
   const TR = (r, k) => tx(r[k]).toUpperCase() === "TRUE";
   const cReg = ci(/등록\s*매수/, ci(/입금\s*여부/, 1) - 2),  /* 머리 칸이 비어 올 때 「입금 여부」 두 칸 앞 */ regd = (r) => [1, 2, 3, 4, 5, 6].some((i) => TR(r, ks[i])) || (cReg >= 0 && /\d/.test(tx(r[cReg])) && !/중복/.test(tx(r[cReg])));  /* 12.13 희정 「등록한다고 한 사람만」 */
-  const OP = O.RR.filter((r) => r !== O.dR.h && tx(r[cN]) && tx(r[cH]) && regd(r)).map((r) => ({ n: tx(r[cN]), t: tx(r[cT]), h: tx(r[cH]), a16: [1, 2, 3].some((i) => TR(r, ks[i])), a17: [4, 5, 6].some((i) => TR(r, ks[i])) }));
+  const cB = ci(/비고/, -1), NO = (r) => cB >= 0 && /불참/.test(tx(r[cB]));  /* 12.13 희정 「불참 표시해서 챙겨야」: 비고에 불참 = 등록만 */
+  const OP = O.RR.filter((r) => r !== O.dR.h && tx(r[cN]) && tx(r[cH]) && regd(r)).map((r) => ({ n: tx(r[cN]), t: tx(r[cT]), h: tx(r[cH]), a16: !NO(r) && [1, 2, 3].some((i) => TR(r, ks[i])), a17: !NO(r) && [4, 5, 6].some((i) => TR(r, ks[i])) }));
   const ORole = {}; O.RR.forEach((r) => { if (r !== O.dR.h && tx(r[cN]) && !/교수/.test(ORole[tx(r[cN])] || "") && tx(r[cT])) ORole[tx(r[cN])] = tx(r[cT - 1]) + " " + tx(r[cT]); });
   const hosts = new Set(OP.map((o) => o.h));
   /* 12.13 희정 지정 순서 — 이 순서가 먼저, 나머지는 그 뒤 */
