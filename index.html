@@ -2517,7 +2517,7 @@ function renderProf() {
   const ORole = {}; O.RR.forEach((r) => { if (r !== O.dR.h && tx(r[cN]) && !/교수/.test(ORole[tx(r[cN])] || "") && tx(r[cT])) ORole[tx(r[cN])] = tx(r[cT - 1]) + " " + tx(r[cT]); });
   const hosts = new Set(OP.map((o) => o.h));
   /* 12.13 희정 지정 순서 — 이 순서가 먼저, 나머지는 그 뒤 */
-  const PORD = ["이기원", "정성미", "권오상", "이장섭", "박주홍", "김상오", "김진숙", "목진홍", "이승호", "김종훈", "한정우", "양희", "정영훈", "김수정", "김선범", "천지연", "김명동", "이상길", "김성보", "김영민", "이정상", "박종태", "장금일", "이진규", "강경모", "이동훈", "김동신", "유제혁", "이영미", "이지현"], PDIM = new Set(["김명동", "이상길"]);  // 12.13 희정 「이 사람들 말고는 빼주세요」
+  const PORD = ["이기원", "정성미", "권오상", "이장섭", "박주홍", "김상오", "김진숙", "목진홍", "이승호", "김종훈", "한정우", "양희", "정영훈", "김수정", "김선범", "천지연", "김명동", "이상길", "김성보", "김영민", "이정상", "박종태", "장금일", "이진규", "강경모", "이동훈", "김동신", "유제혁", "이영미", "이지현", "정성근", "김종은"], PORG = { 김동신: "경상대" }, PDIM = new Set(["김명동", "이상길"]);  // 12.13 희정 「이 사람들 말고는 빼주세요」
   const pIdx = (n) => { const k = PORD.indexOf(normName(String(n).replace(/\(.*?\)/g, ""))); return k < 0 ? 999 : k; };
   const P = R.filter((r) => pIdx(r[1]) < 3 || pIdx(r[1]) < 999 && /교수|Professor/.test((r[2] || "") + " " + (ORole[r[1]] || "")) || isProf(r) || hosts.has(r[1]) && /교수/.test(ORole[r[1]] || "") && !/총장|처장|학장|원장/.test(ORole[r[1]] || "")).map((r) => (isProf(r) || !ORole[r[1]] ? r : [r[0], r[1], ORole[r[1]]].concat(r.slice(3))));
   { const have = new Set(P.map((r) => normName(String(r[1]).replace(/\(.*?\)/g, "")))); Object.keys(ORole).forEach((n) => { const b = normName(n.replace(/\(.*?\)/g, "")); if (pIdx(n) < 999 && !have.has(b) && /교수/.test(ORole[n])) { have.add(b); P.push(["운영 명단", n, ORole[n], "", "", "", "", "", "", "", ""]); } }); }
@@ -2526,7 +2526,7 @@ function renderProf() {
     return { p, ss, st: ss.filter((o) => isStu(o.t)).length, s16: ss.filter((o) => o.a16).length, s17: ss.filter((o) => o.a17).length, s0: ss.filter((o) => !o.a16 && !o.a17).length, k: d16(p) && d17(p) ? 0 : d16(p) ? 1 : d17(p) ? 2 : 3 }; });
   const ROW = PORD.map((n) => { const hit = rows.filter((x) => normName(String(x.p[1]).replace(/\(.*?\)/g, "")) === n).sort((a, b) => (/교수/.test(b.p[2]) ? 1 : 0) - (/교수/.test(a.p[2]) ? 1 : 0))[0];
     if (hit) return hit; const on = Object.keys(ORole).find((x) => normName(x.replace(/\(.*?\)/g, "")) === n); const ss = OP.filter((o) => normName(o.h.replace(/\(.*?\)/g, "")) === n);
-    return { p: ["", on || n, on ? ORole[on] : "", "", "", "", "", "", "", "", ""], ss, st: 0, s16: ss.filter((o) => o.a16).length, s17: ss.filter((o) => o.a17).length, s0: ss.filter((o) => !o.a16 && !o.a17).length, k: 3, miss: !on }; });
+    return { p: ["", on || n, on ? ORole[on] : PORG[n] || "", "", "", "", "", "", "", "", ""], ss, st: 0, s16: ss.filter((o) => o.a16).length, s17: ss.filter((o) => o.a17).length, s0: ss.filter((o) => !o.a16 && !o.a17).length, k: 3, miss: !on }; });
   const me = (x) => (x.k === 0 ? "16·17일" : x.k === 1 ? "16일" : x.k === 2 ? "17일" : x.miss ? "명단에 없음" : "체크 없음");
   const uni = (o) => (String(o).match(/^[^\s(]+/) || [""])[0];
   const G = [["16·17일 둘 다", "#1e3a8a"], ["16일만", "#047857"], ["17일만", "#b45309"], ["참석일 체크 없음", "#6b7280"]];
