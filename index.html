@@ -2097,8 +2097,8 @@ const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면
 // 12.14 희정: 16일 개막식 무대에 세션 원 6개(위 세션명, 아래 사람)
 const STAGE16 = [["Future", ["이기원"]], ["Solution", ["김홍극"]], ["Emergence", ["Andrua & 김서영"]], ["Emerginists", ["박희재"]], ["Venture", ["홍병희"]], ["Initiative", ["우원식"]]];
 function seatStage16() { const x0 = 530, W = 640, cw = W / STAGE16.length;
-  return `<rect x="${x0}" y="36" width="${W}" height="120" rx="6" fill="#16224a"/><text x="${x0 + 10}" y="50" font-size="10" font-weight="700" fill="#93a4cf">STAGE</text>` + STAGE16.map(([t, ns], i) => { const cx = x0 + cw * (i + .5), last = i === STAGE16.length - 1;
-    return `<g><title>${t} · ${ns.join(" / ")}</title><text x="${cx}" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="${last ? "#86efac" : "#fff"}">${t}</text><circle cx="${cx}" cy="90" r="11" fill="${last ? "#22c55e" : "#fff"}" stroke="${last ? "#bbf7d0" : "#93a4cf"}" stroke-width="2"/>` + ns.map((n, j) => `<text x="${cx}" y="${118 + j * 14}" text-anchor="middle" font-size="${/[a-z]/i.test(n) ? 10.5 : 13}" font-weight="700" fill="#fff">${esc(n)}</text>`).join("") + `</g>`; }).join(""); }
+  return `<rect x="${x0}" y="36" width="${W}" height="86" rx="6" fill="#16224a"/>` + STAGE16.map(([t, ns], i) => { const cx = x0 + cw * (i + .5), last = i === STAGE16.length - 1;
+    return `<g><title>${t} · ${ns.join(" / ")}</title><text x="${cx}" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="${last ? "#86efac" : "#fff"}">${t}</text><circle cx="${cx}" cy="80" r="10" fill="${last ? "#22c55e" : "#fff"}" stroke="${last ? "#bbf7d0" : "#93a4cf"}" stroke-width="2"/>` + ns.map((n, j) => `<text x="${cx}" y="${108 + j * 14}" text-anchor="middle" font-size="${/[a-z]/i.test(n) ? 10.5 : 13}" font-weight="700" fill="#fff">${esc(n)}</text>`).join("") + `</g>`; }).join(""); }
 // 12.14 희정: 도면만 +/−로 확대 (S.seatZoom, 브라우저에 기억)
 function seatZ() { if (S.seatZoom == null) { const v = +localStorage.getItem("wft26-seat-zoom"); S.seatZoom = v >= 1 && v <= 4 ? v : 1; } return S.seatZoom; }
 function seatZoomWrap(svg) { const z = seatZ();
@@ -2164,7 +2164,7 @@ function renderSeat() {
     ${ev.d === 2 ? seatStage16() : `<rect x="680" y="58" width="340" height="60" rx="4" fill="#16224a"/><text x="850" y="95" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">STAGE</text>`}
     <rect x="360" y="70" width="130" height="12" fill="#94a3b8"/><text x="425" y="102" text-anchor="middle" font-size="13" fill="#6b7389">SCREEN</text>
     <rect x="1210" y="70" width="130" height="12" fill="#94a3b8"/><text x="1275" y="102" text-anchor="middle" font-size="13" fill="#6b7389">SCREEN</text>
-    <text x="850" y="${ev.d === 2 ? 172 : 148}" text-anchor="middle" font-size="14" fill="#6b7389">Grand Ballroom · ${tabs.length} tables × 8 seats</text>
+    <text x="850" y="148" text-anchor="middle" font-size="14" fill="#6b7389">Grand Ballroom · ${tabs.length} tables × 8 seats</text>
     <text x="850" y="${1158 + exW}" text-anchor="middle" font-size="14" fill="#6b7389">▲ 입구 (Lobby)</text>
     <!-- 12.13 희정: 16·17일 도면 왼쪽 벽에 문 표시 -->
     <g><title>문</title><rect x="13" y="562" width="14" height="120" rx="3" fill="#f59e0b"/><text x="36" y="629" font-size="20" font-weight="800" fill="#b45309">◀ 문</text></g>` : `<svg viewBox="0 0 640 ${800 + exN}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
