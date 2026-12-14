@@ -2095,7 +2095,7 @@ const SEAT_ABBR = [[/Schr[öo]der-Kim Foundation/gi, "슈뢰더김재단"], [/Na
 const seatAbbr = (o) => { let t = String(o || "").replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s+·.*$/, ""); SEAT_ABBR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/\s+/g, " ").trim(); };
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
 // 12.14 희정: 16일 개막식 무대에 세션 원 6개(위 세션명, 아래 사람)
-const STAGE16 = [["Future", ["이기원"]], ["Solution", ["김홍극"]], ["Emergence", ["국회", "Mohd Zamruni Khalid", "김소연"]], ["Emerginists", ["김주한"]], ["Venture", ["앤드류"]], ["Initiative", ["우원식"]]];
+const STAGE16 = [["Future", ["이기원"]], ["Solution", ["김홍극"]], ["Emergence", ["Andrua Haque", "Mohd Zamruni Khalid", "김서영"]], ["Emerginists", ["박희재"]], ["Venture", ["황철주"]], ["Initiative", ["우원식"]]];
 function seatStage16() { const x0 = 530, W = 640, cw = W / STAGE16.length;
   return `<rect x="${x0}" y="36" width="${W}" height="120" rx="6" fill="#16224a"/><text x="${x0 + 10}" y="50" font-size="10" font-weight="700" fill="#93a4cf">STAGE</text>` + STAGE16.map(([t, ns], i) => { const cx = x0 + cw * (i + .5), last = i === STAGE16.length - 1;
     return `<g><title>${t} · ${ns.join(" / ")}</title><text x="${cx}" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="${last ? "#86efac" : "#fff"}">${t}</text><circle cx="${cx}" cy="90" r="11" fill="${last ? "#22c55e" : "#fff"}" stroke="${last ? "#bbf7d0" : "#93a4cf"}" stroke-width="2"/>` + ns.map((n, j) => `<text x="${cx}" y="${118 + j * 14}" text-anchor="middle" font-size="${/[a-z]/i.test(n) ? 10.5 : 13}" font-weight="700" fill="#fff">${esc(n)}</text>`).join("") + `</g>`; }).join(""); }
