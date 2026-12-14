@@ -6098,12 +6098,18 @@ function tkProfApply(xs) {
   return xs.slice().sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || (a.tier === "Special" && b.tier === "Special" ? rk(a) - rk(b) || (a._pg != null ? (a._pi || 0) - (b._pi || 0) : 0) : 0));
 }
 /* 12.14 희정 「컴퓨터 화면 기준으로 깔끔하게, 등록자 중 참석 안 하는 사람은 회색, 구분만 되게」: 교수별 보기는 세 칸 대신 한 판 — 구역 → 묶음 카드, 이 세션에 안 오는 등록자는 회색 */
+const TK_INNER = [["협의회", ["이기원", "정성미", "권오상", "이정민", "이상준", "김슬기", "임지원", "서상우"]], ["서울대", ["이보경", "곽민재", "최현아", "김선의"]], ["과천", ["김은애", "진정희", "권윤경", "최ㅇㅇ"]], ["BK", ["이현정"]],
+  ["연구실", ["이준영", "안병민", "김예은", "김준형", "황희정", "유정연", "김지우", "오성만", "Andrua Haque", "Andru Haque", "류혜리", "엄찬영", "임나리", "홍재원", "안도영", "오민하", "김서영"]], ["연구실 인턴", ["길민규", "박지현"]],
+  ["밥스누", ["김형서", "박정현", "김지현", "유승민", "윤유빈", "박종호", "정갑래", "이현주", "안슬아", "최현", "백하영", "허재석", "천은호"]]];
 function tkProfBoard(all, on, k, KEYF) {
   let xs = tkProfApply(tkOkX(all.filter(({ m }) => S.tkGF === "전체" || KEYF(m) === S.tkGF)));
   xs.forEach((x) => { x.off = !on(x.m, k); });
   /* 12.14 희정 「동행자·직원 앞에 '내부 명단', 일단 월드푸드테크협의회 소속 다 넣고 더 넣을 것」: 운영 명단 소속에 「월드푸드테크협의회」가 있거나 비고 칸에 「내부」라고 적힌 사람 (VVIP·VIP 구역 사람은 그 자리 그대로) */
-  { const IN = new Map(); ((S.opRaw && S.opRaw.RR) || []).forEach((r) => { const n = normName((r || [])[2]); if (!n) return; const o = String(r[3] || "").trim(); if (/월드푸드테크협의회/.test(o) || /내부/.test(String(r[24] || ""))) { if (!IN.has(n)) IN.set(n, o || "내부"); } });
-    xs.forEach((x) => { x._in = false; if (/^(VVIP · 키맨|VIP)$/.test(x.tier || "")) return; const o = IN.get(normName(x.n)) || (/월드푸드테크협의회/.test(String(x.o || "")) ? "월드푸드테크협의회" : ""); if (!o) return; x.tier = "Special"; x.fld = o; x._pg = null; x._in = true; }); }
+  { const IN = new Map(); TK_INNER.forEach(([g, ns]) => ns.forEach((n) => IN.set(normName(n), g)));  /* 12.14 희정이 준 내부 48명(자리 맡고 식사 마지막 순위) + 운영 명단 비고 「내부」 */
+    const TG = { "이상준": "협의회", "김슬기": "협의회", "황희정": "" };  /* 같은 이름: 괄호가 이것과 다르면 다른 사람(이상준(강원대)·황희정(경상국립대)) */
+    ((S.opRaw && S.opRaw.RR) || []).forEach((r) => { const n = normName((r || [])[2]); if (n && !IN.has(n) && /내부/.test(String(r[24] || ""))) IN.set(n, String(r[3] || "").trim() || "내부"); });
+    xs.forEach((x) => { x._in = false; const k = normName(x.n), g = IN.get(k); if (!g) return; const b = String(x.n || "").replace(/\(.*$/, "").trim(); if (b in TG && tkPTag(x.n) && tkPTag(x.n) !== TG[b]) return; x.tier = "Special"; x.fld = g; x._pg = null; x._in = true; x._io = TK_INNER.findIndex(([gg]) => gg === g); });
+    xs = xs.filter((x) => !x._in).concat(xs.filter((x) => x._in).sort((a, b) => (a._io < 0 ? 99 : a._io) - (b._io < 0 ? 99 : b._io))); }
   /* 12.14 희정 「여기도 안 오면 없애면 돼요. 등록했는데 안 오는 사람을 회색으로」: 회색 = 입금 명단에 그날(16일·17일) 등록이 있는데 이 세션 체크가 없는 사람만, 나머지 안 오는 사람은 숨김 */
   const day = (String(tkProfBoard.TK && tkProfBoard.TK[k] && tkProfBoard.TK[k][0] || "").match(/\/(\d+)/) || [])[1] || "";
   const regDay = (x) => (window.WFT_REG || []).some((r) => r["현황"] !== "취소" && normName(r["성명"]) === normName(x.n) && (String(r["참석일"] || "").trim() ? String(r["참석일"]).includes(day + "일") : /^1[67]$/.test(day)));
