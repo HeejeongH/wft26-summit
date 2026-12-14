@@ -2011,13 +2011,14 @@ const SEAT_EV = [{ k: "15일 갈라디너", d: 0, label: "12/15 갈라디너", b
 function seatFromGrid(V, L) {
   const cell = (r, c) => String(((V[r - 1] || [])[c]) ?? "").trim();
   const gOf = {}; ((L && L.M) || []).forEach((m) => { if (normName(m.name)) gOf[normName(m.name)] = m.gfull || m.grade || ""; });
-  const out = [], pos = (seatFromGrid.pos = {}), note = (seatFromGrid.note = {}), theme = (seatFromGrid.theme = {});  /* 12.14 희정: 테이블 아래 줄(좌석 8 다음 줄)에 「*」로 시작하는 메모를 도면에 표시 */  // 12.12 자리 편집용: 표마다 머리 행·열, 시트에 적힌 테이블 이름, 좌석별 이름·소속·직책
+  const out = [], pos = (seatFromGrid.pos = {}), note = (seatFromGrid.note = {}), theme = (seatFromGrid.theme = {}), staff = (seatFromGrid.staff = {});  /* 12.14 희정: 테이블 아래 줄(좌석 8 다음 줄)에 「*」로 시작하는 메모를 도면에 표시 */  // 12.12 자리 편집용: 표마다 머리 행·열, 시트에 적힌 테이블 이름, 좌석별 이름·소속·직책
   // 12.11 표 제목 줄(A열 「12/15(화)…」 등)을 찾아 그 줄을 기준으로 읽음 — 시트에서 표를 위아래로 옮겨도 안전. 못 찾으면 예전 위치
   const baseOf = (ev) => { const re = new RegExp("^" + ev.ttl); for (let r = 1; r <= V.length; r++) if (re.test(cell(r, 0))) return r; return ev.base; };
   SEAT_EV.forEach((ev) => { const B = baseOf(ev); ev.grid.forEach((row, r) => row.forEach((t, c) => { if (!t) return; const H = B + 2 + 10 * r, tb = ((pos[ev.k] = pos[ev.k] || {})[t] = { head: H, col: c * 4, label: cell(H, c * 4) || t, s: {} });
     for (let k = 1; k <= 8; k++) { const n = cell(H + k, c * 4); if (!n) continue; tb.s[k] = { n, o1: cell(H + k, c * 4 + 1), o2: cell(H + k, c * 4 + 2) }; const o = [cell(H + k, c * 4 + 1), cell(H + k, c * 4 + 2)].filter(Boolean).join(" ");
       out.push([ev.k, t, String(k), n, o, gOf[normName(n)] || "", ""]); }
-    { const th = cell(H, c * 4 + 1).replace(/^[(（]\s*|\s*[)）]$/g, ""); if (th) (theme[ev.k] = theme[ev.k] || {})[t] = th; }  /* 12.14 희정: 테이블 머리 줄 번호 옆 칸의 테마(예: (기타 교수 및 실무))를 도면 테이블 위에 */
+    { const th = cell(H, c * 4 + 1).replace(/^[(（]\s*|\s*[)）]$/g, ""); if (th) (theme[ev.k] = theme[ev.k] || {})[t] = th;
+      const sf = cell(H, c * 4 + 2).replace(/^담당\s*/, ""); if (sf) (staff[ev.k] = staff[ev.k] || {})[t] = sf; }  /* 12.15 희정 「시트에 적어 둔 역할이 화면에 보이게」: 머리 줄 옆옆 칸의 담당 실무자(예: 이정민 + 최현아)도 테이블 위 띠에 */  /* 12.14 희정: 테이블 머리 줄 번호 옆 칸의 테마(예: (기타 교수 및 실무))를 도면 테이블 위에 */
     { const nt = [0, 1, 2].map((d) => cell(H + 9, c * 4 + d)).find((v) => /^[*＊※]/.test(v)); if (nt) (note[ev.k] = note[ev.k] || {})[t] = nt.replace(/^[*＊※]\s*/, ""); }
     // 12.11 갈라디너 통역: 좌석 8 아래 줄(H+9)에 따로 — 여백 칸에 「통역」이라 적힌 경우만 (테이블 밖 별도 의자, 8석 수에 안 셈)
     if (ev.gala && /통역/.test(cell(H + 9, c * 4 + 3))) { const n = cell(H + 9, c * 4); if (n) out.push([ev.k, t, "9", n, [cell(H + 9, c * 4 + 1), cell(H + 9, c * 4 + 2)].filter(Boolean).join(" "), gOf[normName(n)] || "", "통역"]); } })); });
@@ -2267,9 +2268,9 @@ function renderSeat0() {
         <rect x="${(x - tw / 2).toFixed(1)}" y="${iy}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.2"/>
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
-    { const th = ((seatFromGrid.theme || {})[ev.k] || {})[t];  /* 12.14 희정: 테이블 테마를 테이블 위(이름표 위)에 노란 띠로 */
-      if (th) { const f = wide ? 13 : 7.5, hh = f + 8, tw = seatU(th) * f + 16, R0 = wide ? 48 : 34, ty = Math.min(y - R0 - (wide ? 16 : 10), ...lbs.map((b) => b.top - 2)) - hh - 3;
-        svg += `<g pointer-events="none"><rect x="${(x - tw / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#2a2f5b"/><text x="${x}" y="${(ty + hh / 2 + f * 0.36).toFixed(1)}" text-anchor="middle" font-size="${f}" font-weight="700" fill="#ffe14d">${esc(th)}</text></g>`; } }
+    { const th = ((seatFromGrid.theme || {})[ev.k] || {})[t], sf = ((seatFromGrid.staff || {})[ev.k] || {})[t];  /* 12.14 희정: 테이블 테마를 테이블 위(이름표 위)에 노란 띠로 · 12.15: 담당 실무자는 흰 글씨로 이어서 */
+      if (th || sf) { const sfT = sf ? (th ? " · " : "") + "담당 " + sf : "", f = wide ? 13 : 7.5, hh = f + 8, tw = seatU((th || "") + sfT) * f + 16, R0 = wide ? 48 : 34, ty = Math.min(y - R0 - (wide ? 16 : 10), ...lbs.map((b) => b.top - 2)) - hh - 3;
+        svg += `<g pointer-events="none"><rect x="${(x - tw / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#2a2f5b"/><text x="${x}" y="${(ty + hh / 2 + f * 0.36).toFixed(1)}" text-anchor="middle" font-size="${f}" font-weight="700" fill="#ffe14d">${esc(th || "")}<tspan fill="#fff" font-weight="600">${esc(sfT)}</tspan></text></g>`; } }
     { const nt = ((seatFromGrid.note || {})[ev.k] || {})[t];  /* 12.14 희정: 시트 테이블 아래 메모(예: 김종구 차관 이석 후 정성미 교수)를 1번 자리 이름표 아래에 */
       if (nt) { const b1 = lbs.find((b) => b.side === "B"), f = wide ? 12.5 : 8, ny = (wide ? Math.max(y + 96, b1 ? b1.top + b1.h + 8 : 0) : y + 50) + (itp && ev.gala ? (wide ? 40 : 20) : 0), tw = seatU("※ " + nt) * f + 14, hh = f + 9;
         svg += `<g pointer-events="none"><rect x="${(x - tw / 2).toFixed(1)}" y="${ny.toFixed(1)}" width="${tw.toFixed(1)}" height="${hh}" rx="5" fill="#fff5f5" stroke="#e03131" stroke-width="1"/><text x="${x}" y="${(ny + hh / 2 + f * 0.36).toFixed(1)}" text-anchor="middle" font-size="${f}" font-weight="700" fill="#c92a2a">※ ${esc(nt)}</text></g>`; } }
