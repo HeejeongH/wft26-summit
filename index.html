@@ -2092,7 +2092,7 @@ function seatWrap(t, m) {
 }
 // 12.11 희정: 도면은 공간이 작으니 소속·직위를 최대한 줄여 씀(시트·명단은 풀네임 그대로). 괄호 부분과 「 · 」 뒤도 뺌
 const SEAT_ABBR = [[/Schr[öo]der-Kim Foundation/gi, "슈뢰더김재단"], [/Nanyang Technological University/gi, "난양공대"], [/Professor/g, "교수"], [/월드푸드테크협의회/g, "WFTC"], [/대한민국국회/g, "국회"], [/한국과학기술한림원/g, "과기한림원"],
-  [/주한유럽연합대표부/g, "EU대표부"], [/주한(\S+?)대사관/g, "$1대사관"], [/충청북도/g, "충북"], [/숙명여자대학교/g, "숙명여대"], [/대학교/g, "대"], [/정진기언론문화재단/g, "정진기재단"]];
+  [/주한유럽연합대표부/g, "EU대표부"], [/주한(\S+?)대사관/g, "$1대사관"], [/충청북도/g, "충북"], [/숙명여자대학교/g, "숙명여대"], [/대학교/g, "대"], [/정진기언론문화재단/g, "정진기재단"], [/Start Up Innovation & Ventures Director/g, "Director"]];
 const seatAbbr = (o) => { let t = String(o || "").replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s+·.*$/, ""); SEAT_ABBR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/\s+/g, " ").trim(); };
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
 // 12.14 희정: 16일 개막식 무대에 세션 원 6개(위 세션명, 아래 사람)
@@ -2119,7 +2119,7 @@ function seatTables(ev, wide) {
     // 12.10 갈라디너: 무대를 둘러싼 곡선(가운데 2·1번이 무대 정면, 바깥 6·5번이 무대 옆 — 순서는 SEAT_EV grid)으로 놓아 이름 칸 간격 확보 (도면 폭 1600)
     if (wide && ev.gala) { const m = ts.length, P = {}; ts.forEach(([t, c], i) => { const d = i - (m - 1) / 2; P[c] = [Math.round(1100 + d * (m >= 6 ? 342 : 380)), Math.round(595 - Math.abs(d) * (m >= 6 ? 42 : 48))]; }); /* 12.11 희정: 좀 더 일자로 — 가운데 2·1번이 무대 바로 앞인 게 보이게 */ ts.forEach(([t, c]) => out.push({ t, x: P[c][0], y: P[c][1] })); return; }
     // 16·17일 넓은 도면: 폭 1700, 테이블 간격 265 — 이름만 표시(소속은 오른쪽 명단·카드에서)
-    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 300), y: 270 + r * 235 })); return; }
+    if (wide) { ts.forEach(([t, c]) => out.push({ t, x: Math.round(850 + (c - (n - 1) / 2) * 300), y: 300 + r * 300 })); return; }  /* 12.14 희정: 소속도 표시 → 줄 간격 235→300 */
     ts.forEach(([t, c], i) => out.push({ t, x: Math.round(320 + ((ev.gala ? i : c) - ((ev.gala ? ts.length : n) - 1) / 2) * (ev.gala ? 108 : gap)), y: ev.gala ? 300 + (i === 0 || i === ts.length - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
@@ -2150,7 +2150,7 @@ function renderSeat() {
   const wide = !mob && (el.clientWidth || 0) >= 900;
   const tabs = seatTables(ev, wide), order = tabs.map((x) => x.t).sort((p, q) => seatKey(p) - seatKey(q));
   const sel = S.seatSel;
-  const exW = Math.max(0, ev.grid.length - 4) * 235, exN = Math.max(0, ev.grid.length - 4) * 128; /* 12.13 다섯째 줄이 있으면 도면을 아래로 늘림 */
+  const exW = 30 + (Math.max(ev.grid.length, 4) - 1) * 300 - 705, exN = Math.max(0, ev.grid.length - 4) * 128; /* 12.13 다섯째 줄이 있으면 도면을 아래로 늘림 */
   let svg = ev.gala ? (wide ? `<svg viewBox="0 0 2200 860" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <rect x="20" y="16" width="2160" height="828" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <text x="1100" y="310" text-anchor="middle" font-size="19" font-weight="700" fill="#b45309">총 40명 (8명 × 5T)</text>
@@ -2170,7 +2170,7 @@ function renderSeat() {
     <text x="850" y="148" text-anchor="middle" font-size="14" fill="#6b7389">Grand Ballroom · ${tabs.length} tables × 8 seats</text>
     <text x="850" y="${1158 + exW}" text-anchor="middle" font-size="14" fill="#6b7389">▲ 입구 (Lobby)</text>
     <!-- 12.13 희정: 16·17일 도면 왼쪽 벽에 문 표시 -->
-    <g><title>문</title><rect x="13" y="562" width="14" height="120" rx="3" fill="#f59e0b"/><text x="36" y="629" font-size="20" font-weight="800" fill="#b45309">◀ 문</text></g>` : `<svg viewBox="0 0 640 ${800 + exN}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+    <g transform="translate(0 128)"><title>문</title><rect x="13" y="562" width="14" height="120" rx="3" fill="#f59e0b"/><text x="36" y="629" font-size="20" font-weight="800" fill="#b45309">◀ 문</text></g>` : `<svg viewBox="0 0 640 ${800 + exN}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
     <path d="M40 120 L40 70 Q320 18 600 70 L600 120 L620 120 L620 ${790 + exN} L20 ${790 + exN} L20 120 Z" fill="#fff" stroke="#c9cfdb" stroke-width="2"/>
     <rect x="215" y="62" width="210" height="52" rx="4" fill="#16224a"/><text x="320" y="93" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">STAGE</text>
     <rect x="120" y="70" width="70" height="10" fill="#94a3b8"/><text x="155" y="98" text-anchor="middle" font-size="10" fill="#6b7389">SCREEN</text>
@@ -2190,9 +2190,9 @@ function renderSeat() {
       if (wide && p) {  // 자리 옆 이름표 — 위치는 아래 seatPlace에서 겹치지 않게 정리
         // 12.10 이름·소속은 줄이지 않고 전부 — 길면 줄바꿈 (소속은 작은 회색 글씨)
         const nm = nmSp(p.n).replace(/\(.*?\)|（.*?）/g, "").trim(), lat = /[A-Za-z]/.test(nm);
-        const nL = lat ? seatWrap2(nm) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = ev.gala ? seatWrap(seatAbbr(p.o), 8) : [];  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
+        const nL = lat ? seatWrap2(nm) : seatWrap(nm, 8),  /* 12.13 희정: 16·17일 영문 이름 두 줄(Mohd Zamruni / Khalid) */ oL = seatWrap(seatAbbr(p.o), ev.gala ? 8 : 9);  /* 12.14 희정: 16·17일 도면에도 소속(축약) */  /* 12.11 희정: 소속·직위의 괄호 부분은 도면에서 뺌 */
         // 12.11 희정 「글씨 크기 좀 키우고」: 갈라 이름 16→19, 소속 11.5→14
-        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 14.5 : 20),  /* 12.13 희정: 16·17일 이름 크게 */ ofs = ev.gala ? 11.5 : 11.5,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
+        const fs = ev.gala ? (lat ? 19 : 23) : (lat ? 14.5 : 20),  /* 12.13 희정: 16·17일 이름 크게 */ ofs = ev.gala ? 11.5 : 11,  /* 12.11 희정: 이름 키우고 소속 줄임 */ lhN = fs + 1, lhO = ofs + 2, tag = seatTag(ev, p.n), h = nL.length * lhN + oL.length * lhO + (tag ? 17 : 0);
         const w = Math.max(...nL.map((l) => seatU(l) * fs), ...oL.map((l) => seatU(l) * ofs), tag ? seatU(tag) * 10.5 + 12 : 0, 10);
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
@@ -2248,7 +2248,7 @@ function renderSeat() {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${ev.gala ? seatZoomWrap(svg) : seatZoomWrap(S.seatHead ? svg.replace(/viewBox="0 0 1700 \d+"/, 'viewBox="150 30 1400 372"').replace(/viewBox="0 0 640 \d+"/, 'viewBox="0 0 640 330"') : svg, `<button class="fit" data-shead="1" title="앞줄 4개 테이블만 보기 / 전체 보기">${S.seatHead ? "▼ 전체 펼치기" : "▲ 앞줄만 보기"}</button><span style="flex:1"></span>`, S.seatHead)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${ev.gala ? seatZoomWrap(svg) : seatZoomWrap(S.seatHead ? svg.replace(/viewBox="0 0 1700 \d+"/, 'viewBox="150 30 1400 485"').replace(/viewBox="0 0 640 \d+"/, 'viewBox="0 0 640 330"') : svg, `<button class="fit" data-shead="1" title="앞줄 4개 테이블만 보기 / 전체 보기">${S.seatHead ? "▼ 전체 펼치기" : "▲ 앞줄만 보기"}</button><span style="flex:1"></span>`, S.seatHead)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
   if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
