@@ -6075,7 +6075,7 @@ function tkProfMap() {
   tkProfMap.at = inc; tkProfMap.n = inc.length; tkProfMap.m = m; return m;
 }
 function tkProfApply(xs) {
-  if (S.tkView !== "prof" || !xs || !xs.length) return xs; const M = tkProfMap(); if (!M.size) return xs;
+  if (!tkProfApply.on || !xs || !xs.length) return xs; const M = tkProfMap(); if (!M.size) return xs;
   xs.forEach((x) => { x._pg = null; if (x.tier !== "Special" && x.tier !== "기타") return; const h = M.get(normName(x.n)), tg = tkPTag(x.n); if (!h || (tg || h.tag) && tg !== h.tag && !(h.tag && !tg && String(x.o || "").includes(h.tag))) return;  /* 괄호로 구분한 같은 이름(이상준(협의회) vs 이상준(강원대))은 다른 사람 */ x.tier = "Special"; x.fld = h.lab; x._pg = h.gi; x._pi = h.pi; });
   const rk = (x) => (x._pg != null ? 13 + x._pg / 1000 : tkFldRank(x.fld));  // 「교수」 묶음 자리(13) 바로 뒤에 예산 탭 줄 순서대로
   return xs.slice().sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || (a.tier === "Special" && b.tier === "Special" ? rk(a) - rk(b) || (a._pg != null ? (a._pi || 0) - (b._pi || 0) : 0) : 0));
@@ -6128,18 +6128,18 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV, all) {
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
     <div style="font-size:13px;color:#4b5563">${r[0]} <b style="color:#0b1733">${esc(r[1])}</b> · 확정 <b style="color:#047857">${L.ok.length}</b> <span style="font-size:12px">(입금 완료 ${okX.filter((x) => x.pay && x.pay.k === "paid").length} · 입금 예정 ${okX.filter((x) => x.pay && x.pay.k === "due").length} · <b style="color:#dc2626">확인 필요 ${okX.filter((x) => x.pay && x.pay.k === "need").length}</b> · <span title="협의회 · 초청 · 동행 · 무료 등록">입금 대상 아님 ${okX.filter((x) => x.pay && /^(hy|inv|dong|free)$/.test(x.pay.k)).length}</span>)</span> · 미확정 <b style="color:#b45309">${L.wait.length}</b> · 불참 <b style="color:#dc2626">${L.no.length}</b> · 남은 좌석 <b>${Math.max(0, r[2] - use[k])}</b> / ${r[2]}</div>
     <span style="flex:1"></span>
-    <button id="tkPdf" class="btn">PDF로 받기</button>
+    ${tkProfApply.on ? "" : `<button id="tkPdf" class="btn">PDF로 받기</button>`}
   </div>
-  ${S.tkView === "prof" && all ? (tkProfBoard.TK = TK, tkProfBoard(all, on, k, KEYF)) : `<div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
+  ${tkProfApply.on && all ? (tkProfBoard.TK = TK, tkProfBoard(all, on, k, KEYF)) : `<div class="tkseg" style="border:1px solid #e6e9f0;border-radius:10px;overflow:hidden;margin-bottom:10px">${seg}</div>
   <div class="tkcols">${box("ok", "확정", "#047857", L.ok.length, okRows)}${box("wait", "미확정", "#b45309", L.wait.length, list(L.wait))}${box("no", "불참", "#dc2626", L.no.length, list(L.no))}</div>`}
-  ${(() => { const T = tkFeeTotals(people), B = window.WFT_INC_REG || null, won = (n) => Number(n || 0).toLocaleString("ko-KR");
+  ${tkProfApply.on ? "" : (() => { const T = tkFeeTotals(people), B = window.WFT_INC_REG || null, won = (n) => Number(n || 0).toLocaleString("ko-KR");
     const same = B && T.pd === B.pd && T.ex === B.ex;
     return `<details style="background:#f4f6fb;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px;color:#374151;line-height:1.7">
       <summary style="cursor:pointer"><b style="color:#0b1733">전체 등록비</b> 입금 <b style="color:#047857">${won(T.pd)}원</b> · 미입금 <b style="color:#dc2626">${won(T.ex - T.pd)}원</b> · 합계 <b>${won(T.ex)}원</b>
       ${B ? ` <span style="font-size:12px">— 예산 탭 「1. 기존 회원 등록」 ${won(B.pd)} / ${won(B.ex - B.pd)} / ${won(B.ex)}원 ${same ? '<b style="color:#047857">✓ 같아요</b>' : '<b style="color:#b45309">⚠ 다름</b>'}</span>` : ""}</summary>
       <div style="font-size:12.5px;margin-top:6px">· 티켓 명단에 있는 사람 ${T.inN}건: 입금 ${won(T.inPd)}원 · 미입금 ${won(T.inDue)}원<br>
       · 티켓 명단에서 이름이 안 잡힌 등록 ${T.outN}건: 입금 ${won(T.outPd)}원 · 미입금 ${won(T.outDue)}원${T.outN ? `<br><span style="color:#6b7280">${esc(T.outNames.join(", "))}</span>` : ""}</div></details>`; })()}
-  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸</div>`;
+  ${tkProfApply.on ? "" : `<div style="font-size:11.5px;color:#9ca3af;margin-top:6px">확정 = 「취합 명단」 기준 · 미확정·불참 = 「초청 명단」 이 세션 칸</div>`}`;
 }
 async function tkSesPdf() {
   const btn = $("tkPdf"); if (!window.html2canvas || !window.jspdf) { toast("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."); return; }
@@ -6187,14 +6187,15 @@ async function tkSesPdf() {
   } catch (e) { if (!e || e.code !== "declined") toast("PDF를 만들지 못했어요."); }
   finally { host.remove(); btn.disabled = false; btn.textContent = "PDF로 받기"; }
 }
-function lvRenderTicket(L) {
+function lvRenderTicket(L, board) {  /* board = 「날짜별 참석 현황 리스트」 탭 (12.14 희정: 교수별 탭을 따로 두지 말고 이 탭을 그 화면으로) */
+  tkProfApply.on = !!board;
   const TK = [["12/15", "갈라디너", 50, "VVIP"], ["12/16", "개막식", 250, "VVIP·VIP"], ["12/16", "개막 오찬", 250, ""], ["12/16", "일반세션 1-2", 250, "VVIP·VIP·Special·실무진"], ["12/17", "특별세션 Special", 250, "VVIP·VIP·Special"], ["12/17", "2일차 오찬", 250, ""], ["12/17", "일반세션 3-4", 250, "VVIP·VIP·Special·실무진"]];
   const GC = { VVIP: "#b45309", VIP: "#1e3a8a", Special: "#047857", 실무위원회: "#6b7280", 실무진: "#7c3aed", 기타: "#9ca3af" };
   const on = (m, k) => m.d[k] === "1";
   // 취합 명단이 있으면 그걸로 (위 표·티켓 현황 시트와 같은 숫자), 위의 결제 필터도 같이 적용
   const AGL = S.live && S.live.ag && S.live.ag.length ? S.live.ag.filter((r) => agPayOk(r, S.agPay || "all")).map((r) => ({ n: r[1], o: r[2], t: "", d: [4, 5, 6, 7, 8, 9, 10].map((k) => (r[k] === "●" ? "1" : "0")).join(""), g: /^초청 명단/.test(r[0] || "") && !/^동행/.test(r[3] || "") ? r[3] : "기타", r })) : null;
   const ALL = AGL || (L.P || []).map((m) => (m.ex ? { ...m, g: m.g ? m.g + " · 실무진" : "실무진" } : m));
-  const GV = !!AGL && S.tkView === "grp", KEYS = GV ? GRPS : TK_GB, KEYF = (m) => (GV ? GRPS[agGrp(m.r)[0]] : tkGB(m.g));
+  const GV = !board && !!AGL && S.tkView === "grp", KEYS = GV ? GRPS : TK_GB, KEYF = (m) => (GV ? GRPS[agGrp(m.r)[0]] : tkGB(m.g));
   const staff = ALL.filter((m) => m.ex);
   const PP = S.tkStaff === "포함" ? ALL : ALL.filter((m) => !m.ex);
   const use = TK.map((_, k) => PP.filter((m) => on(m, k)).length);
@@ -6231,13 +6232,15 @@ function lvRenderTicket(L) {
         <div style="margin-top:4px;display:flex;align-items:baseline;justify-content:space-between;gap:6px"><span style="font-size:18px;font-weight:800;color:#0b1733">${use[k]}<span style="font-size:12px;font-weight:500;color:#9ca3af"> / ${r[2]}</span></span>${S.tkGF !== "전체" ? `<span style="font-size:11.5px;font-weight:700;color:#1e3a8a">${esc(S.tkGF)} ${xs.length}</span>` : ""}</div>
         <div style="height:4px;background:#eef0f5;border-radius:4px;margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:${pct(use[k], r[2])}%;background:#1e3a8a"></i></div></div>${body}</div>`;
   };
+  const allP = people.concat(PP.filter((m) => !TK.some((_, k) => on(m, k)) && (window.WFT_REG || []).some((x) => x["현황"] !== "취소" && normName(x["성명"]) === normName(m.n))).map((m) => ({ m })));
+  if (board) return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center">${gbs.map(chip).join("")}</div>${tkSesHtml(TK, people, on, KEYF, row, use, GV, allP)}`;
   return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
     ${AGL ? `<div style="font-size:12.5px;color:#6b7280">아래 세션별 명단 = 「취합 명단」 기준${(S.agPay || "all") !== "all" ? " · " + AG_PAYS.find((x) => x[0] === S.agPay)[1].replace("└ ", "") + "만" : ""}</div>` : `<div style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${seg("제외", "실무진 제외")}${seg("포함", `실무진 포함 +${staff.length}`)}</div>`}
     <div style="font-size:13px;color:#4b5563">배정 <b style="color:#0b1733;font-size:16px">${used.toLocaleString()}</b> / ${cap.toLocaleString()}장 · ${people.length + open.length}명</div>
   </div>
   ${S.live ? tkEditHtml() : ""}
-  ${AGL ? `<div style="margin:4px 0 8px"><span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${[["grade", "등급별"], ["prof", "교수별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span></div>` : ""}<div style="display:flex;flex-wrap:${GV ? "nowrap" : "wrap"};gap:${GV ? 4 : 6}px;margin:0 0 10px;align-items:center;overflow-x:auto">${gbs.map(chip).join("")}</div>
-  ${tkSesHtml(TK, people, on, KEYF, row, use, GV, people.concat(PP.filter((m) => !TK.some((_, k) => on(m, k)) && (window.WFT_REG || []).some((x) => x["현황"] !== "취소" && normName(x["성명"]) === normName(m.n))).map((m) => ({ m }))))}
+  ${AGL ? `<div style="margin:4px 0 8px"><span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${[["grade", "등급별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span></div>` : ""}<div style="display:flex;flex-wrap:${GV ? "nowrap" : "wrap"};gap:${GV ? 4 : 6}px;margin:0 0 10px;align-items:center;overflow-x:auto">${gbs.map(chip).join("")}</div>
+  ${tkSesHtml(TK, people, on, KEYF, row, use, GV, allP)}
   ${open.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#4b5563">일정 미정 ${open.length}명 · ${openN}장</summary>
     <div class="lv-tbl" style="margin-top:8px"><table><thead><tr><th>성명</th><th>소속·직책</th><th>매수</th><th>메모</th></tr></thead><tbody>${open.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><b>${r[2]}</b></td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`;
 }
@@ -6405,7 +6408,7 @@ function renderLive() {
   if (t === "sum") body.innerHTML = lvRenderSum(L);
 
   else if (t === "m") body.innerHTML = lvRenderMaster(L);
-  else if (t === "h") body.innerHTML = lvRenderHwp(L);
+  else if (t === "h") body.innerHTML = lvRenderTicket(tkPack(L), true);
   else body.innerHTML = lvRenderRaw(L.C);
   lvBind();
 }
