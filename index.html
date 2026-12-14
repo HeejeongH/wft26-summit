@@ -2023,6 +2023,8 @@ const SEAT_HL = "#fff36b";
 const seatHLt = (ev, t) => !!(ev && (ev.gala || (ev.grid[0] || []).includes(String(t))));
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
 const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
+/* 12.14 희정 「축사·패널·좌장도 색깔 다르게」: 역할별 이름표 색 */
+const SEAT_TAG_C = { "환영사": "#c92a2a", "축사": "#7048e8", "건배사": "#ae3ec9", "기조": "#e8590c", "발표": "#1971c2", "좌장": "#2f9e44", "패널": "#0c8599", "사회": "#5c5f66" };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
   /* 12.13 희정 「기조인 사람은 기조로 표시」: 초청 명단 초청역할이 기조면 「기조」 (세션 표시가 있으면 함께) */
   let r = ""; try { const i = tkInvInfo(n); r = i ? i.role : ""; if (!r) { const P = pnFind(n); r = P.m ? P.m.role : ""; } } catch (e) {}
@@ -2053,7 +2055,7 @@ function seatPlace(lbs) {
     else if (b.side !== "T" && b.side !== "B" && Math.abs(ly - b.sy) > 4) ln = `<line x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${(b.lx + (b.side === "R" ? -3 : 3)).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#b8bfce" stroke-width="1"/>`;
     let tg = "";
     if (b.tag) { const tw = seatU(b.tag) * 10.5 + 12, tx = b.side === "R" ? b.lx : b.side === "L" ? b.lx - tw : b.lx - tw / 2, ty = yy + 2;
-      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="${/^기조/.test(b.tag) ? "#e8590c" : "#16224a"}"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
+      tg = `<g pointer-events="none"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="14" rx="7" fill="${SEAT_TAG_C[(b.tag.match(/^(환영사|축사|건배사|기조|발표|좌장|패널|사회)/) || [])[1]] || "#16224a"}"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + 10.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(b.tag)}</text></g>`; }
     return ln + hb + tg + `<text class="nm"${b.sid ? ` data-seat="${esc(b.sid)}"` : pnAttr(b.pn, b.po)} text-anchor="${anc}" font-size="${b.fs}" font-weight="700" fill="#16224a" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${out}</text>`;
   }).join("");
 }
@@ -2217,7 +2219,7 @@ function renderSeat() {
   });
   svg += `</svg>`;
   const lg = Object.entries({ VVIP: "VVIP", Special_VVIP: "Special VVIP", VIP: "VIP", Special_VIP: "Special VIP", 실무위원회: "실무위원회", 동행: "동행", 참가등록: "참가등록·기타" })
-    .map(([k, v]) => `<span><i style="background:${SEAT_GC[k]}"></i>${v}</span>`).join("") + `<span><i style="background:#fff;border:1px solid #cfd5e1"></i>빈 자리</span>`;
+    .map(([k, v]) => `<span><i style="background:${SEAT_GC[k]}"></i>${v}</span>`).join("") + `<span><i style="background:#fff;border:1px solid #cfd5e1"></i>빈 자리</span>` + Object.entries(SEAT_TAG_C).map(([k, c]) => `<span><b style="background:${c};color:#fff;border-radius:7px;padding:0 6px;font-size:10px;font-weight:700">${k}</b></span>`).join("");
   if (ED) { sedRender(el, ev, `${svg}<div class="seat-legend">${lg}<span><i style="border:2px solid #f59e0b;background:#fff"></i>저장 안 한 고침</span></div>`); return; }
   const side = (() => {
     if (!sel) {
