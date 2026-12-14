@@ -866,6 +866,20 @@ details.lv-d summary::-webkit-details-marker{display:none}
   .seat-mcards .seat-card div{line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .seat-mcards .seat-card .og{color:var(--muted);font-size:10.5px}
 }
+.tip-s{display:none}
+/* 12.15 희정 「핸드폰 최적화」: 편집 막대 한 줄(옆으로 밀기)·짧은 안내·도면 단추 크게 */
+@media (max-width:640px){
+  #seatBoard .sed-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px;gap:5px;position:sticky;top:-16px;z-index:6;scrollbar-width:none}
+  #seatBoard .sed-bar::-webkit-scrollbar{display:none}
+  #seatBoard .sed-bar>*{flex:none;white-space:nowrap}#seatBoard .sed-bar>span[style]{display:none}
+  #seatBoard .sed-bar>b{font-size:0}#seatBoard .sed-bar>b::before{content:"✏️";font-size:14px}
+  #seatBoard .sed-bar .btn.primary{order:-1}#seatBoard .sed-bar .sed-n{order:-2;font-size:12px}
+  #seatBoard .sed-bar [data-sed="copy"],#seatBoard .sed-bar [data-sed="conn"]{order:5}
+  .sed-tip{font-size:12px;margin-bottom:6px}.tip-l{display:none}.tip-s{display:inline}
+  .seat-zb button{min-width:36px;height:34px}
+  #seatBoard .sed-list{max-height:55vh}
+  .sed-rtop input{font-size:16px}
+}
 .seat-un .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seat-un .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;background:#fff}
 .seat-note{font-size:12px;color:var(--muted);margin-top:10px}
@@ -1328,7 +1342,7 @@ window.opDays = function (op) {
     </section>
 
     <section class="view" id="v-seat">
-      <h2>자리배치 · Grand Ballroom (원형 테이블 8인)</h2>
+      <h2>자리배치 · Grand Ballroom (원형 테이블 8인) <a href="guide.html" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;margin-left:8px;white-space:nowrap">📱 안내자용 자리 찾기 ↗</a></h2>
       <div class="card" id="seatBoard"><div class="empty">자리배치를 불러오는 중이에요…</div></div>
     </section>
 
@@ -2278,7 +2292,7 @@ function renderSeat0() {
         <g transform="translate(${(x - tw / 2 + (wide ? 11 : 5)).toFixed(1)} ${iy + (wide ? 7 : 3.5)}) scale(${wide ? 0.68 : 0.38})" fill="none" stroke="#2f6fd6" stroke-width="2.6" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/><rect x="17" y="14" width="5" height="7" rx="2" fill="#2f6fd6"/></g>
         <text x="${(x - tw / 2 + (wide ? 34 : 17)).toFixed(1)}" y="${iy + hh / 2 + f * 0.36}" font-size="${f}" font-weight="700" fill="#16224a"><tspan fill="#2f6fd6">통역</tspan> ${esc(nm)}</text></g>`; }
     { const th = ((seatFromGrid.theme || {})[ev.k] || {})[t], sf = ((seatFromGrid.staff || {})[ev.k] || {})[t];  /* 12.14 희정: 테이블 테마를 테이블 위(이름표 위)에 노란 띠로 · 12.15: 담당 실무자는 흰 글씨로 이어서 */
-      if (th || sf) { const sfT = sf ? (th ? " · " : "") + "담당 " + sf : "", f = wide ? 13 : 7.5, hh = f + 8, tw = seatU((th || "") + sfT) * f + 16, R0 = wide ? 48 : 34, ty = Math.min(y - R0 - (wide ? 16 : 10), ...lbs.map((b) => b.top - 2)) - hh - 3;
+      if (th || sf) { const sf1 = sf && !wide ? sf.split(/\s*[+\/,]\s*/) : null, sfT = !sf || (!wide && th) ? "" : (th ? " · " : "") + "담당 " + (sf1 ? sf1[0] + (sf1.length > 1 ? " 외" : "") : sf),  /* 12.15 핸드폰(좁은 도면): 띠가 서로 겹쳐 주제만, 주제가 없으면 담당 첫 사람만 */ f = wide ? 13 : 7.5, hh = f + 8, tw = seatU((th || "") + sfT) * f + 16, R0 = wide ? 48 : 34, ty = Math.min(y - R0 - (wide ? 16 : 10), ...lbs.map((b) => b.top - 2)) - hh - 3;
         svg += `<g pointer-events="none"><rect x="${(x - tw / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${hh}" rx="${hh / 2}" fill="#2a2f5b"/><text x="${x}" y="${(ty + hh / 2 + f * 0.36).toFixed(1)}" text-anchor="middle" font-size="${f}" font-weight="700" fill="#ffe14d">${esc(th || "")}<tspan fill="#fff" font-weight="600">${esc(sfT)}</tspan></text></g>`; } }
     { const nt = ((seatFromGrid.note || {})[ev.k] || {})[t];  /* 12.14 희정: 시트 테이블 아래 메모(예: 김종구 차관 이석 후 정성미 교수)를 1번 자리 이름표 아래에 */
       if (nt) { const b1 = lbs.find((b) => b.side === "B"), f = wide ? 12.5 : 8, ny = (wide ? Math.max(y + 96, b1 ? b1.top + b1.h + 8 : 0) : y + 50) + (itp && ev.gala ? (wide ? 40 : 20) : 0), tw = seatU("※ " + nt) * f + 14, hh = f + 9;
@@ -2423,7 +2437,7 @@ function sedRender(el, ev, plan) {
       <button class="btn small" data-sed="copy"${nOps ? "" : " disabled"}>고친 내용 복사</button><button class="btn small" data-sed="view">${plan ? "표로 보기" : "도면으로 보기"}</button>
       <span style="flex:1"></span><button class="btn small" data-sed="conn">저장 연결 ${seatApi().url && seatApi().key ? "✓" : "설정"}</button>
       <button class="btn small primary" data-sed="save"${nOps && !E.saving ? "" : " disabled"}>${E.saving ? "저장하는 중…" : "시트에 저장"}</button><button class="btn small" data-sed="exit">편집 끝내기</button></div>
-    <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 ${plan ? "번호" : "제목"}를 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 ${plan ? "번호" : "제목"}를 누르세요. <a href="#" data-sed="out">자리에서 빼기</a>` : `이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 ${plan ? "번호" : "제목"}를 누르기.`}</div>
+    <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 ${plan ? "번호" : "제목"}를 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 ${plan ? "번호" : "제목"}를 누르세요. <a href="#" data-sed="out">자리에서 빼기</a>` : `<span class="tip-l">이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 ${plan ? "번호" : "제목"}를 누르기.</span><span class="tip-s">옮길 사람(자리나 명단)을 누른 뒤 넣을 자리를 누르세요. 사람이 있는 자리면 서로 바뀝니다.</span>`}</div>
     <div class="sed${plan ? " sed-d" + (ev.gala ? " sed-g" : "") : ""}">${plan ? `<div class="seat-plan sed-plan">${seatZoomWrap(plan)}</div>` : `<div class="sed-board">${board}</div>`}
       <div class="sed-ros" data-sedros="1"><div class="sed-rtop"><input id="sedQ" type="search" placeholder="이름·소속 검색" value="${esc(E.q)}"><label><input type="checkbox" id="sedUn"${E.un ? " checked" : ""}> 미배정만</label></div><div class="sed-list">${list}${naHtml}</div></div></div>`;
   const ls = el.querySelector(".sed-list"), bd = el.querySelector(".sed-board"); if (ls) ls.scrollTop = sc.l; if (bd) bd.scrollLeft = sc.bx; sedFilter();
