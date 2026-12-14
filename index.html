@@ -811,9 +811,18 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .seat-zb .zt{font-size:12px;color:#6b7389;min-width:42px;text-align:center}
 .seat-zb button.fit{font-size:12px;font-weight:700;padding:0 8px}
 .seat-zv{overflow:auto;max-height:82vh}
+/* 12.15 희정 「실제 사용자가 쓴다 생각하고 다듬기」: 100%일 때는 도면 안쪽 세로 스크롤을 없애 화면 스크롤 하나만(이중 스크롤 없앰), 확대했을 때만 틀 안에서 움직임.
+   확대 버튼 줄은 아래로 내려도 보이게 위에 붙임. 확대한 도면은 빈 곳을 잡고 끌어 옮길 수 있음(.pan) */
+.seat-zv.z1{max-height:none}
+.sed-plan [data-seat]{scroll-margin:130px 40px 60px}
+.seat-zv.can-pan{cursor:grab}.seat-zv.pan{cursor:grabbing;user-select:none;-webkit-user-select:none}
+@media (min-width:761px){.seat-zb{position:sticky;top:-22px;z-index:5;background:#fafbfd;padding:4px 0;margin-bottom:2px}.sed-plan .seat-zb{top:23px}}
 .seat-zi{min-width:100%}
 .seat-wrap.wide{grid-template-columns:minmax(0,1fr)}
 .seat-wrap.wide .seat-side{max-width:760px}
+/* 12.15: 넓은 도면에서 테이블을 누르면 그 테이블 명단이 도면 한참 아래에 나와 안 보였음 → 화면 오른쪽 아래에 떠 있는 카드로 */
+.seat-wrap.wide .seat-side.pop{position:sticky;bottom:-40px;justify-self:end;width:340px;max-width:100%;max-height:62vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(22,34,74,.18);padding:12px 14px;z-index:5;margin-top:-8px}
+.seat-side .pop-x{float:right;border:0;background:#eef0f6;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;line-height:1;color:#16224a}
 .seat-plan .tb{cursor:pointer}
 .seat-plan .tb:hover circle.t{stroke:var(--blue);stroke-width:2.5}
 .seat-plan .tb.sel circle.t{stroke:var(--blue);stroke-width:3;fill:var(--blue-soft)}
@@ -890,7 +899,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-rtop{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);font-size:12.5px}
 .sed-rtop input[type=search]{flex:1;min-width:0;padding:6px 8px;border:1px solid #d5d9e4;border-radius:8px}
 .sed-rtop label{white-space:nowrap;display:flex;gap:4px;align-items:center}
-.sed-list{max-height:calc(125vh - 190px);overflow:auto}
+.sed-list{max-height:calc(125vh - 290px);overflow:auto}  /* 12.15: 맨 아래까지 내려도 명단 윗부분(검색 칸)이 편집 막대 밑으로 안 들어가게 높이 줄임 */
 .sed-h1{padding:6px 10px;font-size:12px;font-weight:800;background:#f7f8fb;border-left:3px solid #6b7280;position:sticky;top:0;z-index:1}
 .sed-h1 span,.sed-h2 span{font-weight:500;color:#9aa3b5;margin-left:4px}
 .sed-h2{padding:4px 10px 3px 14px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd;cursor:pointer}.sed-h2:hover span{color:var(--blue)}
@@ -899,7 +908,7 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-p small{display:block;color:#9ca3af;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sed-p em{flex:none;font-style:normal;font-size:11px;font-weight:700;color:#dc2626}
 .sed-p.seated{color:#9aa3b5}.sed-p.seated em{color:#047857}
-.sed-d{zoom:1;grid-template-columns:minmax(0,1fr) 236px}.sed-d .sed-rtop,.sed-d .sed-list{zoom:.85}.sed-d .sed-list{max-height:calc(118vh - 190px)}
+.sed-d{zoom:1;grid-template-columns:minmax(0,1fr) 236px}.sed-d .sed-rtop,.sed-d .sed-list{zoom:.85}.sed-d .sed-list{max-height:calc(118vh - 290px)}
 @media (max-width:900px){.sed-d{grid-template-columns:minmax(0,1fr)}}
 .sed-g{grid-template-columns:minmax(0,1fr)}.sed-g .sed-ros{position:static}.sed-g .sed-list{max-height:none;columns:230px;column-gap:0}.sed-g .sed-h1{position:static}.sed-g .sed-p,.sed-g .sed-h1,.sed-g .sed-h2{break-inside:avoid}
 .sed-plan svg{user-select:none;-webkit-user-select:none}.sed-plan [data-seat]{cursor:pointer;touch-action:none}
@@ -2108,14 +2117,38 @@ try { S.seatHead = localStorage.getItem("wft26-seat-head") === "1"; } catch (x) 
 function seatZ() { if (S.seatZoom == null) { const v = +localStorage.getItem("wft26-seat-zoom"); S.seatZoom = v >= 1 && v <= 4 ? v : 1; } return S.seatZoom; }
 function seatZoomWrap(svg, extra, fit) { const z = seatZ();
   if (fit) return `<div class="seat-zb">${extra || ""}</div><div class="seat-zv" style="overflow:hidden"><div class="seat-zi" style="width:100%">${svg}</div></div>`; /* 12.14 희정: 앞줄만 보기는 배율·스크롤 없이 화면 폭에 딱 */
-  return `<div class="seat-zb">${extra || ""}<button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤">맞춤</button></div><div class="seat-zv"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
-document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-szoom]"); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const box = b.closest(".seat-plan"), zv = box && box.querySelector(".seat-zv"), zi = box && box.querySelector(".seat-zi"); if (!zi) return;
-  const o = seatZ(), a = b.dataset.szoom, n = a === "0" ? 1 : Math.max(1, Math.min(4, Math.round((a === "+" ? o * 1.25 : o / 1.25) * 100) / 100));
-  const cx = (zv.scrollLeft + zv.clientWidth / 2) / zv.scrollWidth, cy = (zv.scrollTop + zv.clientHeight / 2) / zv.scrollHeight;
+  return `<div class="seat-zb">${extra || ""}<button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤 (100%)">맞춤</button></div><div class="seat-zv${z === 1 ? " z1" : " can-pan"}"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
+// 배율 바꾸기: 화면의 (cx, cy) 지점에 있던 도면 위치가 그대로 그 자리에 남도록 스크롤을 맞춤 (틀 안 스크롤 → 모자라면 화면 스크롤)
+function seatZoomTo(box, n, cx, cy) {
+  const zv = box && box.querySelector(".seat-zv"), zi = box && box.querySelector(".seat-zi"), zt = box && box.querySelector(".zt"); if (!zi || !zt) return;
+  n = Math.max(1, Math.min(4, Math.round(n * 100) / 100)); if (n === seatZ()) return;
+  const mn = zv.closest("main"), r0 = zi.getBoundingClientRect(), fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
   S.seatZoom = n; try { localStorage.setItem("wft26-seat-zoom", n); } catch (x) {}
-  zi.style.width = n * 100 + "%"; box.querySelector(".zt").textContent = Math.round(n * 100) + "%";
-  zv.scrollLeft = cx * zv.scrollWidth - zv.clientWidth / 2; zv.scrollTop = cy * zv.scrollHeight - zv.clientHeight / 2; }, true);
+  zi.style.width = n * 100 + "%"; zt.textContent = Math.round(n * 100) + "%"; zv.classList.toggle("z1", n === 1); zv.classList.toggle("can-pan", n !== 1);
+  let r = zi.getBoundingClientRect(); zv.scrollLeft += r.left + fx * r.width - cx; zv.scrollTop += r.top + fy * r.height - cy;
+  r = zi.getBoundingClientRect(); const dy = r.top + fy * r.height - cy; if (mn && Math.abs(dy) > 1) mn.scrollTop += dy;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-szoom]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const box = b.closest(".seat-plan"), zv = box && box.querySelector(".seat-zv"); if (!zv) return;
+  const o = seatZ(), a = b.dataset.szoom, q = zv.getBoundingClientRect(), mr = (zv.closest("main") || zv).getBoundingClientRect();
+  // 기준점 = 지금 화면에 보이는 도면 부분의 가운데
+  const top = Math.max(q.top, mr.top), bot = Math.min(q.bottom, mr.bottom);
+  seatZoomTo(box, a === "0" ? 1 : a === "+" ? o * 1.25 : o / 1.25, q.left + q.width / 2, bot > top ? (top + bot) / 2 : q.top); }, true);
+// Ctrl(⌘)+휠·트랙패드 벌리기로 마우스 위치를 중심으로 확대·축소
+document.addEventListener("wheel", (e) => { if (!(e.ctrlKey || e.metaKey)) return; const zv = e.target.closest && e.target.closest("#seatBoard .seat-zv"); if (!zv || !zv.parentNode.querySelector(".zt")) return;
+  e.preventDefault(); seatZoomTo(zv.closest(".seat-plan"), seatZ() * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004), e.clientX, e.clientY); }, { passive: false });
+// 확대한 도면: 빈 곳을 마우스로 잡고 끌어 옮기기 (편집 중 사람 자리는 자리 옮기기라 제외)
+{ let pan = null, panAt = 0;
+  document.addEventListener("pointerdown", (e) => { if (e.button || e.pointerType !== "mouse") return; const zv = e.target.closest && e.target.closest("#seatBoard .seat-zv"); if (!zv) return;
+    if (zv.scrollWidth <= zv.clientWidth + 1 && zv.scrollHeight <= zv.clientHeight + 1) return;
+    if (S.seatEd && S.seatEd.on && e.target.closest("[data-seat]") && sedState(SEAT_EV[S.seatEv] || SEAT_EV[0]).eff[e.target.closest("[data-seat]").dataset.seat]) return;
+    pan = { zv, x: e.clientX, y: e.clientY, l: zv.scrollLeft, t: zv.scrollTop, go: false }; });
+  document.addEventListener("pointermove", (e) => { if (!pan) return; if (!pan.go) { if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) < 5) return; pan.go = true; pan.zv.classList.add("pan"); try { window.getSelection().removeAllRanges(); } catch (x) {} }
+    pan.zv.scrollLeft = pan.l - (e.clientX - pan.x); pan.zv.scrollTop = pan.t - (e.clientY - pan.y); });
+  const end = () => { if (pan && pan.go) { pan.zv.classList.remove("pan"); panAt = Date.now(); } pan = null; };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  // 끌어 옮긴 직후의 클릭은 테이블·이름 누르기로 치지 않음
+  document.addEventListener("click", (e) => { if (Date.now() - panAt < 300 && e.target.closest && e.target.closest("#seatBoard .seat-zv")) { e.stopPropagation(); e.preventDefault(); } }, true); }
 function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
     // 12.10 넓은 화면: 자리 옆에 이름을 적을 수 있게 테이블 사이를 넓힘 (도면 폭 1320)
@@ -2261,7 +2294,7 @@ function renderSeat0() {
         ppl.map((p) => `<tr style="border-top:1px solid #eef0f4"><td style="padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.n)}"><span style="color:${SEAT_GC[seatGK(p.g)]}">●</span> <span${pnAttr(p.n, p.o)}>${esc(nmSp(p.n))}</span></td><td style="padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(p.na ? "자리는 있지만 명단에서 이 날 참석이 아님 · " : "")}${esc(p.o || "")}">${p.na ? `<b style="color:#dc2626">참석 아님</b> ` : ""}${esc(p.o || "")}</td><td style="padding:4px 6px;text-align:center;font-weight:700">${esc(p.tb || "")}</td></tr>`).join("") + `</table></div>`;
     }
     const st = T[sel] || {};
-    return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).filter((k) => k !== "9").length}/8명</span></h3><ul class="seat-list">` +
+    return `<h3><button class="pop-x" data-st="${esc(sel)}" title="닫기">×</button>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).filter((k) => k !== "9").length}/8명</span></h3><ul class="seat-list">` +
       [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}${k === 1 && seatHLt(ev, sel) ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
   })();
   // 12.09 모바일: 도면 아래에 테이블별 앉은 사람 카드(2열) — 누르면 그 테이블 선택
@@ -2270,7 +2303,7 @@ function renderSeat0() {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${ev.gala ? seatZoomWrap(svg) : seatZoomWrap(S.seatHead ? svg.replace(/viewBox="0 0 1700 \d+"/, 'viewBox="150 30 1400 485"').replace(/viewBox="0 0 640 \d+"/, 'viewBox="0 0 640 330"') : svg, `<button class="fit" data-shead="1" title="앞줄 4개 테이블만 보기 / 전체 보기">${S.seatHead ? "▼ 전체 펼치기" : "▲ 앞줄만 보기"}</button><span style="flex:1"></span>`, S.seatHead)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${ev.gala ? seatZoomWrap(svg) : seatZoomWrap(S.seatHead ? svg.replace(/viewBox="0 0 1700 \d+"/, 'viewBox="150 30 1400 485"').replace(/viewBox="0 0 640 \d+"/, 'viewBox="0 0 640 330"') : svg, `<button class="fit" data-shead="1" title="앞줄 4개 테이블만 보기 / 전체 보기">${S.seatHead ? "▼ 전체 펼치기" : "▲ 앞줄만 보기"}</button><span style="flex:1"></span>`, S.seatHead)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side${wide && sel ? " pop" : ""}">${side}</div></div>`;
   if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
@@ -2376,7 +2409,7 @@ function sedRender(el, ev, plan) {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 명단 <b>${ros.length}</b>명</span><span>배정 <b>${nSeat}</b>명</span><span>미배정 <b style="color:${nUn ? "#dc2626" : "inherit"}">${nUn}</b>명</span>${na.length ? `<span style="color:#dc2626">명단에 없음 <b style="color:#dc2626">${na.length}</b>명</span>` : ""}</div></div>
     <div class="sed-bar"><b>✏️ 자리 편집</b><span class="sed-n${nOps ? " on" : ""}">저장 안 한 고침 ${nOps}건</span>
-      <button class="btn small" data-sed="undo"${E.hist.length ? "" : " disabled"}>되돌리기</button><button class="btn small" data-sed="reset"${nOps ? "" : " disabled"}>모두 취소</button>
+      <button class="btn small" data-sed="undo" title="되돌리기 (Ctrl+Z)"${E.hist.length ? "" : " disabled"}>되돌리기</button><button class="btn small" data-sed="reset"${nOps ? "" : " disabled"}>모두 취소</button>
       <button class="btn small" data-sed="copy"${nOps ? "" : " disabled"}>고친 내용 복사</button><button class="btn small" data-sed="view">${plan ? "표로 보기" : "도면으로 보기"}</button>
       <span style="flex:1"></span><button class="btn small" data-sed="conn">저장 연결 ${seatApi().url && seatApi().key ? "✓" : "설정"}</button>
       <button class="btn small primary" data-sed="save"${nOps && !E.saving ? "" : " disabled"}>${E.saving ? "저장하는 중…" : "시트에 저장"}</button><button class="btn small" data-sed="exit">편집 끝내기</button></div>
@@ -2448,6 +2481,12 @@ document.addEventListener("click", (e) => {
     else if (eff[id]) { E.pick = E.pick === id ? "" : id; renderSeat(); }
     else toast("먼저 오른쪽 명단이나 자리에서 사람을 고르세요."); }
 });
+// 12.15 편집 중 단축키: Esc = 고른 것 풀기, Ctrl(⌘)+Z = 되돌리기 (글자 넣는 칸·창이 떠 있을 때는 제외)
+document.addEventListener("keydown", (e) => { const E = S.seatEd; if (!E || !E.on || e.isComposing) return; const sb = $("seatBoard"); if (!sb || !sb.offsetParent) return;
+  const md = $("modal"); if (md && md.offsetParent) return; const inp = e.target && e.target.matches && e.target.matches("input,textarea,select,[contenteditable]");
+  if (e.key === "Escape") { if (inp && e.target.id === "sedQ" && E.q) { E.q = ""; e.target.value = ""; sedFilter(); return; } if (E.pick || E.sel.length) { E.pick = ""; E.sel = []; renderSeat(); } return; }
+  if (!inp && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z" || e.key === "ㅋ")) { const h = E.hist.pop(); if (h) { e.preventDefault(); E.ov = JSON.parse(h); sedDone(); toast("되돌렸어요."); } }
+});
 function confirmOk(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
 document.addEventListener("input", (e) => { if (e.target && e.target.id === "sedQ") { S.seatEd.q = e.target.value; sedFilter(); } });
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "sedUn") { S.seatEd.un = e.target.checked; renderSeat(); } });
@@ -2465,7 +2504,20 @@ document.addEventListener("pointerdown", (e) => { const E = S.seatEd; if (!E.on 
   const nm = sedState(SEAT_EV[S.seatEv] || SEAT_EV[0]).eff[t.dataset.seat]; if (!nm) return; E.pd = { n: nm, seat: t.dataset.seat, x: e.clientX, y: e.clientY, go: false }; });
 document.addEventListener("pointermove", (e) => { const P = S.seatEd.pd; if (!P) return;
   if (!P.go) { if (Math.hypot(e.clientX - P.x, e.clientY - P.y) < 6) return; P.go = true; P.el = document.createElement("div"); P.el.className = "sed-ghost"; P.el.textContent = nmSp(P.n); document.body.appendChild(P.el); try { window.getSelection().removeAllRanges(); } catch (x) {} }
+  P.cx = e.clientX; P.cy = e.clientY; if (!P.raf) P.raf = requestAnimationFrame(sedAuto);
   P.el.style.left = e.clientX + 12 + "px"; P.el.style.top = e.clientY + 10 + "px"; const t = sedHit(e.clientX, e.clientY); sedOverOff(t); if (t) t.classList.add("sed-over"); });
+// 12.15 자리를 끌고 화면 가장자리로 가면 그쪽으로 저절로 스크롤 (멀리 있는 테이블로 옮길 때)
+function sedAuto() { const P = S.seatEd.pd; if (!P || !P.go) { if (P) P.raf = 0; return; }
+  const mn = document.querySelector("main"), zv = document.querySelector("#seatBoard .seat-zv"), bar = document.querySelector("#seatBoard .sed-bar"), sp = (d) => Math.round(Math.min(1, d / 70) * 22); let mv = false;
+  const step = (el, top, bot, left, right) => { if (!el) return; const t0 = el.scrollTop, l0 = el.scrollLeft;
+    if (P.cy < top + 70) el.scrollTop -= sp(top + 70 - P.cy); else if (P.cy > bot - 70) el.scrollTop += sp(P.cy - (bot - 70));
+    if (left != null) { if (P.cx < left + 70) el.scrollLeft -= sp(left + 70 - P.cx); else if (P.cx > right - 70) el.scrollLeft += sp(P.cx - (right - 70)); }
+    if (el.scrollTop !== t0 || el.scrollLeft !== l0) mv = true; };
+  const mr = mn ? mn.getBoundingClientRect() : null, vtop = Math.max(mr ? mr.top : 0, bar ? bar.getBoundingClientRect().bottom : 0), vbot = Math.min(mr ? mr.bottom : innerHeight, innerHeight);
+  if (zv) { const q = zv.getBoundingClientRect(); if (P.cx > q.left - 10 && P.cx < q.right + 10) step(zv, Math.max(q.top, vtop), Math.min(q.bottom, vbot), q.left, q.right); }
+  if (!mv && mn) step(mn, vtop, vbot);
+  if (mv) { const t = sedHit(P.cx, P.cy); sedOverOff(t); if (t) t.classList.add("sed-over"); }
+  P.raf = requestAnimationFrame(sedAuto); }
 const sedPdEnd = (e, drop) => { const P = S.seatEd.pd; S.seatEd.pd = null; if (!P || !P.go) return; P.el.remove(); S.seatEd.noClick = Date.now(); const t = drop ? sedHit(e.clientX, e.clientY) : null; sedOverOff(); if (t) sedDrop({ n: P.n, seat: P.seat }, t); };
 document.addEventListener("pointerup", (e) => sedPdEnd(e, true)); document.addEventListener("pointercancel", (e) => sedPdEnd(e, false));
 function sedDrop(D, t) { const ev = SEAT_EV[S.seatEv] || SEAT_EV[0]; if (!D) return;
