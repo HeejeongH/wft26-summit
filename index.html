@@ -2026,7 +2026,10 @@ const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "�
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
   /* 12.13 희정 「기조인 사람은 기조로 표시」: 초청 명단 초청역할이 기조면 「기조」 (세션 표시가 있으면 함께) */
   let r = ""; try { const i = tkInvInfo(n); r = i ? i.role : ""; if (!r) { const P = pnFind(n); r = P.m ? P.m.role : ""; } } catch (e) {}
-  return /기조/.test(r) ? (t ? "기조 · " + t : "기조") : t; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
+  /* 12.14 희정 「축사 이런 것도 다 뜨게」: 환영사·축사·건배사·기조·발표·좌장·패널도 표시 */
+  if (!/환영사|축사|건배사|기조|발표|좌장|패널|토의|사회/.test(r || "")) { try { const e = Object.entries(TK_V25).find(([x]) => normName(x) === k); if (e) r = e[1][1]; } catch (e) {} }  /* 시트 역할 칸이 비면 교수님 기준표(환영사·축사·기조강연) */
+  const rm = String(r || "").match(/환영사|축사|건배사|기조|발표|좌장|패널|토의|사회/), rl = rm ? (rm[0] === "토의" ? "패널" : rm[0]) : "";
+  return rl ? (t ? rl + " · " + t : rl) : t; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
 function seatPlace(lbs) {
   const T = lbs.find((b) => b.side === "T"), B = lbs.find((b) => b.side === "B"), hx = (a, b) => a.x0 < b.x0 + b.w + 4 && b.x0 < a.x0 + a.w + 4;
   ["L", "R"].forEach((sd) => {
