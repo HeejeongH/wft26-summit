@@ -2039,12 +2039,21 @@ const seatHLt = (ev, t) => !!(ev && (ev.gala || (ev.grid[0] || []).includes(Stri
 const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Andrua Haque": "Emergence", "김서영": "Emergence", "박희재": "Emerginists", "홍병희": "Venture", "우원식": "Initiative" /* 12.14 희정: 무대 원 6개와 맞춤 */ } };
 /* 12.14 희정 「축사·패널·좌장도 색깔 다르게」: 역할별 이름표 색 */
 const SEAT_TAG_C = { "환영사": "#c92a2a", "축사": "#7048e8", "건배사": "#ae3ec9", "기조": "#e8590c", "발표": "#1971c2", "좌장": "#2f9e44", "패널": "#0c8599", "사회": "#5c5f66" };
+/* 12.15 희정 「초청 명단 초청역할 칸이 잘못돼서 계획안을 봐야 한다」 → 역할은 시트를 읽지 않고 행사계획안(261211 fin, 관련 자료 탭의 PDF) 세부 프로그램을 그대로 옮겨 둔 이 표만 봄.
+   계획안이 바뀌면 이 표를 고칠 것. 환영사·축사·사회는 그 날 순서에 있는 날에만, 좌장·기조·발표·패널(계획안의 「토론」)은 연사 표시라 사흘 모두 표시.
+   송미령 장관 축사는 「차관 대독」이라 김종구 차관에는 표시하지 않음(12.14 희정 「김종구 축사?」) */
+const SEAT_ROLE_DAY = {
+  "15일 갈라디너": { "사회": ["이승현"], "환영사": ["우원식", "강금실", "최태원"], "축사": ["조경태", "Philippe Lafortune", "조정식"] },
+  "16일 개막식·개막오찬": { "사회": ["박지원", "김승휘"], "환영사": ["우원식", "강금실", "최태원"], "축사": ["조경태", "송미령", "Mohd Zamruni Khalid", "조정식"] },
+  "17일 특별세션·오찬": { "사회": ["차유나"] } };
+const SEAT_ROLE_ALL = {
+  "좌장": ["권오상", "정성미", "이은정", "정혁훈", "고광본"],
+  "기조": ["이정동", "Nam-Joon Cho", "Nam Joon Cho", "Konstantin Novoselov", "김무환", "이철우", "박희재", "황철주"],
+  "발표": ["정수종", "이기원", "Sarah Borg", "Brent Loken", "Johan Chu", "Ellen Y. Rim", "Ellen Rim", "Lu Zhang", "Raymund Scheffler", "임재원", "김대훈"],
+  "패널": ["조영준", "이영미", "박주홍", "So-yeon Schröder-Kim"] };
+const seatRole = (ev, n) => { const k = normName(n); if (!k) return ""; for (const M of [SEAT_ROLE_DAY[ev.k] || {}, SEAT_ROLE_ALL]) for (const r in M) if (M[r].some((x) => normName(x) === k)) return r; return ""; };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
-  /* 12.13 희정 「기조인 사람은 기조로 표시」: 초청 명단 초청역할이 기조면 「기조」 (세션 표시가 있으면 함께) */
-  let r = ""; try { const i = tkInvInfo(n); r = i ? i.role : ""; if (!r) { const P = pnFind(n); r = P.m ? P.m.role : ""; } } catch (e) {}
-  /* 12.14 희정 「축사 이런 것도 다 뜨게」: 환영사·축사·건배사·기조·발표·좌장·패널도 표시 */
-  /* 12.14 희정 「프로그램 표를 봐야지」: 역할은 초청 명단 초청역할 칸(프로그램표와 맞춤)만 봄. 교수님 기준표(TK_V25) 역할로 채우던 것은 뺌(김종구 축사 표시 오류) */
-  const rm = String(r || "").match(/환영사|축사|건배사|기조|발표|좌장|패널|토의|사회/), rl = rm ? (rm[0] === "토의" ? "패널" : rm[0]) : "";
+  const rl = seatRole(ev, n);
   return rl ? (t ? rl + " · " + t : rl) : t; };  /* 12.13 희정: 1번 자리(테이블 대표) 이름 형광 노랑 */
 function seatPlace(lbs) {
   const T = lbs.find((b) => b.side === "T"), B = lbs.find((b) => b.side === "B"), hx = (a, b) => a.x0 < b.x0 + b.w + 4 && b.x0 < a.x0 + a.w + 4;
