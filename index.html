@@ -2019,6 +2019,8 @@ const seatKey = (t) => (/^H(\d+)$/.test(t) ? 1 + RegExp.$1 / 10 : +t);
 const seatU = (t) => [...String(t)].reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch) ? 0.58 : 1), 0);
 // 한 테이블의 이름표를 겹치지 않게 위아래로 벌리고(왼쪽 7·5·3, 오른쪽 6·4·2), 점에서 멀어지면 가는 선으로 이음
 const SEAT_HL = "#fff36b";
+// 12.14 희정: 16·17일은 맨 윗줄(헤드줄) 테이블만 1번 자리 노란 표시, 아래 테이블은 표시 안 함
+const seatHLt = (ev, t) => !!(ev && (ev.gala || (ev.grid[0] || []).includes(String(t))));
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
 const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
@@ -2182,7 +2184,7 @@ function renderSeat() {
         const side = ca > 0.1 ? "R" : ca < -0.1 ? "L" : sa < 0 ? "T" : "B";
         const off = G ? 28 : 12  /* 12.11 희정: 의자와 이름 사이를 더 띄움 */, lx = sx + (side === "R" ? off : side === "L" ? -off : 0);
         const top = side === "T" ? sy - off - 1 - h : side === "B" ? sy + off + 1 : sa < -0.1 ? sy + 6 - h : sa > 0.1 ? sy - 6 : sy - h / 2;
-        lbs.push({ tag, hl: k === 1, sid: ED ? t + "|" + k : "", pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
+        lbs.push({ tag, hl: k === 1 && seatHLt(ev, t), sid: ED ? t + "|" + k : "", pn: p.n, po: p.o, side, sx, sy, lx, top, top0: top, h, w, nL, oL, fs, ofs, lhN, lhO, x0: side === "R" ? lx : side === "L" ? lx - w : lx - w / 2 });
       }
       // 12.11 희정: 갈라 넓은 도면은 좌석을 의자 모양으로, 좌석 번호 크게(의자 등받이가 바깥쪽)
       if (G) { dsvg += sRing(t, k, sx, sy, 21) + `<g${ED ? sA(t, k) : p ? pnAttr(p.n, p.o) : ""} transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${SEAT_ANG[k - 1] - 90})"><title>${t}-${k} ${p ? esc(p.n) + " · " + esc(p.o) : "빈 자리"}</title><rect x="-13" y="-12" width="26" height="22" rx="6" fill="${p ? SEAT_GC[seatGK(p.g)] : "#fff"}" stroke="${p ? "none" : "#c3c9d6"}" stroke-width="1.4"/><rect x="-14" y="9" width="28" height="6" rx="3" fill="${p ? "#16224a" : "#c3c9d6"}" opacity="${p ? 0.55 : 1}"/></g>`
@@ -2222,11 +2224,11 @@ function renderSeat() {
     }
     const st = T[sel] || {};
     return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).filter((k) => k !== "9").length}/8명</span></h3><ul class="seat-list">` +
-      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}${k === 1 ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
+      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}${k === 1 && seatHLt(ev, t) ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
   })();
   // 12.09 모바일: 도면 아래에 테이블별 앉은 사람 카드(2열) — 누르면 그 테이블 선택
   const mcards = `<div class="seat-mcards">${order.filter((t) => Object.keys(T[t] || {}).length || order.indexOf(t) < need).map((t) => { const st = T[t] || {}, n = Object.keys(st).filter((k) => k !== "9").length;
-    return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> <span${pnAttr(st[k].n, st[k].o)}${k === 1 ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(st[k].n))}</span> <span class="og">${esc(st[k].o)}</span></div>`).join("") + (st[9] ? `<div><span style="color:#2f6fd6">통역</span> <span${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</span> <span class="og">${esc(st[9].o)}</span></div>` : "") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
+    return `<div class="seat-card${sel === t ? " sel" : ""}" data-st="${t}"><h4>${t}번 <span>${n}/8</span></h4>` + (n ? [1, 2, 3, 4, 5, 6, 7, 8].filter((k) => st[k]).map((k) => `<div><span style="color:${SEAT_GC[seatGK(st[k].g)]}">●</span> <span${pnAttr(st[k].n, st[k].o)}${k === 1 && seatHLt(ev, t) ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(st[k].n))}</span> <span class="og">${esc(st[k].o)}</span></div>`).join("") + (st[9] ? `<div><span style="color:#2f6fd6">통역</span> <span${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</span> <span class="og">${esc(st[9].o)}</span></div>` : "") : `<div class="em">빈 테이블</div>`) + `</div>`; }).join("")}</div>`;
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
