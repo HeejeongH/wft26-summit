@@ -885,6 +885,8 @@ details.lv-d summary::-webkit-details-marker{display:none}
 .sed-seat.sed-over{background:#dbeafe;box-shadow:inset 0 0 0 2px var(--blue)}
 .sed-ros{position:sticky;top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .sed-ros.sed-over{box-shadow:0 0 0 2px #dc2626}
+/* 12.15 희정: 아래로 내려서 작업해도 되돌리기·저장 버튼이 보이게 편집 막대를 화면 위에 붙임 (명단은 그 아래에 붙음) */
+@media (min-width:761px){.sed-bar{position:sticky;top:-22px;z-index:6;box-shadow:0 2px 8px rgba(22,34,74,.08)}.sed-ros{top:36px}.sed-d .sed-ros{top:28px}.sed-g .sed-ros{top:auto}}
 .sed-rtop{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);font-size:12.5px}
 .sed-rtop input[type=search]{flex:1;min-width:0;padding:6px 8px;border:1px solid #d5d9e4;border-radius:8px}
 .sed-rtop label{white-space:nowrap;display:flex;gap:4px;align-items:center}
@@ -2124,7 +2126,23 @@ function seatTables(ev, wide) {
     ts.forEach(([t, c], i) => out.push({ t, x: Math.round(320 + ((ev.gala ? i : c) - ((ev.gala ? ts.length : n) - 1) / 2) * (ev.gala ? 108 : gap)), y: ev.gala ? 300 + (i === 0 || i === ts.length - 1 ? -14 : 0) : 210 + r * 128 })); });
   return out;
 }
+/* 12.15 희정 「스크롤 된 상태에서 작업하면 다시 맨 위로 스크롤」 → 자리배치 화면은 다시 그릴 때마다 통째로 새로 그려서
+   화면·도면·명단의 스크롤이 처음으로 돌아갔음. 그리기 전에 스크롤 위치를 적어 두었다가 그린 뒤 그대로 돌려놓음.
+   도면·명단 안쪽 스크롤은 같은 행사(15·16·17일)일 때만, 화면 전체 스크롤은 항상 유지 */
+const SEAT_SC = [".seat-zv", ".sed-list", ".sed-board", ".seat-side>div"];
 function renderSeat() {
+  const el = $("seatBoard"); if (!el) return renderSeat0();
+  const mn = el.closest("main"), drawn = !!el.querySelector(".seat-top"), old = renderSeat.sc;
+  // 「불러오는 중」처럼 빈 화면에서 다시 그릴 때는 직전에 적어 둔 위치를 씀(2분 안)
+  const sc = drawn || !old || Date.now() - old.at > 120000 ? { at: Date.now(), ev: S.seatEv, m: mn ? mn.scrollTop : 0, wy: window.scrollY, wx: window.scrollX, in: drawn ? SEAT_SC.map((q) => { const d = el.querySelector(q); return d ? [d.scrollLeft, d.scrollTop] : null; }) : [] } : old;
+  renderSeat.sc = sc;
+  renderSeat0();
+  if (!el.querySelector(".seat-top")) return;
+  if (sc.ev === S.seatEv) SEAT_SC.forEach((q, i) => { const d = el.querySelector(q), v = sc.in[i]; if (d && v) { d.scrollLeft = v[0]; d.scrollTop = v[1]; } });
+  if (mn && mn.scrollTop !== sc.m) mn.scrollTop = sc.m;
+  if (window.scrollY !== sc.wy || window.scrollX !== sc.wx) window.scrollTo(sc.wx, sc.wy);
+}
+function renderSeat0() {
   const el = $("seatBoard"); if (!el) return;
   const L = S.live;
   if (!L) { el.innerHTML = `<div class="empty">구글 시트를 불러오는 중이에요…</div>`; return; }
@@ -2244,7 +2262,7 @@ function renderSeat() {
     }
     const st = T[sel] || {};
     return `<h3>${sel}번 테이블 <span style="color:var(--muted);font-weight:400;font-size:13px">${Object.keys(st).filter((k) => k !== "9").length}/8명</span></h3><ul class="seat-list">` +
-      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}${k === 1 && seatHLt(ev, t) ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
+      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const p = st[k]; return p ? `<li><span class="no">${k}</span><span class="dot" style="background:${SEAT_GC[seatGK(p.g)]}"></span><b${pnAttr(p.n, p.o)}${k === 1 && seatHLt(ev, sel) ? ` style="background:${SEAT_HL};padding:0 3px;border-radius:3px"` : ""}>${esc(nmSp(p.n))}</b><span class="org">${esc(p.o)}${p.m ? "<br>" + esc(p.m) : ""}</span></li>` : `<li><span class="no">${k}</span><span class="dot" style="border:1px solid #cfd5e1"></span><span style="color:#c3c8d4">빈 자리</span></li>`; }).join("") + (st[9] ? `<li><span class="no" style="color:#2f6fd6;width:auto">통역</span><span class="dot" style="background:${SEAT_GC[seatGK(st[9].g)]}"></span><b${pnAttr(st[9].n, st[9].o)}>${esc(nmSp(st[9].n))}</b><span class="org">${esc(st[9].o)}</span></li>` : "") + `</ul>`;
   })();
   // 12.09 모바일: 도면 아래에 테이블별 앉은 사람 카드(2열) — 누르면 그 테이블 선택
   const mcards = `<div class="seat-mcards">${order.filter((t) => Object.keys(T[t] || {}).length || order.indexOf(t) < need).map((t) => { const st = T[t] || {}, n = Object.keys(st).filter((k) => k !== "9").length;
