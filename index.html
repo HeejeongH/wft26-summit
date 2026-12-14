@@ -2022,7 +2022,7 @@ const SEAT_HL = "#fff36b";
 // 12.14 희정: 16·17일은 맨 윗줄(헤드줄) 테이블만 1번 자리 노란 표시, 아래 테이블은 표시 안 함
 const seatHLt = (ev, t) => !!(ev && (ev.gala || (ev.grid[0] || []).includes(String(t))));
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
-const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Mohd Zamruni Khalid": "Emergence", "김주한": "Emerginists", "우원식": "Initiative" /* Venture 미정 */ } };
+const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Andrua Haque": "Emergence", "Mohd Zamruni Khalid": "Emergence", "김서영": "Emergence", "박희재": "Emerginists", "황철주": "Venture", "우원식": "Initiative" /* 12.14 희정: 무대 원 6개와 맞춤 */ } };
 /* 12.14 희정 「축사·패널·좌장도 색깔 다르게」: 역할별 이름표 색 */
 const SEAT_TAG_C = { "환영사": "#c92a2a", "축사": "#7048e8", "건배사": "#ae3ec9", "기조": "#e8590c", "발표": "#1971c2", "좌장": "#2f9e44", "패널": "#0c8599", "사회": "#5c5f66" };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
