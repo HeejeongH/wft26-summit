@@ -2100,9 +2100,10 @@ function seatStage16() { const x0 = 530, W = 640, cw = W / STAGE16.length;
   return `<rect x="${x0}" y="36" width="${W}" height="86" rx="6" fill="#16224a"/>` + STAGE16.map(([t, ns], i) => { const cx = x0 + cw * (i + .5), last = i === STAGE16.length - 1;
     return `<g><title>${t} · ${ns.join(" / ")}</title><text x="${cx}" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="${last ? "#86efac" : "#fff"}">${t}</text><circle cx="${cx}" cy="80" r="10" fill="${last ? "#22c55e" : "#fff"}" stroke="${last ? "#bbf7d0" : "#93a4cf"}" stroke-width="2"/>` + ns.map((n, j) => `<text x="${cx}" y="${108 + j * 14}" text-anchor="middle" font-size="${/[a-z]/i.test(n) ? 10.5 : 13}" font-weight="700" fill="#fff">${esc(n)}</text>`).join("") + `</g>`; }).join(""); }
 // 12.14 희정: 도면만 +/−로 확대 (S.seatZoom, 브라우저에 기억)
+try { S.seatHead = localStorage.getItem("wft26-seat-head") === "1"; } catch (x) {}
 function seatZ() { if (S.seatZoom == null) { const v = +localStorage.getItem("wft26-seat-zoom"); S.seatZoom = v >= 1 && v <= 4 ? v : 1; } return S.seatZoom; }
-function seatZoomWrap(svg) { const z = seatZ();
-  return `<div class="seat-zb"><button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤">맞춤</button></div><div class="seat-zv"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
+function seatZoomWrap(svg, extra) { const z = seatZ();
+  return `<div class="seat-zb">${extra || ""}<button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤">맞춤</button></div><div class="seat-zv"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-szoom]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const box = b.closest(".seat-plan"), zv = box && box.querySelector(".seat-zv"), zi = box && box.querySelector(".seat-zi"); if (!zi) return;
   const o = seatZ(), a = b.dataset.szoom, n = a === "0" ? 1 : Math.max(1, Math.min(4, Math.round((a === "+" ? o * 1.25 : o / 1.25) * 100) / 100));
@@ -2242,11 +2243,12 @@ function renderSeat() {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${seatZoomWrap(svg)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${ev.gala ? seatZoomWrap(svg) : seatZoomWrap(S.seatHead ? svg.replace(/viewBox="0 0 1700 \d+"/, 'viewBox="0 0 1700 440"').replace(/viewBox="0 0 640 \d+"/, 'viewBox="0 0 640 330"') : svg, `<button class="fit" data-shead="1" title="앞줄 4개 테이블만 보기 / 전체 보기">${S.seatHead ? "▼ 전체 펼치기" : "▲ 앞줄만 보기"}</button><span style="flex:1"></span>`)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
   if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
 document.addEventListener("click", (e) => {
+  const hb = e.target.closest && e.target.closest("[data-shead]"); if (hb) { S.seatHead = !S.seatHead; try { localStorage.setItem("wft26-seat-head", S.seatHead ? "1" : ""); } catch (x) {} renderSeat(); return; } /* 12.14 희정: 앞줄 4개만 접기·펼치기 */
   const b = e.target.closest && e.target.closest("[data-sev]"); if (b) { S.seatEv = +b.dataset.sev; S.seatSel = 0; renderSeat(); return; }
   const t = e.target.closest && e.target.closest("#seatBoard [data-st]"); if (t) { const n = t.dataset.st; S.seatSel = S.seatSel === n ? 0 : n; renderSeat(); }
 });
