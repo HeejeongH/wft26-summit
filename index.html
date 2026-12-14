@@ -1633,9 +1633,9 @@ function show(v) {
   if (lv) { S.liveTab = lv.t; S.liveLimit = 100000; $("lvTitle").textContent = lv.title; setTimeout(() => { if (typeof liveAuto === "function") liveAuto(); }, 0); }
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   if (v === "program" && window.TL_ON && !S.tlEditing) setTimeout(renderTimeline, 0);
-  if (v === "seat") setTimeout(() => { renderSeat(); if (typeof liveLoad === "function" && (!S.live || Date.now() - S.live.at > 60000)) liveLoad(true); }, 0);
-  if (v === "prof") setTimeout(() => { renderProf(); if (typeof liveLoad === "function" && (!S.live || Date.now() - S.live.at > 60000)) liveLoad(true); }, 0);
-  if (v === "prep") setTimeout(() => { renderPrep(); if (typeof liveLoad === "function" && (!S.live || Date.now() - S.live.at > 60000)) liveLoad(true); }, 0);
+  if (v === "seat") setTimeout(() => { renderSeat(); if (typeof liveLoad === "function" && !S.live) liveLoad(true); }, 0);
+  if (v === "prof") setTimeout(() => { renderProf(); if (typeof liveLoad === "function" && !S.live) liveLoad(true); }, 0);
+  if (v === "prep") setTimeout(() => { renderPrep(); if (typeof liveLoad === "function" && !S.live) liveLoad(true); }, 0);
   if (v === "gongmun" && !S.live && typeof liveLoad === "function") setTimeout(() => liveLoad(true), 0);
   if (v === "gongmun" && (!S.ledger || Date.now() - S.ledger.readAt > 60000)) setTimeout(() => { if (typeof gmLoadLedgerNo === "function") gmLoadLedgerNo(); }, 0);
 }
@@ -5785,9 +5785,9 @@ async function liveLoad(silent) {
   if (!silent) { try { await refreshReport(true); } catch {} }
 }
 function liveAuto() {
-  if (!S.live || Date.now() - S.live.at > 60000) liveLoad(true); else renderLive();
+  if (!S.live) liveLoad(true); else renderLive();
 }
-setInterval(() => { if ((LV_VIEWS[S.view] || S.view === "prep" || S.view === "seat") && !document.hidden && !S.tkSaving && !(S.seatEd && S.seatEd.saving) && !Object.keys(S.tkPend || {}).length && (!S.live || Date.now() - S.live.at > 120000)) liveLoad(true); }, 30000);
+// 12.14 희정: 자동으로 새로 불러오지 않음 — 처음 열 때 한 번, 그 뒤는 「새로 불러오기」를 눌러야 다시 읽음
 $("lvReload").onclick = () => liveLoad(false);
 
 function lvSummary(L) {
@@ -7514,7 +7514,7 @@ renderBudget();
     bdRecalc(); renderBudget(); window.WFT_BUDGET_LIVE = Date.now();
     try { window.dispatchEvent(new Event("pub-updated")); } catch (e) {}
   }).catch(() => {});
-  load(); setInterval(() => { if (!document.hidden) load(); }, 90000);
+  load();  // 12.14: 90초마다 다시 읽던 것 끔
 }
 }
 </script>
