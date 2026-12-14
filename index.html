@@ -6501,8 +6501,63 @@ document.addEventListener("click", (e) => {
   const mb = e.target.closest && e.target.closest("[data-tkm]");
   if (mb) { S.tkMode = mb.dataset.tkm; tkNewKeep(() => { const bx = $("tkNewBox"); if (bx) bx.innerHTML = tkNewHtml(); }); return; }
 });
+/* 12.15 희정: 「날짜별 참석 현황 리스트」 = 실무명단 시트 「실무직원」 탭을 그대로 표로 (필터 가능). 열은 2행 제목 이름으로 찾음 */
+const STF = { sid: "1GMyG2jt6XE6Mx8g0zwLNqpNBQ-FRGMKesZWIh58luQs", gid: "140869931", rows: null, at: 0, err: "", busy: false, q: "", f: {},
+  cols: [["대분류", "대분류", 1], ["소분류", "소분류", 1], ["성함", "성명", 0], ["소속", "소속", 0], ["직책", "직책", 0], ["15일 참석", "15일 참석", 1], ["16일 등록", "등록", 1], ["16일 입금", "입금", 1], ["16일 참석", "참석", 1], ["17일 등록", "등록", 1], ["17일 입금", "입금", 1], ["17일 참석", "참석", 1]] };
+function stfCsv(s) { const R = []; let r = [], f = "", q = false; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; r.push(f); R.push(r); r = []; f = ""; } else f += c; } if (f !== "" || r.length) { r.push(f); R.push(r); } return R; }
+function stfLoad() {
+  if (STF.busy) return; STF.busy = true; STF.err = "";
+  fetch(`https://docs.google.com/spreadsheets/d/${STF.sid}/gviz/tq?tqx=out:csv&headers=0&gid=${STF.gid}&range=A1:P1000&_=${Date.now()}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw 0; return r.text(); })
+    .then((t) => { if (/^\s*</.test(t)) throw 0; const A = stfCsv(t), tr = (x) => String(x == null ? "" : x).trim(), hi = A.findIndex((r) => r.some((v) => tr(v) === "성함")); if (hi < 0) throw 0;
+      const H = A[hi].map(tr), ix = STF.cols.map((c) => H.indexOf(c[0])), last = Math.max(...ix), memo = [last + 1, last + 2];
+      STF.rows = A.slice(hi + 1).map((r) => { const v = ix.map((j) => (j < 0 ? "" : tr(r[j]))); v.push(memo.map((j) => tr(r[j])).filter(Boolean).join(" · ")); return v; }).filter((v) => v[0] || v[2]);
+      STF.at = Date.now(); })
+    .catch(() => { STF.err = "실무 명단 시트를 읽지 못했어요. 잠시 뒤 다시 눌러 주세요."; })
+    .then(() => { STF.busy = false; if (S.liveTab === "h") stfRender($("lvBody")); });
+}
+function stfShown() { const q = STF.q.trim().toLowerCase(); return (STF.rows || []).filter((v) => { for (const k in STF.f) { const want = STF.f[k]; if (want === "") continue; const x = v[k]; if (want === "\u0001" ? x !== "" : want === "\u0002" ? x === "" : x !== want) return false; } return !q || v.join(" ").toLowerCase().indexOf(q) >= 0; }); }
+function stfCell(x, j) { if (!x) return ""; const c = x === "입금완료" ? "#12703f" : x === "확인 필요" ? "#b9271f" : x === "O" ? "#1a3a94" : x === "오후" ? "#b86a00" : x === "미정" ? "#8a6a00" : x === "-" ? "#c2c7d0" : ""; const bg = x === "확인 필요" ? "#ffe8e4" : x === "오후" ? "#fff2cc" : x === "미정" ? "#fff8d6" : ""; return j >= 5 && j <= 11 ? `<span style="${c ? "color:" + c + ";font-weight:700;" : ""}${bg ? "background:" + bg + ";padding:1px 6px;border-radius:6px" : ""}">${esc(x)}</span>` : esc(x); }
+function stfBody() {
+  const X = stfShown(), n = (j) => X.filter((v) => v[j] && !/^제외/.test(v[0])).length, cnt = $("stfCnt"), tb = $("stfTb"); if (!tb) return;
+  if (cnt) cnt.innerHTML = `<b>${X.length}</b>명 표시 · 15일 참석 <b>${n(5)}</b> · 16일 참석 <b>${n(8)}</b> · 17일 참석 <b>${n(11)}</b>`;
+  const bgc = (j) => (j === 5 ? "#f6f1ff" : j >= 6 && j <= 8 ? "#eef5ff" : j >= 9 && j <= 11 ? "#ebfaf2" : "");
+  tb.innerHTML = X.map((v) => { const out = /^제외/.test(v[0]); return `<tr${out ? ' style="color:#9aa0ab;background:#f4f4f5"' : ""}>` + v.map((x, j) => `<td class="${j === 2 ? "stf-n" : j === 0 ? "stf-c stf-c0" : j === 1 ? "stf-c" : j === 12 ? "stf-m" : ""}" style="${j >= 5 && j <= 11 ? "text-align:center;" : ""}${!out && bgc(j) ? "background:" + bgc(j) + ";" : ""}${j === 5 || j === 6 || j === 9 || j === 12 ? "border-left:2px solid #c9d0dc;" : ""}">${stfCell(x, j)}</td>`).join("") + "</tr>"; }).join("") || `<tr><td colspan="13" style="text-align:center;padding:24px;color:#9aa0ab">조건에 맞는 사람이 없어요.</td></tr>`;
+}
+function stfRender(body) {
+  if (!body) return;
+  if (!STF.rows) { body.innerHTML = `<div class="empty">${STF.err ? esc(STF.err) + ' <button class="btn" id="stfRe">다시 불러오기</button>' : "실무 명단을 불러오는 중…"}</div>`; if (!STF.err) stfLoad(); return; }
+  const opt = (j) => { const vals = [...new Set(STF.rows.map((v) => v[j]).filter(Boolean))]; if (j > 1) vals.sort(); const cur = STF.f[j] || ""; return `<select class="stf-f" data-j="${j}"><option value="">전체</option>${j >= 5 ? `<option value="\u0001"${cur === "\u0001" ? " selected" : ""}>값 있음</option><option value="\u0002"${cur === "\u0002" ? " selected" : ""}>빈칸</option>` : ""}${vals.map((x) => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`; };
+  body.innerHTML = `<style>
+  .stf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.stf-bar input{flex:1;min-width:180px;padding:9px 12px;border:1px solid #d5dae3;border-radius:10px;font-size:14px}
+  .stf-wrap{overflow:auto;max-height:76vh;border:1px solid #dfe3ea;border-radius:12px;background:#fff}
+  .stf-t{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;width:max-content}
+  .stf-t th{position:sticky;top:0;z-index:3;background:#1a2452;color:#fff;padding:7px 8px;font-weight:700;text-align:center;border-right:1px solid #33407a}
+  .stf-t tr.g th{top:0;height:30px}.stf-t tr.h th{top:30px;height:30px}.stf-t tr.s th{top:60px;background:#eef1f7;padding:4px;border-right:1px solid #dfe3ea;border-bottom:1px solid #cfd5e0}
+  .stf-t th.d15{background:#5c458c}.stf-t th.d16{background:#21549e}.stf-t th.d17{background:#146b66}
+  .stf-t td{padding:6px 9px;border-bottom:1px solid #edf0f4;border-right:1px solid #f1f3f6;max-width:190px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .stf-t td.stf-m{max-width:320px;color:#6b7280;font-size:12px}.stf-t td.stf-c{color:#4b5563;font-size:12.5px;max-width:150px}.stf-t td.stf-n{max-width:150px}
+  @media(max-width:760px){.stf-t .stf-c0{display:none}.stf-t td.stf-c{max-width:96px}.stf-t td{padding:6px 7px;max-width:150px}.stf-wrap{max-height:70vh}}
+  .stf-t td.stf-n,.stf-t th.stf-n{position:sticky;left:0;z-index:2;font-weight:700;box-shadow:1px 0 0 #dfe3ea}.stf-t td.stf-n{background:#fff}.stf-t tr[style] td.stf-n{background:#f4f4f5}.stf-t th.stf-n{z-index:4}
+  .stf-t tbody tr:hover td{filter:brightness(.97)}
+  .stf-f{max-width:120px;width:100%;font-size:12px;padding:3px 2px;border:1px solid #cfd5e0;border-radius:6px;background:#fff;color:#222}
+  </style>
+  <div class="stf-bar"><input id="stfQ" placeholder="이름·소속·메모 찾기" value="${esc(STF.q)}"><button class="btn" id="stfClr">필터 지우기</button><button class="btn" id="stfRe">새로 불러오기</button><a class="btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${STF.sid}/edit?gid=${STF.gid}#gid=${STF.gid}">시트 열기</a></div>
+  <div id="stfCnt" style="font-size:13px;color:#4b5563;margin-bottom:8px"></div>
+  <div class="stf-wrap"><table class="stf-t"><thead>
+  <tr class="g"><th rowspan="2" class="stf-c0">대분류</th><th rowspan="2">소분류</th><th rowspan="2" class="stf-n">성명</th><th rowspan="2">소속</th><th rowspan="2">직책</th><th class="d15">15일</th><th class="d16" colspan="3">16일</th><th class="d17" colspan="3">17일</th><th rowspan="2">메모</th></tr>
+  <tr class="h"><th class="d15">참석</th><th class="d16">등록</th><th class="d16">입금</th><th class="d16">참석</th><th class="d17">등록</th><th class="d17">입금</th><th class="d17">참석</th></tr>
+  <tr class="s">${[0, 1].map((j) => `<th${j ? "" : ' class="stf-c0"'}>${opt(j)}</th>`).join("")}<th class="stf-n"></th><th></th><th></th>${[5, 6, 7, 8, 9, 10, 11].map((j) => `<th>${opt(j)}</th>`).join("")}<th></th></tr>
+  </thead><tbody id="stfTb"></tbody></table></div>
+  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">구글 시트 「실무명단 › 실무직원」 탭 그대로예요 (${new Date(STF.at).toLocaleTimeString("ko-KR")} 기준). 고칠 때는 시트에서 고치고 「새로 불러오기」.</div>`;
+  stfBody();
+}
+document.addEventListener("input", (e) => { if (e.target && e.target.id === "stfQ") { STF.q = e.target.value; stfBody(); } });
+document.addEventListener("change", (e) => { const s = e.target && e.target.closest && e.target.closest(".stf-f"); if (s) { STF.f[s.dataset.j] = s.value; stfBody(); } });
+document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("#stfRe,#stfClr"); if (!t) return; if (t.id === "stfClr") { STF.q = ""; STF.f = {}; stfRender($("lvBody")); } else { STF.rows = null; STF.err = ""; stfRender($("lvBody")); } });
 function renderLive() {
   const L = S.live, body = $("lvBody");
+  if (S.liveTab === "h") { stfRender(body); return; }
   if (S.liveTab === "tk" && (L || S.ticket)) {
     const fa = document.activeElement, fid = fa && fa.id, nv = {};
     TK_NEW_IDS.forEach((id) => { const x = $(id); if (x) nv[id] = x.value; });
