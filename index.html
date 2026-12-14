@@ -2022,7 +2022,7 @@ const SEAT_HL = "#fff36b";
 // 12.14 희정: 16·17일은 맨 윗줄(헤드줄) 테이블만 1번 자리 노란 표시, 아래 테이블은 표시 안 함
 const seatHLt = (ev, t) => !!(ev && (ev.gala || (ev.grid[0] || []).includes(String(t))));
 /* 12.13 희정: 16일 개막식 도면 — 세션을 여는 분 이름 옆 세션 이름표 */
-const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Andrua Haque": "Emergence", "김서영": "Emergence", "박희재": "Emerginists", "황철주": "Venture", "홍병희": "Venture", "우원식": "Initiative" /* 12.14 희정: 무대 원 6개와 맞춤 */ } };
+const SEAT_TAG = { "16일 개막식·개막오찬": { "이기원": "Future", "김홍극": "Solution", "Andrua Haque": "Emergence", "김서영": "Emergence", "박희재": "Emerginists", "홍병희": "Venture", "우원식": "Initiative" /* 12.14 희정: 무대 원 6개와 맞춤 */ } };
 /* 12.14 희정 「축사·패널·좌장도 색깔 다르게」: 역할별 이름표 색 */
 const SEAT_TAG_C = { "환영사": "#c92a2a", "축사": "#7048e8", "건배사": "#ae3ec9", "기조": "#e8590c", "발표": "#1971c2", "좌장": "#2f9e44", "패널": "#0c8599", "사회": "#5c5f66" };
 const seatTag = (ev, n) => { const m = SEAT_TAG[ev.k] || {}, k = normName(n); let t = ""; for (const x in m) if (normName(x) === k) t = m[x];
@@ -2095,7 +2095,7 @@ const SEAT_ABBR = [[/Schr[öo]der-Kim Foundation/gi, "슈뢰더김재단"], [/Na
 const seatAbbr = (o) => { let t = String(o || "").replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s+·.*$/, ""); SEAT_ABBR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/\s+/g, " ").trim(); };
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
 // 12.14 희정: 16일 개막식 무대에 세션 원 6개(위 세션명, 아래 사람)
-const STAGE16 = [["Future", ["이기원"]], ["Solution", ["김홍극"]], ["Emergence", ["Andrua & 김서영"]], ["Emerginists", ["박희재"]], ["Venture", ["황철주 or 홍병희"]], ["Initiative", ["우원식"]]];
+const STAGE16 = [["Future", ["이기원"]], ["Solution", ["김홍극"]], ["Emergence", ["Andrua & 김서영"]], ["Emerginists", ["박희재"]], ["Venture", ["홍병희"]], ["Initiative", ["우원식"]]];
 function seatStage16() { const x0 = 530, W = 640, cw = W / STAGE16.length;
   return `<rect x="${x0}" y="36" width="${W}" height="120" rx="6" fill="#16224a"/><text x="${x0 + 10}" y="50" font-size="10" font-weight="700" fill="#93a4cf">STAGE</text>` + STAGE16.map(([t, ns], i) => { const cx = x0 + cw * (i + .5), last = i === STAGE16.length - 1;
     return `<g><title>${t} · ${ns.join(" / ")}</title><text x="${cx}" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="${last ? "#86efac" : "#fff"}">${t}</text><circle cx="${cx}" cy="90" r="11" fill="${last ? "#22c55e" : "#fff"}" stroke="${last ? "#bbf7d0" : "#93a4cf"}" stroke-width="2"/>` + ns.map((n, j) => `<text x="${cx}" y="${118 + j * 14}" text-anchor="middle" font-size="${/[a-z]/i.test(n) ? 10.5 : 13}" font-weight="700" fill="#fff">${esc(n)}</text>`).join("") + `</g>`; }).join(""); }
