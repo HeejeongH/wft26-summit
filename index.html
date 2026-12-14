@@ -6037,6 +6037,28 @@ function tkOkX(ok) {  // 확정 명단을 참석 명단 순서(구역 → 분야
   }
   return okX;
 }
+/* 12.14 희정 「Special은 학교 쪽에서는 예산 탭처럼 담당 교수별로」: 「교수별」 보기 — VVIP·VIP는 그대로, Special 안에서 예산 탭 「기존 회원 등록」 줄(서울대학교 (이기원) 등, 줄마다 적힌 명단)로 묶음 */
+const tkPTag = (n) => { const t = String(n || "").match(/[(（]([^)）]+)[)）]\s*$/); return t && /[가-힣]/.test(t[1]) && !/동행/.test(t[1]) ? t[1].trim() : ""; };
+function tkProfMap() {
+  const inc = (window.WFT_BD && window.WFT_BD.income) || [];
+  if (tkProfMap.at === inc && tkProfMap.n === inc.length) return tkProfMap.m;
+  const m = new Map(), LG = new Map(); let sec = "", gi = 0;
+  inc.forEach((r) => {
+    if (!/기존 회원 등록/.test(r["구분"] || "")) return;
+    if (r._div) { sec = String(r["기관명"] || ""); return; }
+    const lab = String(r._nm || r["기관명"] || ""), ks = r._k ? [...r._k] : [];
+    if (!ks.length || !/\(.+\)\s*$/.test(lab) || !/대학|[가-힣]대(\s|$)|공대|서울대/.test(lab.replace(/\(.*$/, ""))) return;  // 대학 줄만 (기업·지자체 줄은 기존 묶음 그대로)
+    const full = lab + (sec ? " · " + sec : ""); if (!LG.has(full)) LG.set(full, ++gi); const g = LG.get(full);  /* 같은 이름 줄이 두 번 있으면 한 묶음 */
+    ks.forEach((n, pi) => { const k = normName(n); if (k && !m.has(k)) m.set(k, { lab: full, gi: g, pi, tag: tkPTag(n) }); });
+  });
+  tkProfMap.at = inc; tkProfMap.n = inc.length; tkProfMap.m = m; return m;
+}
+function tkProfApply(xs) {
+  if (S.tkView !== "prof" || !xs || !xs.length) return xs; const M = tkProfMap(); if (!M.size) return xs;
+  xs.forEach((x) => { x._pg = null; if (x.tier !== "Special" && x.tier !== "기타") return; const h = M.get(normName(x.n)), tg = tkPTag(x.n); if (!h || (tg || h.tag) && tg !== h.tag && !(h.tag && !tg && String(x.o || "").includes(h.tag))) return;  /* 괄호로 구분한 같은 이름(이상준(협의회) vs 이상준(강원대))은 다른 사람 */ x.tier = "Special"; x.fld = h.lab; x._pg = h.gi; x._pi = h.pi; });
+  const rk = (x) => (x._pg != null ? 13 + x._pg / 1000 : tkFldRank(x.fld));  // 「교수」 묶음 자리(13) 바로 뒤에 예산 탭 줄 순서대로
+  return xs.slice().sort((a, b) => tkTierRank(a.tier) - tkTierRank(b.tier) || (a.tier === "Special" && b.tier === "Special" ? rk(a) - rk(b) || (a._pg != null ? (a._pi || 0) - (b._pi || 0) : 0) : 0));
+}
 function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const L = tkSesLists(TK, people, on, KEYF, GV), k = L.k, r = TK[k];
   const tabs = TK.map((t, i) => { const a = i === k; return `<button data-tkses="${i}" style="flex:none;border:1px solid ${a ? "#1e3a8a" : "#e6e9f0"};background:${a ? "#1e3a8a" : "#fff"};color:${a ? "#fff" : "#374151"};border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.2"><span style="display:block;font-size:11px;opacity:.75">${t[0]}</span><b style="font-size:13.5px;white-space:nowrap">${esc(t[1])}</b> <span style="font-size:12px;opacity:.8">${use[i]}</span></button>`; }).join("");
@@ -6044,7 +6066,7 @@ function tkSesHtml(TK, people, on, KEYF, row, use, GV) {
   const GCL = { VVIP: "#b45309", Special_VVIP: "#b45309", VIP: "#1e3a8a", Special_VIP: "#047857" };
   const payTag = (x) => (x.pay ? `<div style="margin-top:3px"><span style="font-size:11px;font-weight:700;color:${x.pay.c};background:${x.pay.c}1a;border-radius:5px;padding:1px 6px">${esc(x.pay.t)}</span>${x.pay.amt ? `<span style="font-size:11.5px;font-weight:700;color:${x.pay.c};margin-left:5px">${Number(x.pay.amt).toLocaleString("ko-KR")}원</span>` : ""}${x.pay.sub ? `<span style="font-size:11px;color:#9ca3af;margin-left:5px">${esc(x.pay.sub)}</span>` : ""}</div>` : "");
   const prow = (x) => `<div data-tier="${esc(x.tier || "")}" data-why="${esc(x.why || "")}" data-fld="${esc(x.fld || "")}" style="padding:7px 10px;border-top:1px solid #f1f3f8"><div style="font-size:13.5px;font-weight:650;color:#0b1733"><span${pnAttr(x.n, x.o)}>${esc(/^\(이름\s*미정\)/.test(x.n) ? "(이름 미정)" : /^Muhammad Adib/.test(x.n) ? "Muhammad Adib" : x.n)}</span>${x.why ? ` <span style="font-size:10.5px;font-weight:700;color:${TK_TIER_C[x.tier] || "#6b7280"};border:1px solid currentColor;border-radius:8px;padding:0 5px">${esc(x.why)}</span>` : ""}</div><div style="font-size:11.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tkOrgFmt(x))}</div>${payTag(x)}</div>`;
-  const okX = tkOkX(L.ok);
+  const okX = tkProfApply(tkOkX(L.ok)); L.wait = tkProfApply(L.wait); L.no = tkProfApply(L.no);
   const withHeads = (xs) => { let last = null, lastF = null; return xs.map((x) => { const g = x.tier || "기타", f = x.fld || ""; const h = g !== last ? `<div style="padding:6px 10px;font-size:12px;font-weight:800;color:${TK_TIER_C[g] || "#6b7280"};background:#f7f8fb;border-left:3px solid ${TK_TIER_C[g] || "#6b7280"}">${esc(g)} ${xs.filter((y) => (y.tier || "기타") === g).length}명</div>` : ""; const h2 = f && (g !== last || f !== lastF) ? `<div style="padding:4px 10px 3px 16px;font-size:11px;font-weight:700;color:#6b7280;background:#fbfcfd">${esc(f)} ${xs.filter((y) => (y.tier || "기타") === g && (y.fld || "") === f).length}</div>` : ""; last = g; lastF = f; return h + h2 + prow(x); }).join(""); };
   const okRows = !L.ok.length ? `<div style="padding:14px;color:#9ca3af;font-size:12.5px;text-align:center">없어요</div>` : withHeads(okX);
   const box = (id, title, color, n, inner) => `<div data-tkbox="${id}" class="tkbox${S.tkCol === id ? " on" : ""}" style="background:#fff;border:1px solid #e6e9f0;border-radius:12px;overflow:hidden">
@@ -6167,7 +6189,7 @@ function lvRenderTicket(L) {
     <div style="font-size:13px;color:#4b5563">배정 <b style="color:#0b1733;font-size:16px">${used.toLocaleString()}</b> / ${cap.toLocaleString()}장 · ${people.length + open.length}명</div>
   </div>
   ${S.live ? tkEditHtml() : ""}
-  ${AGL ? `<div style="margin:4px 0 8px"><span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${[["grade", "등급별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span></div>` : ""}<div style="display:flex;flex-wrap:${GV ? "nowrap" : "wrap"};gap:${GV ? 4 : 6}px;margin:0 0 10px;align-items:center;overflow-x:auto">${gbs.map(chip).join("")}</div>
+  ${AGL ? `<div style="margin:4px 0 8px"><span style="display:inline-flex;background:#f1f3f8;border-radius:8px;padding:3px">${[["grade", "등급별"], ["prof", "교수별"], ["grp", "그룹별"]].map(([v, t]) => { const a = (S.tkView || "grade") === v; return `<button data-tkv="${v}" style="padding:6px 12px;border:0;background:${a ? "#1e3a8a" : "transparent"};color:${a ? "#fff" : "#4b5563"};font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">${t}</button>`; }).join("")}</span></div>` : ""}<div style="display:flex;flex-wrap:${GV ? "nowrap" : "wrap"};gap:${GV ? 4 : 6}px;margin:0 0 10px;align-items:center;overflow-x:auto">${gbs.map(chip).join("")}</div>
   ${tkSesHtml(TK, people, on, KEYF, row, use, GV)}
   ${open.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#4b5563">일정 미정 ${open.length}명 · ${openN}장</summary>
     <div class="lv-tbl" style="margin-top:8px"><table><thead><tr><th>성명</th><th>소속·직책</th><th>매수</th><th>메모</th></tr></thead><tbody>${open.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><b>${r[2]}</b></td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`;
