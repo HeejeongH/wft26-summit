@@ -6515,8 +6515,8 @@ document.addEventListener("click", (e) => {
   const mb = e.target.closest && e.target.closest("[data-tkm]");
   if (mb) { S.tkMode = mb.dataset.tkm; tkNewKeep(() => { const bx = $("tkNewBox"); if (bx) bx.innerHTML = tkNewHtml(); }); return; }
 });
-/* 12.15 희정: 「날짜별 참석 현황 리스트」 = 실무명단 시트 「실무직원」 탭을 그대로 표로 (필터 가능). 열은 2행 제목 이름으로 찾음 */
-const STF = { sid: "1GMyG2jt6XE6Mx8g0zwLNqpNBQ-FRGMKesZWIh58luQs", gid: "140869931", rows: null, at: 0, err: "", busy: false, q: "", f: {},
+/* 12.15 희정: 「날짜별 참석 현황 리스트」 = 초청 명단 파일 「최종 명단」 탭을 그대로 표로 (필터 가능). 열은 2행 제목 이름으로 찾음 */
+const STF = { sid: "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM", gid: "1204779748", rows: null, at: 0, err: "", busy: false, q: "", f: {},
   cols: [["대분류", "대분류", 1], ["소분류", "소분류", 1], ["성함", "성명", 0], ["소속", "소속", 0], ["직책", "직책", 0], ["15일 참석", "15일 참석", 1], ["16일 등록", "등록", 1], ["16일 입금", "입금", 1], ["16일 참석", "참석", 1], ["17일 등록", "등록", 1], ["17일 입금", "입금", 1], ["17일 참석", "참석", 1]] };
 function stfCsv(s) { const R = []; let r = [], f = "", q = false; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; r.push(f); R.push(r); r = []; f = ""; } else f += c; } if (f !== "" || r.length) { r.push(f); R.push(r); } return R; }
 function stfLoad() {
@@ -6527,7 +6527,7 @@ function stfLoad() {
       const H = A[hi].map(tr), ix = STF.cols.map((c) => H.indexOf(c[0])), last = Math.max(...ix), memo = [last + 1, last + 2];
       STF.rows = A.slice(hi + 1).map((r) => { const v = ix.map((j) => (j < 0 ? "" : tr(r[j]))); v.push(memo.map((j) => tr(r[j])).filter(Boolean).join(" · ")); return v; }).filter((v) => v[0] || v[2]);
       STF.at = Date.now(); })
-    .catch(() => { STF.err = "실무 명단 시트를 읽지 못했어요. 잠시 뒤 다시 눌러 주세요."; })
+    .catch(() => { STF.err = "최종 명단 시트를 읽지 못했어요. 잠시 뒤 다시 눌러 주세요."; })
     .then(() => { STF.busy = false; if (S.liveTab === "h") stfRender($("lvBody")); });
 }
 function stfShown() { const q = STF.q.trim().toLowerCase(); return (STF.rows || []).filter((v) => { for (const k in STF.f) { const want = STF.f[k]; if (want === "") continue; const x = v[k]; if (want === "\u0001" ? x !== "" : want === "\u0002" ? x === "" : x !== want) return false; } return !q || v.join(" ").toLowerCase().indexOf(q) >= 0; }); }
@@ -6540,7 +6540,7 @@ function stfBody() {
 }
 function stfRender(body) {
   if (!body) return;
-  if (!STF.rows) { body.innerHTML = `<div class="empty">${STF.err ? esc(STF.err) + ' <button class="btn" id="stfRe">다시 불러오기</button>' : "실무 명단을 불러오는 중…"}</div>`; if (!STF.err) stfLoad(); return; }
+  if (!STF.rows) { body.innerHTML = `<div class="empty">${STF.err ? esc(STF.err) + ' <button class="btn" id="stfRe">다시 불러오기</button>' : "최종 명단을 불러오는 중…"}</div>`; if (!STF.err) stfLoad(); return; }
   const opt = (j) => { const vals = [...new Set(STF.rows.map((v) => v[j]).filter(Boolean))]; if (j > 1) vals.sort(); const cur = STF.f[j] || ""; return `<select class="stf-f" data-j="${j}"><option value="">전체</option>${j >= 5 ? `<option value="\u0001"${cur === "\u0001" ? " selected" : ""}>값 있음</option><option value="\u0002"${cur === "\u0002" ? " selected" : ""}>빈칸</option>` : ""}${vals.map((x) => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`; };
   body.innerHTML = `<style>
   .stf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.stf-bar input{flex:1;min-width:180px;padding:9px 12px;border:1px solid #d5dae3;border-radius:10px;font-size:14px}
@@ -6563,7 +6563,7 @@ function stfRender(body) {
   <tr class="h"><th class="d15">참석</th><th class="d16">등록</th><th class="d16">입금</th><th class="d16">참석</th><th class="d17">등록</th><th class="d17">입금</th><th class="d17">참석</th></tr>
   <tr class="s">${[0, 1].map((j) => `<th${j ? "" : ' class="stf-c0"'}>${opt(j)}</th>`).join("")}<th class="stf-n"></th><th></th><th></th>${[5, 6, 7, 8, 9, 10, 11].map((j) => `<th>${opt(j)}</th>`).join("")}<th></th></tr>
   </thead><tbody id="stfTb"></tbody></table></div>
-  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">구글 시트 「실무명단 › 실무직원」 탭 그대로예요 (${new Date(STF.at).toLocaleTimeString("ko-KR")} 기준). 고칠 때는 시트에서 고치고 「새로 불러오기」.</div>`;
+  <div style="font-size:11.5px;color:#9ca3af;margin-top:6px">구글 시트 「최종 명단」 탭 그대로예요 (${new Date(STF.at).toLocaleTimeString("ko-KR")} 기준). 고칠 때는 시트에서 고치고 「새로 불러오기」.</div>`;
   stfBody();
 }
 document.addEventListener("input", (e) => { if (e.target && e.target.id === "stfQ") { STF.q = e.target.value; stfBody(); } });
