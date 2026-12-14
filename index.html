@@ -804,6 +804,14 @@ details.lv-d summary::-webkit-details-marker{display:none}
 @media (max-width:980px){.seat-wrap{grid-template-columns:1fr}}
 .seat-plan{background:#fafbfd;border:1px solid var(--line);border-radius:12px;padding:8px}
 .seat-plan svg{width:100%;height:auto;display:block}
+/* 12.14 희정: 도면 확대·축소(+/−) */
+.seat-zb{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:0 0 6px}
+.seat-zb button{min-width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:7px;font-weight:800;font-size:15px;cursor:pointer;color:#16224a}
+.seat-zb button:hover{border-color:var(--blue);color:var(--blue)}
+.seat-zb .zt{font-size:12px;color:#6b7389;min-width:42px;text-align:center}
+.seat-zb button.fit{font-size:12px;font-weight:700;padding:0 8px}
+.seat-zv{overflow:auto;max-height:82vh}
+.seat-zi{min-width:100%}
 .seat-wrap.wide{grid-template-columns:minmax(0,1fr)}
 .seat-wrap.wide .seat-side{max-width:760px}
 .seat-plan .tb{cursor:pointer}
@@ -2079,6 +2087,17 @@ const SEAT_ABBR = [[/Schr[öo]der-Kim Foundation/gi, "슈뢰더김재단"], [/Na
   [/주한유럽연합대표부/g, "EU대표부"], [/주한(\S+?)대사관/g, "$1대사관"], [/충청북도/g, "충북"], [/숙명여자대학교/g, "숙명여대"], [/대학교/g, "대"], [/정진기언론문화재단/g, "정진기재단"]];
 const seatAbbr = (o) => { let t = String(o || "").replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s+·.*$/, ""); SEAT_ABBR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/\s+/g, " ").trim(); };
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];  // 좌석 1~8의 도면 각도(오른쪽 0°, 아래 90°)
+// 12.14 희정: 도면만 +/−로 확대 (S.seatZoom, 브라우저에 기억)
+function seatZ() { if (S.seatZoom == null) { const v = +localStorage.getItem("wft26-seat-zoom"); S.seatZoom = v >= 1 && v <= 4 ? v : 1; } return S.seatZoom; }
+function seatZoomWrap(svg) { const z = seatZ();
+  return `<div class="seat-zb"><button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤">맞춤</button></div><div class="seat-zv"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-szoom]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const box = b.closest(".seat-plan"), zv = box && box.querySelector(".seat-zv"), zi = box && box.querySelector(".seat-zi"); if (!zi) return;
+  const o = seatZ(), a = b.dataset.szoom, n = a === "0" ? 1 : Math.max(1, Math.min(4, Math.round((a === "+" ? o * 1.25 : o / 1.25) * 100) / 100));
+  const cx = (zv.scrollLeft + zv.clientWidth / 2) / zv.scrollWidth, cy = (zv.scrollTop + zv.clientHeight / 2) / zv.scrollHeight;
+  S.seatZoom = n; try { localStorage.setItem("wft26-seat-zoom", n); } catch (x) {}
+  zi.style.width = n * 100 + "%"; box.querySelector(".zt").textContent = Math.round(n * 100) + "%";
+  zv.scrollLeft = cx * zv.scrollWidth - zv.clientWidth / 2; zv.scrollTop = cy * zv.scrollHeight - zv.clientHeight / 2; }, true);
 function seatTables(ev, wide) {
   const out = []; ev.grid.forEach((row, r) => { const ts = row.map((t, c) => [t, c]).filter(([t]) => t), n = row.length, gap = n <= 3 ? 110 : 94;
     // 12.10 넓은 화면: 자리 옆에 이름을 적을 수 있게 테이블 사이를 넓힘 (도면 폭 1320)
@@ -2211,7 +2230,7 @@ function renderSeat() {
   el.innerHTML = `<div class="seat-top"><div class="seat-ev">${SEAT_EV.map((e, i) => `<button data-sev="${i}" class="${i === S.seatEv ? "on" : ""}">${e.label}</button>`).join("")}</div>
     <div class="seat-stats"><span>참석 예정 <b>${att.length}</b>명</span><span>배정 <b>${rows.length}</b>명</span><span>미배정 <b>${un.length}</b>명</span><span>필요 테이블 <b>${need}</b>개</span>
     <button class="btn small sed-go" data-sed="on">✏️ 자리 편집</button><a class="hbtn" href="https://docs.google.com/spreadsheets/d/1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM/edit#gid=26112441" target="_blank" rel="noopener">시트에서 자리 고치기</a></div></div>
-    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${svg}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
+    <div class="seat-wrap${wide ? " wide" : ""}"><div class="seat-plan">${seatZoomWrap(svg)}<div class="seat-legend">${lg}${ev.gala ? `<span class="seat-help" tabindex="0">?<span class="seat-help-pop"><b>참고 · 테이블·좌석 의전 순서</b><img src="assets/seating/gala-protocol-ref.jpg" alt="테이블 중요도와 좌석 의전 순서 참고 그림" loading="lazy"></span></span>` : ""}</div></div>${mcards}<div class="seat-side">${side}</div></div>`;
   if (S.pnHit && Date.now() - S.pnHit.at < 15000) pnMark("seatBoard", S.pnHit.k, 99, 1);  // 사람 카드에서 넘어온 직후에는 다시 그려도 표시 유지
 }
 document.addEventListener("click", (e) => { const t2 = e.target.closest && e.target.closest("[data-v2]"); if (t2) show(t2.dataset.v2); });
@@ -2321,7 +2340,7 @@ function sedRender(el, ev, plan) {
       <span style="flex:1"></span><button class="btn small" data-sed="conn">저장 연결 ${seatApi().url && seatApi().key ? "✓" : "설정"}</button>
       <button class="btn small primary" data-sed="save"${nOps && !E.saving ? "" : " disabled"}>${E.saving ? "저장하는 중…" : "시트에 저장"}</button><button class="btn small" data-sed="exit">편집 끝내기</button></div>
     <div class="sed-tip">${E.sel.length ? `<b>${E.sel.length}명 고름</b> — 자리를 누르면 한 명씩, 테이블 ${plan ? "번호" : "제목"}를 누르면 빈 자리에 차례로 들어가요. <a href="#" data-sed="clr">고른 것 풀기</a>` : E.pick ? `<b>${esc(nmSp(eff[E.pick]))}</b> 고름 — 옮길 자리(사람이 있으면 맞바꿈)나 테이블 ${plan ? "번호" : "제목"}를 누르세요. <a href="#" data-sed="out">자리에서 빼기</a>` : `이름을 끌어서 자리에 놓으세요. 자리끼리 끌면 서로 바뀌고, 오른쪽 명단으로 끌면 자리에서 빠집니다. 누르는 방식도 돼요: 명단에서 사람을 고르고 자리나 테이블 ${plan ? "번호" : "제목"}를 누르기.`}</div>
-    <div class="sed${plan ? " sed-d" + (ev.gala ? " sed-g" : "") : ""}">${plan ? `<div class="seat-plan sed-plan">${plan}</div>` : `<div class="sed-board">${board}</div>`}
+    <div class="sed${plan ? " sed-d" + (ev.gala ? " sed-g" : "") : ""}">${plan ? `<div class="seat-plan sed-plan">${seatZoomWrap(plan)}</div>` : `<div class="sed-board">${board}</div>`}
       <div class="sed-ros" data-sedros="1"><div class="sed-rtop"><input id="sedQ" type="search" placeholder="이름·소속 검색" value="${esc(E.q)}"><label><input type="checkbox" id="sedUn"${E.un ? " checked" : ""}> 미배정만</label></div><div class="sed-list">${list}${naHtml}</div></div></div>`;
   const ls = el.querySelector(".sed-list"), bd = el.querySelector(".sed-board"); if (ls) ls.scrollTop = sc.l; if (bd) bd.scrollLeft = sc.bx; sedFilter();
 }
