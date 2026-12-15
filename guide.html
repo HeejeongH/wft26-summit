@@ -310,16 +310,18 @@ function draw() {
 // 주요 참석자(조직위 명단)를 사진과 함께: 그 날 자리도 같이 보여 줌. 분야 칩·검색으로 추림
 function drawFaces(out) { const day = S.day, d = DAYS.find((x) => x.k === day), q = flat(S.q), c = isCho(q);
   const seatOf = {}; if (S.seat) S.seat[day].tables.forEach((t) => t.seats.forEach((s, k) => { if (s) splitN(s.n).forEach((n) => { seatOf[norm(n)] = { t, k }; }); }));
-  const flds = ["앞 테이블", "전체", "자리 있는 분"].concat([...new Set(KEY.map((k) => k.f))]);
+  // 12.15 희정 「60명 다 나올 필요 없어요, 안 오는 사람은 없애고」: 주요 참석자 명단도 그날 자리가 있는 분만
+  const come = KEY.filter((k) => !S.seat || seatOf[norm(k.n)]);
+  const flds = ["앞 테이블", "주요 참석자"].concat([...new Set(come.map((k) => k.f))]); if (!flds.includes(S.fld)) S.fld = "앞 테이블";
   const hit = (k) => !q || (c ? cho(k.n).includes(q) : flat(k.n).includes(q) || flat(k.o).includes(q));
   let list;
   if (S.fld === "앞 테이블") { const fr = FRONT[day]; list = [];
     if (S.seat) S.seat[day].tables.filter((t) => !fr || fr.includes(t.raw)).sort((a, b) => tKey(a) - tKey(b)).forEach((t) => t.seats.forEach((s) => { if (!s) return; const k = keyOf[bare(s.n)]; list.push({ n: s.n, o: k ? k.o : s.o, bio: k ? k.bio : [], pic: imgOf(s.n) }); }));
     list = list.filter(hit);
-  } else list = KEY.filter((k) => (S.fld === "전체" || (S.fld === "자리 있는 분" ? !!seatOf[norm(k.n)] : k.f === S.fld)) && hit(k)).map((k) => ({ n: k.n, o: k.o, bio: k.bio, pic: IMG + k.img }));
+  } else list = come.filter((k) => (S.fld === "주요 참석자" || k.f === S.fld) && hit(k)).map((k) => ({ n: k.n, o: k.o, bio: k.bio, pic: IMG + k.img }));
   const miss = list.filter((k) => !k.pic).length;
   out.innerHTML = `<div class="chips">${flds.map((f) => `<button type="button" data-fld="${esc(f)}" class="${S.fld === f ? "on" : ""}">${esc(f)}</button>`).join("")}</div>` +
-    `<p class="hint">${S.fld === "앞 테이블" ? `${d.label} ${FRONT[day] ? FRONT[day].join("·") + "번 테이블" : "전체 테이블"}에 앉는 ${list.length}명 (테이블·자리 순)${miss ? ` · 사진 확인 필요 ${miss}명` : ""}` : `조직위 주요 참석자 명단(12.11) ${KEY.length}명 중 ${list.length}명`} · 사진 위 숫자는 ${d.label} 테이블 번호예요.</p>` +
+    `<p class="hint">${S.fld === "앞 테이블" ? `${d.label} ${FRONT[day] ? FRONT[day].join("·") + "번 테이블" : "전체 테이블"}에 앉는 ${list.length}명 (테이블·자리 순)${miss ? ` · 사진 확인 필요 ${miss}명` : ""}` : `조직위 주요 참석자 명단(12.11) 중 ${d.label}에 자리가 있는 ${list.length}명`} · 사진 위 숫자는 ${d.label} 테이블 번호예요.</p>` +
     (list.length ? `<div class="faces">${list.map((k) => { const st = seatOf[norm(k.n)], open = S.open === "f|" + k.n;
       const badge = !S.seat ? "" : st ? `<span class="seat${st.t.head ? " head" : ""}">${tLabel(st.t)}${open ? " · " + st.k + "번 자리" : ""}</span>` : `<span class="seat no">${d.label} 자리 없음</span>`;
       return `<div class="face${open ? " open" : ""}" role="button" tabindex="0" data-open="f|${esc(k.n)}">${k.pic ? `<img src="${k.pic}" alt="${esc(k.n)} 사진" loading="lazy">` : `<div class="nopic"><b>${esc(k.n.replace(/[^A-Za-z가-힣]/g, "").slice(0, 1))}</b><span>사진 확인 필요</span></div>`}${badge}<div class="fb"><h3>${esc(k.n)}</h3><p>${esc(k.o)}</p>${open && k.bio.length ? `<ul class="bio">${k.bio.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>${open && st ? `<div class="fmore"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted)">${tLabel(st.t)} 테이블 ${st.t.cnt}/8명${st.t.staff ? " · 담당 " + esc(st.t.staff) : ""}</h4>${matesHtml(st.t, k.n)}${mapHtml(day, st.t)}</div>` : ""}</div>`; }).join("")}</div>` : `<div class="empty">${S.seat ? "찾는 분이 없어요. 「자리 찾기」에서 찾아보세요." : "자리 명단을 불러오는 중이에요."}</div>`);
