@@ -15,24 +15,24 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
 button,input{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.top{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#131d42,#1b2a5c);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;box-shadow:0 4px 14px rgba(15,23,55,.22)}
 .top-in,.wrap{max-width:720px;margin:0 auto}
-.ttl{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.ttl b{font-size:17px;flex:1}
-.ttl button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:9px;padding:8px 11px;font-size:13px;font-weight:700;min-height:38px}
+.ttl{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ttl b{font-size:15px;flex:1;letter-spacing:-.2px}.ttl b i{font-style:normal;color:#ffe14d}
+.ttl button{background:rgba(255,255,255,.12);border:0;color:#dfe6fa;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;min-height:30px}
 .days{display:flex;gap:6px;margin-bottom:8px}
-.days button{flex:1;background:rgba(255,255,255,.12);border:0;color:#cfd7ee;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:700;min-height:44px;line-height:1.2}
-.days button small{display:block;font-size:11px;font-weight:500;opacity:.85}
-.days button.on{background:#fff;color:var(--navy)}
+.days button{flex:1;background:none;border:1px solid rgba(255,255,255,.22);color:#cfd7ee;border-radius:999px;padding:0 4px;font-size:13.5px;font-weight:800;min-height:36px;white-space:nowrap}
+.days button small{font-size:11px;font-weight:500;opacity:.8;margin-left:4px}
+.days button.on{background:#ffe14d;border-color:#ffe14d;color:var(--navy)}
 .q{position:relative}
-.q input{width:100%;border:0;border-radius:12px;padding:13px 44px 13px 14px;font-size:18px;background:#fff;color:var(--ink);outline:none;min-height:52px}
+.q input{width:100%;border:0;border-radius:12px;padding:10px 44px 10px 14px;font-size:17px;background:#fff;color:var(--ink);outline:none;min-height:46px;-webkit-appearance:none;appearance:none}
 .q input:focus{box-shadow:0 0 0 3px #8fb0ff}
-.q button{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;font-size:20px;color:#8a92a6;display:none}
+.q button{position:absolute;right:2px;top:1px;width:44px;height:44px;border:0;background:none;font-size:20px;color:#8a92a6;display:none}
 .q.has button{display:block}
 .wrap{padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
-.info{font-size:12.5px;color:var(--muted);margin:2px 2px 10px;display:flex;gap:8px;flex-wrap:wrap}
+.info{font-size:11.5px;color:#8a92a6;margin:0 2px 8px;display:flex;gap:8px;flex-wrap:wrap}
 .info .err{color:var(--bad);font-weight:700}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.card{background:#fff;border:1px solid #e6e9f1;border-radius:16px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(22,34,74,.05)}
 .hit{display:flex;gap:12px;align-items:stretch;padding:12px;width:100%;border:0;background:none;text-align:left}
 .tb{flex:0 0 84px;border-radius:12px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;min-height:78px}
 .tb b{font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
@@ -65,10 +65,11 @@ button,input{font:inherit;color:inherit}
 .sug button span{flex:1;font-size:14px}
 .sug button em{font-style:normal;font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap}
 .sug button em.full{color:var(--bad)}
-.map{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px 6px}
+.map{background:#fff;border:1px solid #e6e9f1;border-radius:14px;padding:10px 8px 6px}
 .map .stage{background:var(--navy);color:#fff;font-size:11px;font-weight:700;text-align:center;border-radius:5px;padding:3px;margin:0 22% 8px}
 .map .row{display:grid;gap:4px;margin-bottom:5px}
-.map .row span{font-size:12px;font-weight:700;text-align:center;border:1px solid #cfd5e1;border-radius:999px;padding:4px 0;color:#5b6274;background:#fff;min-width:0}
+.map .row span{font-size:12.5px;font-weight:800;text-align:center;border:1px solid #d5dae6;border-radius:999px;padding:5px 0;color:#4a5268;background:#f7f8fb;min-width:0}
+.map .row span[data-go]{cursor:pointer}.map .row span.hd{background:#fde7ef;border-color:#f3b6cc;color:#b0124f}
 .map .row span.x{visibility:hidden}
 .map .row span.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 3px #b9cbff}
 .map .row span.cand{background:#fff4e0;border-color:#e0a458;color:var(--warn)}
@@ -76,13 +77,14 @@ button,input{font:inherit;color:inherit}
 .sec{font-size:13px;font-weight:800;color:var(--muted);margin:14px 2px 8px}
 .tcard{padding:10px 12px}
 .tcard .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.tcard .hd b{font-size:20px;color:var(--navy)}
+.tcard .hd b{font-size:17px;color:#fff;background:var(--navy);border-radius:9px;padding:1px 10px;min-width:44px;text-align:center}.tcard.head .hd b{background:#c2185b}
+.tcard{scroll-margin-top:200px}
 .tcard .hd em{font-style:normal;font-size:13px;color:var(--muted);margin-left:auto}
 .empty{text-align:center;color:var(--muted);padding:34px 12px;font-size:15px}
 .hint{font-size:13px;color:var(--muted);margin:0 2px 10px}
-.modes{display:flex;gap:6px;margin-bottom:8px}
-.modes button{flex:1;background:none;border:1.5px solid rgba(255,255,255,.28);color:#cfd7ee;border-radius:10px;padding:7px 4px;font-size:14px;font-weight:700;min-height:40px}
-.modes button.on{background:#ffe14d;border-color:#ffe14d;color:var(--navy)}
+.modes{display:flex;gap:3px;margin-bottom:8px;background:rgba(255,255,255,.1);border-radius:12px;padding:3px}
+.modes button{flex:1;background:none;border:0;color:#cfd7ee;border-radius:9px;padding:0 4px;font-size:14px;font-weight:700;min-height:38px;white-space:nowrap}
+.modes button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .q input::-webkit-search-cancel-button{display:none}
 .ph{flex:0 0 58px;width:58px;height:72px;border-radius:10px;object-fit:cover;object-position:50% 20%;background:#e9ecf3}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:0 12px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -104,12 +106,31 @@ button,input{font:inherit;color:inherit}
 .face .bio{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:#3b4358;line-height:1.45}
 .face .bio li{padding-left:10px;text-indent:-10px}.face .bio li::before{content:"· "}
 .face .fmore{flex:0 0 100%;border-top:1px solid var(--line);padding:12px;background:#fafbfd}
-@media (min-width:600px){.mates{grid-template-columns:repeat(4,1fr)}.faces{grid-template-columns:repeat(4,1fr)}}
+.gl{list-style:none;margin:0;padding:0}
+.gl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #eef0f5;min-height:50px}
+.gl li:first-child{border-top:0}
+.gl i{font-style:normal;flex:0 0 24px;height:24px;border-radius:50%;background:#eef1f8;color:#5b6274;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gl img,.gl .av{flex:0 0 38px;width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:#e9ecf3}
+.gl .av{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#8a92a6}
+.gl div{flex:1;min-width:0}.gl b{display:block;font-size:15.5px;line-height:1.25}.gl small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl em{font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--blue);white-space:nowrap}
+.gl em.vv{background:#fde7ef;color:#b0124f}
+.gl .emp b{color:#b3b9c7;font-weight:500}.gl .emp i{background:#f6f7fa;color:#c3c8d4}
+.gl .me b{color:var(--blue)}
+.mebar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1b2a5c,#2c56c9);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.mebar div{flex:1;min-width:0}.mebar b{font-size:20px}.mebar small{display:block;font-size:13px;opacity:.9;margin-top:2px}
+.mebar button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;min-height:38px}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.picks button{border:1px solid #e6e9f1;background:#fff;border-radius:14px;padding:10px 12px;text-align:left;min-height:58px;box-shadow:0 1px 3px rgba(22,34,74,.05)}
+.picks b{display:block;font-size:16px}.picks small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.picks small.z{color:#b3b9c7}
+body.noq #qbox{display:none}body.noq .days{margin-bottom:0}
+@media (min-width:600px){.picks{grid-template-columns:repeat(4,1fr)}.gl.two{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.gl.two li:nth-child(2){border-top:0}.mates{grid-template-columns:repeat(4,1fr)}.faces{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 <div class="top"><div class="top-in">
-  <div class="ttl"><b>WFT26 자리 안내</b><button id="reload" type="button">새로 불러오기</button></div>
+  <div class="ttl"><b><i>WFT26</i> 자리 안내</b><button id="reload" type="button">새로 불러오기</button></div>
   <div class="modes" id="modes"></div>
   <div class="days" id="days"></div>
   <div class="q" id="qbox"><input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="이름 또는 소속 (초성도 돼요: ㅇㅇㅅ)" aria-label="이름 또는 소속 검색"><button id="clr" type="button" aria-label="검색어 지우기">×</button></div>
@@ -166,7 +187,8 @@ function parseAgg(V) { const hi = V.findIndex((r) => (r || []).some((c) => Strin
   return V.slice(hi + 1).map((r) => ({ src: String(r[0] || "").trim(), n: String(r[1] || "").trim(), o: String(r[2] || "").trim(), g: String(r[3] || "").trim(), d: r })).filter((p) => p.n); }
 
 const LS = "wft26-guide-v1";
-const S = { day: null, q: "", open: "", data: null, at: 0, err: "", loading: false, mode: "find", fld: "전체" };
+const S = { day: null, q: "", open: "", data: null, at: 0, err: "", loading: false, mode: "find", fld: "전체", me: "" };
+const LS_ME = "wft26-guide-me";  // 12.15 희정 「내 담당만 볼 수 있도록」: 고른 담당자 이름을 이 휴대폰에 기억
 const KEY = window.KEY_PEOPLE || [], keyOf = {}; KEY.forEach((k) => { keyOf[norm(k.n)] = k; });
 const IMG = "assets/guide/";
 async function getText(url) { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const t = await r.text(); if (/^\s*</.test(t)) throw new Error("html"); return t; }
@@ -184,7 +206,7 @@ async function load() {
   } catch (e) { S.err = S.data ? "새로 불러오지 못했어요. 마지막으로 받은 명단을 보여 드려요." : "명단을 불러오지 못했어요. 인터넷 연결을 확인하고 「새로 불러오기」를 눌러 주세요."; }
   S.loading = false; build(); draw();
 }
-function build() { if (!S.data) return; S.seat = parseSeat(S.data.seat); S.agg = S.data.agg ? parseAgg(S.data.agg) : []; }
+function build() { if (!S.data) return; S.seat = parseSeat(S.data.seat); S.agg = S.data.agg ? parseAgg(S.data.agg) : []; S.aggOf = {}; S.agg.forEach((p) => { if (!S.aggOf[norm(p.n)]) S.aggOf[norm(p.n)] = p; }); }
 
 // 한 칸에 「이름 / 이름」, 「이름 + 이름」처럼 여럿이면 나눠서 찾음
 const splitN = (s) => String(s || "").split(/\s*[\/+]\s*/).map((x) => x.trim()).filter(Boolean);
@@ -207,21 +229,39 @@ function suggest(day, p) { const ts = S.seat[day].tables.filter((t) => t.theme &
   if (!m.length) { m = ts.filter((t) => /기타/.test(t.theme)); why = "기타 테이블"; }
   return { why, list: m.slice().sort((a, b) => a.cnt - b.cnt) };
 }
-function mapHtml(day, on, cands) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1);
-  return `<div class="map"><div class="stage">무대</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${t === on ? "on" : cands && cands.includes(t) ? "cand" : ""}">${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">▲ 무대 쪽 · 아래가 입구</div></div>`; }
+function mapHtml(day, on, cands, go) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1), ons = Array.isArray(on) ? on : on ? [on] : [];
+  return `<div class="map"><div class="stage">무대</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${ons.includes(t) ? "on" : cands && cands.includes(t) ? "cand" : t.head ? "hd" : ""}"${go ? ` data-go="${esc(t.raw)}"` : ""}>${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">▲ 무대 쪽 · 아래가 입구</div></div>`; }
 function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? ' class="me"' : ""}><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
+// 테이블 손님을 한 줄씩 자세히: 자리 번호 · 사진(주요 참석자) · 이름 · 소속 · 등급
+function guestHtml(t, me, two) { return `<ul class="gl${two ? " two" : ""}">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; if (!s) return `<li class="emp"><i>${k}</i><div><b>빈자리</b></div></li>`;
+  const ns = splitN(s.n), kp = keyOf[norm(ns[0])], a = (S.aggOf || {})[norm(ns[0])], g = a && /^(VVIP|VIP|Special)/.test(a.g) ? a.g.replace(/_/g, " ") : "";
+  return `<li${me && ns.some((n) => norm(n) === norm(me)) ? ' class="me"' : ""}><i>${k}</i>${kp ? `<img src="${IMG + kp.img}" alt="" loading="lazy">` : `<span class="av">${esc([...ns[0]][0] || "")}</span>`}<div><b>${esc(s.n)}</b><small>${esc(s.o || (a ? a.o : ""))}</small></div>${g ? `<em class="${/VVIP/.test(g) ? "vv" : ""}">${esc(g)}</em>` : ""}</li>`; }).join("")}</ul>`; }
+const tHead = (t) => `<div class="hd"><b>${tLabel(t)}</b>${t.theme ? `<span class="tag th">${esc(t.theme)}</span>` : ""}${t.host ? `<span class="tag gray">호스트 ${esc(t.host)}</span>` : ""}${t.staff ? `<span class="tag gray">담당 ${esc(t.staff)}</span>` : ""}<em>${t.cnt}/8</em></div>`;
+// 담당자(테이블 머리 줄의 담당 실무자·호스트)별 테이블
+const mine = (t, me) => splitN(t.staff).concat(t.host ? [t.host] : []).some((n) => norm(n) === norm(me));
+function staffAll() { const A = {}; DAYS.forEach((d) => S.seat[d.k].tables.forEach((t) => splitN(t.staff).concat(t.host ? [t.host] : []).forEach((n) => { const k = norm(n); if (!k) return; (A[k] = A[k] || { n, d: {} }); (A[k].d[d.k] = A[k].d[d.k] || []).push(t); }))); return A; }
+function drawMe(out) { const day = S.day, d = DAYS.find((x) => x.k === day), A = staffAll(), me = S.me && A[norm(S.me)];
+  document.body.classList.toggle("noq", !!me);
+  if (!me) { const q = flat(S.q), c = isCho(q), L = Object.values(A).filter((x) => !q || (c ? cho(x.n).includes(q) : flat(x.n).includes(q))).sort((a, b) => a.n.localeCompare(b.n, "ko"));
+    out.innerHTML = `<p class="hint">내 이름을 누르면 내가 맡은 테이블과 손님만 보입니다. 이 휴대폰에 기억돼요.</p>` + (L.length ? `<div class="picks">${L.map((x) => { const ts = x.d[day] || []; return `<button type="button" data-me="${esc(x.n)}"><b>${esc(x.n)}</b><small class="${ts.length ? "" : "z"}">${ts.length ? d.label + " " + ts.map(tLabel).join(" · ") : d.label + " 담당 없음"}</small></button>`; }).join("")}</div>` : `<div class="empty">담당자 명단에서 찾지 못했어요.</div>`); return; }
+  const ts = (me.d[day] || []).slice().sort((a, b) => tKey(a) - tKey(b)), cnt = ts.reduce((n, t) => n + t.cnt, 0);
+  const oth = DAYS.filter((x) => x.k !== day && (me.d[x.k] || []).length).map((x) => `${x.label} ${me.d[x.k].map(tLabel).join(" · ")}`).join(" / ");
+  out.innerHTML = `<div class="mebar"><div><b>${esc(me.n)}</b> 님 담당<small>${d.label} ${ts.length ? `${ts.map(tLabel).join(" · ")} 테이블 · 손님 ${cnt}명` : "담당 테이블 없음"}${oth ? `<br>${esc(oth)}` : ""}</small></div><button type="button" data-me="">바꾸기</button></div>` +
+    (ts.length ? mapHtml(day, ts) + ts.map((t) => `<div class="card tcard${t.head ? " head" : ""}" style="margin-top:10px">${tHead(t)}${guestHtml(t, me.n, true)}${t.note ? `<div class="tag bad" style="white-space:normal;margin-top:6px">※ ${esc(t.note)}</div>` : ""}</div>`).join("") : `<div class="empty">${d.label}에는 맡은 테이블이 없어요.<br><span style="font-size:13px">위에서 다른 날을 눌러 보세요.</span></div>`); }
 const tLabel = (t) => esc(t.id) + (/^\d+$/.test(t.id) ? "번" : "");
 function draw() {
   drawDays(); drawInfo(); const out = $("out");
-  $("modes").innerHTML = [["find", "자리 찾기"], ["face", "주요 참석자 사진"]].map(([k, l]) => `<button type="button" data-mode="${k}" class="${S.mode === k ? "on" : ""}">${l}</button>`).join("");
-  $("q").placeholder = S.mode === "face" ? "주요 참석자 이름·소속" : "이름 또는 소속 (초성도 돼요: ㅇㅇㅅ)";
+  $("modes").innerHTML = [["find", "자리 찾기"], ["me", "내 담당"], ["face", "주요 참석자"]].map(([k, l]) => `<button type="button" data-mode="${k}" class="${S.mode === k ? "on" : ""}">${l}</button>`).join("");
+  $("q").placeholder = S.mode === "face" ? "주요 참석자 이름·소속" : S.mode === "me" ? "담당자 이름" : "이름·소속 (초성도 돼요: ㅇㅇㅅ)";
+  document.body.classList.remove("noq");
   if (S.mode === "face") { drawFaces(out); return; }
   if (!S.seat) { out.innerHTML = `<div class="empty">${S.loading ? "자리 명단을 불러오는 중이에요…" : esc(S.err || "명단이 없어요.")}</div>`; return; }
   const day = S.day, d = DAYS.find((x) => x.k === day), T = S.seat[day], q = flat(S.q);
+  if (S.mode === "me") { drawMe(out); return; }
   if (!T.tables.length) { out.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 ${d.label} 표를 찾지 못했어요.</div>`; return; }
   if (!q) { // 검색어가 없으면 테이블별 보기
-    out.innerHTML = `<p class="hint">이름이나 소속을 치면 테이블 번호가 나옵니다. 아래는 ${d.label} 테이블 전체예요.</p>` + mapHtml(day) + `<div class="sec">테이블별 명단</div>` +
-      T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard"><div class="hd"><b>${tLabel(t)}</b>${t.theme ? `<span class="tag th">${esc(t.theme)}</span>` : ""}${t.host ? `<span class="tag gray">호스트 ${esc(t.host)}</span>` : ""}${t.staff ? `<span class="tag gray">담당 ${esc(t.staff)}</span>` : ""}<em>${t.cnt}/8</em></div>${matesHtml(t)}${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
+    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다.</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
+      T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard${t.head ? " head" : ""}" id="t-${esc(t.raw)}">${tHead(t)}${matesHtml(t)}${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
     return; }
   const P = people(day), c = isCho(q);
   const hit = (p) => (c ? cho(p.n).includes(q) : flat(p.n).includes(q) || flat(p.o).includes(q) || flat(p.g).includes(q));
@@ -239,7 +279,7 @@ function draw() {
       se && se.length ? `<span class="tag ok">${esc(se.join(" · "))}</span>` : se && p.kind === "none" ? `<span class="tag bad">${d.label} 참석 명단에 없음</span>` : "",
       p.g && /^(VVIP|VIP|Special)/.test(p.g) ? `<span class="tag">${esc(p.g.replace(/_/g, " "))}</span>` : /^동행/.test(p.g) ? `<span class="tag gray">${esc(p.g)}</span>` : ""].join("");
     let more = "";
-    if (open) { more = `<div class="more">` + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${matesHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
+    if (open) { more = `<div class="more">` + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${guestHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
       : `<h4>안내할 테이블 — ${esc(sg.why)}${p.g ? " (" + esc(p.g.split("·").slice(0, 2).join("·").trim()) + ")" : ""}</h4>` + (sg.list.length ? `<div class="sug">${sg.list.map((t) => `<button type="button" data-t="${esc(t.raw)}"><b>${tLabel(t)}</b><span>${esc(t.theme)}${t.staff ? ` · 담당 ${esc(t.staff)}` : ""}</span><em class="${t.cnt >= 8 ? "full" : ""}">${t.cnt >= 8 ? "자리 없음" : "빈자리 " + (8 - t.cnt)}</em></button>`).join("")}</div><h4>위치</h4>${mapHtml(day, null, sg.list)}` : `<p class="hint">맞는 주제 테이블을 찾지 못했어요. 운영 본부에 확인해 주세요.</p>`)) + `</div>`; }
     return `<div class="card"><button class="hit" type="button" data-open="${esc(id)}" aria-expanded="${open}">${box}${keyOf[norm(p.n)] ? `<img class="ph" src="${IMG + keyOf[norm(p.n)].img}" alt="" loading="lazy">` : ""}<div class="who"><h3>${esc(p.n)}</h3><p>${esc(p.o || "")}</p><div class="tags">${tags}</div></div></button>${more}</div>`; }).join("") +
     (res.length > shown.length ? `<div class="empty">${res.length}명 중 40명만 보여요. 검색어를 더 넣어 주세요.</div>` : "") +
@@ -263,7 +303,9 @@ function drawInfo() { const t = S.at ? new Date(S.at) : null, hm = t ? `${t.getM
   $("reload").textContent = S.loading ? "불러오는 중…" : "새로 불러오기"; $("reload").disabled = S.loading; }
 
 document.addEventListener("click", (e) => { const c = (s) => e.target.closest(s);
-  const md = c("[data-mode]"); if (md) { S.mode = md.dataset.mode; S.open = ""; draw(); window.scrollTo(0, 0); return; }
+  const md = c("[data-mode]"); if (md) { S.mode = md.dataset.mode; S.open = ""; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); draw(); window.scrollTo(0, 0); return; }
+  const mb = c("[data-me]"); if (mb) { S.me = mb.dataset.me; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); try { localStorage.setItem(LS_ME, S.me); } catch (x) {} draw(); window.scrollTo(0, 0); return; }
+  const go = c("[data-go]"); if (go) { const el = document.getElementById("t-" + go.dataset.go); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
   const fl = c("[data-fld]"); if (fl) { S.fld = fl.dataset.fld; S.open = ""; draw(); return; }
   const dy = c("[data-day]"); if (dy) { S.day = dy.dataset.day; S.open = ""; draw(); return; }
   const o = c("[data-open]"); if (o) { S.open = S.open === o.dataset.open ? "" : o.dataset.open; draw(); if (S.mode === "face" && S.open) { const el = document.querySelector(".face.open"); if (el) el.scrollIntoView({ block: "nearest" }); } return; }
@@ -274,7 +316,7 @@ $("q").addEventListener("input", (e) => { S.q = e.target.value; S.open = ""; $("
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
 // 시작: 오늘 날짜에 맞는 날(한국 시간), 행사 전이면 15일, 지난 뒤면 17일. 주소 끝 #16 처럼 날을 정할 수도 있음
-{ const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), hs = (location.hash || "").replace("#", "").split(/[,&]/), h = hs.find((x) => /^\d\d$/.test(x)) || ""; if (hs.includes("face")) S.mode = "face";
+{ const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), hs = (location.hash || "").replace("#", "").split(/[,&]/), h = hs.find((x) => /^\d\d$/.test(x)) || ""; if (hs.includes("face")) S.mode = "face"; try { S.me = localStorage.getItem(LS_ME) || ""; } catch (e) {} if (hs.includes("me") || (S.me && !hs.includes("find") && !hs.includes("face"))) S.mode = "me";
   S.day = DAYS.some((d) => d.k === h) ? h : (DAYS.find((d) => d.date === kst) || (kst > DAYS[2].date ? DAYS[2] : DAYS[0])).k;
   try { const c = JSON.parse(localStorage.getItem(LS) || "null"); if (c && c.seat) { S.data = { seat: c.seat, agg: c.agg }; S.at = c.at; S.aggMiss = !c.agg; build(); } } catch (e) {}
   draw(); load(); }
