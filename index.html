@@ -2141,7 +2141,7 @@ try { S.seatHead = localStorage.getItem("wft26-seat-head") === "1"; } catch (x) 
 function seatZ() { if (S.seatZoom == null) { const v = +localStorage.getItem("wft26-seat-zoom"); S.seatZoom = v >= 1 && v <= 4 ? v : 1; } return S.seatZoom; }
 function seatZoomWrap(svg, extra, fit) { const z = seatZ();
   if (fit) return `<div class="seat-zb">${extra || ""}</div><div class="seat-zv" style="overflow:hidden"><div class="seat-zi" style="width:100%">${svg}</div></div>`; /* 12.14 희정: 앞줄만 보기는 배율·스크롤 없이 화면 폭에 딱 */
-  return `<div class="seat-zb">${extra || ""}<button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤 (100%)">맞춤</button></div><div class="seat-zv${z === 1 ? " z1" : " can-pan"}"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
+  return `<div class="seat-zb">${extra || ""}<button data-szoom="-" title="축소">−</button><span class="zt">${Math.round(z * 100)}%</span><button data-szoom="+" title="확대">+</button><button class="fit" data-szoom="0" title="화면에 맞춤 (100%)">맞춤</button><button class="fit" data-simg="1" title="도면 전체를 그림(PNG) 한 장으로 저장 — 화면에 안 보이는 아래쪽까지">📷 이미지 저장</button></div><div class="seat-zv${z === 1 ? " z1" : " can-pan"}"><div class="seat-zi" style="width:${z * 100}%">${svg}</div></div>`; }
 // 배율 바꾸기: 화면의 (cx, cy) 지점에 있던 도면 위치가 그대로 그 자리에 남도록 스크롤을 맞춤 (틀 안 스크롤 → 모자라면 화면 스크롤)
 function seatZoomTo(box, n, cx, cy) {
   const zv = box && box.querySelector(".seat-zv"), zi = box && box.querySelector(".seat-zi"), zt = box && box.querySelector(".zt"); if (!zi || !zt) return;
@@ -2152,6 +2152,22 @@ function seatZoomTo(box, n, cx, cy) {
   let r = zi.getBoundingClientRect(); zv.scrollLeft += r.left + fx * r.width - cx; zv.scrollTop += r.top + fy * r.height - cy;
   r = zi.getBoundingClientRect(); const dy = r.top + fy * r.height - cy; if (mn && Math.abs(dy) > 1) mn.scrollTop += dy;
 }
+// 12.15 희정 「캡쳐하면 밑이 안 나와서 저 부분만 이미지로 저장」: 도면 SVG를 통째로 PNG로 (화면 배율·스크롤과 상관없이 전체)
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-simg]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const box = b.closest(".seat-plan"), svg = box && box.querySelector("svg"); if (!svg || b.disabled) return;
+  const vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number); if (vb.length !== 4 || !(vb[2] > 0)) return;
+  const evB = document.querySelector("#seatBoard .seat-ev button.on"), lab = evB ? evB.textContent.trim() : "자리배치", top = 46, k = Math.min(3, Math.max(1.5, 3200 / vb[2]));
+  const c = svg.cloneNode(true); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", vb[2]); c.setAttribute("height", vb[3]); c.removeAttribute("style");
+  c.setAttribute("font-family", '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif'); c.querySelectorAll("title").forEach((t) => t.remove());
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml;charset=utf-8" })), img = new Image(), t0 = b.textContent; b.disabled = true; b.textContent = "저장하는 중…";
+  const done = () => { URL.revokeObjectURL(url); b.disabled = false; b.textContent = t0; };
+  img.onload = () => { try { const cv = document.createElement("canvas"); cv.width = Math.round(vb[2] * k); cv.height = Math.round((vb[3] + top) * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+      const d = new Date(), p2 = (n) => String(n).padStart(2, "0"); g.fillStyle = "#16224a"; g.font = `800 ${22 * k}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; g.textBaseline = "middle"; g.fillText("WFT26 Summit 자리배치 · " + lab, 24 * k, top * k / 2 + 4 * k);
+      g.fillStyle = "#6b7389"; g.font = `500 ${13 * k}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; g.textAlign = "right"; g.fillText(`${d.getMonth() + 1}.${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())} 기준`, cv.width - 24 * k, top * k / 2 + 4 * k);
+      g.drawImage(img, 0, top * k, vb[2] * k, vb[3] * k);
+      cv.toBlob((bl) => { done(); if (!bl) { toast("이미지를 만들지 못했어요."); return; } const a = document.createElement("a"), u = URL.createObjectURL(bl); a.href = u; a.download = `자리배치_${lab.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_")}_${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, "image/png");
+    } catch (x) { done(); toast("이미지를 만들지 못했어요."); } };
+  img.onerror = () => { done(); toast("이미지를 만들지 못했어요."); }; img.src = url; });
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-szoom]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const box = b.closest(".seat-plan"), zv = box && box.querySelector(".seat-zv"); if (!zv) return;
   const o = seatZ(), a = b.dataset.szoom, q = zv.getBoundingClientRect(), mr = (zv.closest("main") || zv).getBoundingClientRect();
