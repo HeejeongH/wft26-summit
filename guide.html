@@ -119,6 +119,7 @@ body.noq #qbox{display:none}
 .ck.big{display:block;width:100%;min-height:46px;font-size:15.5px;margin:0 0 14px}
 .face .ck{position:absolute;right:8px;top:8px;min-height:32px;padding:0 10px;box-shadow:0 2px 10px rgba(0,0,60,.5)}
 .mates li[data-ck]{cursor:pointer;min-height:40px;align-items:center}.mates li.in{background:rgba(126,226,180,.12)}.mates li.in i{color:var(--ok)}
+.was{color:#ff9aa6;font-weight:500;opacity:.85}
 .card.in{border-color:var(--ok)}.hitrow{display:flex;align-items:center}.hitrow .hit{flex:1;min-width:0}.hitrow .ck{margin:0 12px 0 0;min-height:44px;padding:0 14px;font-size:14px}
 .gl li.in b,.mates li.in span{color:var(--ok)}.mates li.in span::after{content:" ✓"}
 .face.in{border-color:var(--ok)}
@@ -173,6 +174,7 @@ body.noq #qbox{display:none}
 "use strict";
 const SID = "1zPbhMkN1S0B64-UklAhXjrI8i1XW_RjG19tcEXqLQsM";
 const PUB_KEY = "2PACX-1vTyx1ydr9D1t_65Gpgg2cOlkU4wfjJIGrfrU0Cvmzsy_tjarw4eX5bUFcMHCHweFRRX_laCvA_sZOO9";
+const GID_ACT = 1504878082; // 12.16 희정 「실제 자리 (빈자리 확인용)」 탭: 현장에서 바뀐 자리. 있으면 이 탭을 보여 주고, 자리배치 탭과 다른 칸은 「기존 → 바뀐 사람」
 const GID_SEAT = 26112441, GID_AGG = 26112006, GID_AGG_MIRROR = 26121111;
 // 행사 3개: 시트 A열 제목 줄(「12/15…」)로 구역을 찾음. cols = 취합 명단에서 그 날 세션 칸(●) 위치와 이름
 const DAYS = [
@@ -195,7 +197,7 @@ function parseCSV(t) { const rows = []; let row = [], cur = "", q = false;
 
 // 자리배치 탭 읽기: 표 하나 = 4열(성명·소속·직책·번호). 머리 줄 = 4열마다 첫 칸이 테이블 번호(숫자·H1·H2)인 줄, 그 아래 8줄이 좌석 1~8
 function parseSeat(V) {
-  const cell = (r, c) => String(((V[r] || [])[c]) ?? "").trim(), isT = (v) => /^H?\d{1,2}$/.test(v);
+  const cell = (r, c) => String(((V[r] || [])[c]) ?? "").trim(), isT = (v) => /^(H\d|[1-9]\d?)$/.test(v);
   const starts = DAYS.map((d) => V.findIndex((r) => d.re.test(String((r || [])[0] || "").trim())));
   const out = {};
   DAYS.forEach((d, di) => { const day = (out[d.k] = { tables: [], rows: [] }); const s = starts[di]; if (s < 0) return;
@@ -230,9 +232,12 @@ const LS_CK = "wft26-guide-ck"; let CK = {}; try { CK = JSON.parse(localStorage.
 const ckKey = (day, n) => day + "|" + bare(n), isCk = (day, n) => !!CK[ckKey(day, n)];
 const ckSave = () => { try { localStorage.setItem(LS_CK, JSON.stringify(CK)); } catch (e) {} };
 const ckCnt = (t, day) => t.seats.filter((s) => s && splitN(s.n).some((n) => isCk(day, n))).length;
-async function ckPull() { if (!CHECK_API) return; try { const j = await (await fetch(CHECK_API + "?_=" + Date.now())).json(); if (j && j.ok && j.ck) { CK = j.ck; ckSave(); S.ckAt = Date.now(); S.ckErr = false; draw(); } } catch (e) { S.ckErr = true; drawInfo(); } }
+// CHECK_API 응답 { ok, filled: [{ day, name }] } = 실제 자리 탭에서 이름 칸이 파란색인 자리. 자리가 없는 사람의 체크는 이 휴대폰 것만 남김
+function ckApply(j) { if (!j || !j.filled) throw 0; const seated = new Set(); DAYS.forEach((d) => S.seat && S.seat[d.k].tables.forEach((t) => t.seats.forEach((s) => { if (s) splitN(s.n).forEach((n) => seated.add(ckKey(d.k, n))); })));
+  const nx = {}; Object.keys(CK).forEach((k) => { if (!seated.has(k)) nx[k] = CK[k]; }); j.filled.forEach((f) => splitN(f.name).forEach((n) => { nx[ckKey(f.day, n)] = 1; })); CK = nx; ckSave(); S.ckErr = false; draw(); }
+async function ckPull() { if (!CHECK_API) return; try { ckApply(await (await fetch(CHECK_API + "?_=" + Date.now())).json()); } catch (e) { S.ckErr = true; drawInfo(); } }
 function ckToggle(day, n, tb) { const k = ckKey(day, n), on = !CK[k]; if (on) CK[k] = Date.now(); else delete CK[k]; ckSave(); draw();
-  if (CHECK_API) fetch(CHECK_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: k, day, name: String(n).replace(/[*＊]/g, "").trim(), table: tb || "", on, by: S.me || "" }) }).then((r) => r.json()).then((j) => { if (j && j.ok && j.ck) { CK = j.ck; ckSave(); S.ckErr = false; draw(); } else throw 0; }).catch(() => { S.ckErr = true; drawInfo(); }); }
+  if (CHECK_API) fetch(CHECK_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ day, name: String(n).replace(/[*＊]/g, "").trim(), table: tb || "", on }) }).then((r) => r.json()).then(ckApply).catch(() => { S.ckErr = true; drawInfo(); }); }
 const ckBtn = (day, n, tb, cls) => `<button type="button" class="ck${cls ? " " + cls : ""}${isCk(day, n) ? " on" : ""}" data-ck="${esc(n)}" data-ckt="${esc(tb || "")}">${isCk(day, n) ? "✓ 참석" : "참석 체크"}</button>`;
 // 원형 테이블 그림: 무대가 위, 1번이 무대를 바라보는 앞자리(아래), 8번이 호스트석(위). 자리 동그라미를 누르면 참석 체크
 const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];
@@ -252,23 +257,30 @@ async function load() {
     const seatP = getText(`https://docs.google.com/spreadsheets/d/e/${PUB_KEY}/pub?gid=${GID_SEAT}&single=true&output=csv${bust}`);
     const gv = (g) => getText(`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&headers=0&gid=${g}${bust}`).then((t) => { const v = parseCSV(t); if (!parseAgg(v).length) throw new Error("empty"); return v; });
     const aggP = gv(GID_AGG_MIRROR).catch(() => gv(GID_AGG)).catch(() => getText(`https://docs.google.com/spreadsheets/d/e/${PUB_KEY}/pub?gid=${GID_AGG}&single=true&output=csv${bust}`).then(parseCSV)).catch(() => null);
-    const seatV = parseCSV(await seatP), aggV = await aggP;
+    const actP = getText(`https://docs.google.com/spreadsheets/d/e/${PUB_KEY}/pub?gid=${GID_ACT}&single=true&output=csv${bust}`).then(parseCSV).catch(() => null);
+    const seatV = parseCSV(await seatP), aggV = await aggP, actV = await actP;
     const seat = parseSeat(seatV); if (!DAYS.some((d) => seat[d.k].tables.length)) throw new Error("no tables");
-    S.data = { seat: seatV, agg: aggV }; S.at = Date.now(); S.aggMiss = !aggV;
-    try { localStorage.setItem(LS, JSON.stringify({ at: S.at, seat: seatV, agg: aggV })); } catch (e) {}
+    S.data = { seat: seatV, agg: aggV, act: actV }; S.at = Date.now(); S.aggMiss = !aggV;
+    try { localStorage.setItem(LS, JSON.stringify({ at: S.at, seat: seatV, agg: aggV, act: actV })); } catch (e) {}
   } catch (e) { S.err = S.data ? "새로 불러오지 못했어요. 마지막으로 받은 명단을 보여 드려요." : "명단을 불러오지 못했어요. 인터넷 연결을 확인하고 「새로 불러오기」를 눌러 주세요."; }
   S.loading = false; build(); draw();
 }
-function build() { if (!S.data) return; S.seat = parseSeat(S.data.seat); S.agg = S.data.agg ? parseAgg(S.data.agg) : []; S.aggOf = {}; S.agg.forEach((p) => { if (!S.aggOf[norm(p.n)]) S.aggOf[norm(p.n)] = p; }); }
+function build() { if (!S.data) return; S.seat = parseSeat(S.data.seat); S.actOn = false;
+  // 실제 자리 탭이 읽히면 그 탭이 기준. 같은 날·같은 테이블·같은 자리의 계획(자리배치 탭) 이름과 다르면 was에 기존 이름을 둠
+  const act = S.data.act ? parseSeat(S.data.act) : null;
+  if (act && DAYS.some((d) => act[d.k].tables.length)) { DAYS.forEach((d) => { if (!act[d.k].tables.length) return; const pl = {}; S.seat[d.k].tables.forEach((t) => { pl[t.raw] = t; });
+      act[d.k].tables.forEach((t) => { const p = pl[t.raw]; t.gone = []; if (!p) return; for (let k = 1; k <= 8; k++) { const a = t.seats[k], b = p.seats[k]; if (b && a && bare(a.n) !== bare(b.n)) a.was = b.n; else if (b && !a) t.gone[k] = b.n; } });
+      S.seat[d.k] = act[d.k]; }); S.actOn = true; } S.agg = S.data.agg ? parseAgg(S.data.agg) : []; S.aggOf = {}; S.agg.forEach((p) => { if (!S.aggOf[norm(p.n)]) S.aggOf[norm(p.n)] = p; }); }
 
 // 한 칸에 「이름 / 이름」, 「이름 + 이름」처럼 여럿이면 나눠서 찾음
 const splitN = (s) => String(s || "").split(/\s*[\/+]\s*/).map((x) => x.trim()).filter(Boolean);
 function people(day) { // 그 날 찾을 수 있는 사람 전부: 자리 있는 사람 + 담당 실무자 + 참석 명단에만 있는 사람
   const d = DAYS.find((x) => x.k === day), T = S.seat[day], seen = new Set(), out = [];
   const aggOf = {}; S.agg.forEach((p) => { (aggOf[norm(p.n)] = aggOf[norm(p.n)] || []).push(p); });
-  T.tables.forEach((t) => { t.seats.forEach((s, k) => { if (!s) return; splitN(s.n).forEach((n) => { const a = (aggOf[norm(n)] || [])[0]; seen.add(norm(n)); out.push({ n, o: s.o || (a ? a.o : ""), g: a ? a.g : "", a, t, k, kind: "seat" }); }); });
+  T.tables.forEach((t) => { t.seats.forEach((s, k) => { if (!s) return; splitN(s.n).forEach((n) => { const a = (aggOf[norm(n)] || [])[0]; seen.add(norm(n)); out.push({ n, o: s.o || (a ? a.o : ""), g: a ? a.g : "", a, t, k, kind: "seat", was: s.was || "" }); }); });
     splitN(t.staff).forEach((n) => { if (seen.has(norm(n))) return; const a = (aggOf[norm(n)] || [])[0]; out.push({ n, o: a ? a.o : "", g: a ? a.g : "", a, t, k: 0, kind: "staff" }); }); });
   T.tables.forEach((t) => splitN(t.staff).forEach((n) => seen.add(norm(n))));
+  T.tables.forEach((t) => t.seats.forEach((x) => { if (x && x.was) splitN(x.was).forEach((n) => seen.add(norm(n))); })); // 자리가 다른 사람으로 바뀐 기존 사람은 그 자리 카드(기존 → 바뀜)로 보여 줌
   S.agg.forEach((a) => { if (seen.has(norm(a.n))) return; if (!d.cols.some(([c]) => /●/.test(String(a.d[c] || "")))) return; out.push({ n: a.n, o: a.o, g: a.g, a, t: null, k: 0, kind: "none" }); });
   return out;
 }
@@ -284,11 +296,12 @@ function suggest(day, p) { const ts = S.seat[day].tables.filter((t) => t.theme &
 }
 function mapHtml(day, on, cands, go) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1), ons = Array.isArray(on) ? on : on ? [on] : [];
   return `<div class="map"><div class="stage">STAGE</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${ons.includes(t) ? "on" : cands && cands.includes(t) ? "cand" : t.head ? "hd" : ""}"${go ? ` data-go="${esc(t.raw)}"` : ""}>${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">위가 무대 · 아래가 입구</div></div>`; }
-function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}" role="button" data-ck="${esc(splitN(s.n)[0])}" data-ckt="${esc(t.raw)}"><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
+const wasH = (s) => (s && s.was ? `<s class="was">${esc(s.was)}</s> → ` : "");
+function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}" role="button" data-ck="${esc(splitN(s.n)[0])}" data-ckt="${esc(t.raw)}"><i>${k}</i><span>${wasH(s)}${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리${(t.gone || [])[k] ? ` <s class="was">${esc(t.gone[k])}</s>` : ""}</span></li>`; }).join("")}</ul>`; }
 // 테이블 손님을 한 줄씩 자세히: 자리 번호 · 사진(주요 참석자) · 이름 · 소속 · 등급
-function guestHtml(t, me, two) { return `<ul class="gl${two ? " two" : ""}">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; if (!s) return `<li class="emp"><i>${k}</i><div><b>빈자리</b></div></li>`;
+function guestHtml(t, me, two) { return `<ul class="gl${two ? " two" : ""}">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; if (!s) return `<li class="emp"><i>${k}</i><div><b>빈자리</b>${(t.gone || [])[k] ? `<small>기존 <s class="was">${esc(t.gone[k])}</s></small>` : ""}</div></li>`;
   const ns = splitN(s.n), kp = keyOf[norm(ns[0])], a = (S.aggOf || {})[norm(ns[0])], g = a && /^(VVIP|VIP|Special)/.test(a.g) ? a.g.replace(/_/g, " ") : "";
-  return `<li class="${me && ns.some((n) => norm(n) === norm(me)) ? "me" : ""}${isCk(S.day, ns[0]) ? " in" : ""}"><i>${k}</i>${imgOf(ns[0]) ? `<img src="${imgOf(ns[0])}" alt="" loading="lazy">` : `<span class="av">${esc([...ns[0]][0] || "")}</span>`}<div><b>${esc(s.n)}</b><small>${esc(s.o || (a ? a.o : ""))}</small></div>${g ? `<em class="${/VVIP/.test(g) ? "vv" : ""}">${esc(g)}</em>` : ""}${ckBtn(S.day, ns[0], t.raw)}</li>`; }).join("")}</ul>`; }
+  return `<li class="${me && ns.some((n) => norm(n) === norm(me)) ? "me" : ""}${isCk(S.day, ns[0]) ? " in" : ""}"><i>${k}</i>${imgOf(ns[0]) ? `<img src="${imgOf(ns[0])}" alt="" loading="lazy">` : `<span class="av">${esc([...ns[0]][0] || "")}</span>`}<div><b>${esc(s.n)}</b><small>${s.was ? `기존 <s class="was">${esc(s.was)}</s> → 바뀜 · ` : ""}${esc(s.o || (a ? a.o : ""))}</small></div>${g ? `<em class="${/VVIP/.test(g) ? "vv" : ""}">${esc(g)}</em>` : ""}${ckBtn(S.day, ns[0], t.raw)}</li>`; }).join("")}</ul>`; }
 const tHead = (t) => `<div class="hd"><b>${tLabel(t)}</b>${t.theme ? `<span class="tag th">${esc(t.theme)}</span>` : ""}${t.host ? `<span class="tag gray">호스트 ${esc(t.host)}</span>` : ""}${t.staff ? `<span class="tag gray">담당 ${esc(t.staff)}</span>` : ""}<em>${t.cnt}/8</em><span class="cnt">참석 ${ckCnt(t, S.day)}/${t.cnt}</span></div>`;
 // 담당자(테이블 머리 줄의 담당 실무자·호스트)별 테이블
 const mine = (t, me) => splitN(t.staff).concat(t.host ? [t.host] : []).some((n) => norm(n) === norm(me));
@@ -317,8 +330,8 @@ function draw() {
       T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard${t.head ? " head" : ""}" id="t-${esc(t.raw)}">${tHead(t)}${matesHtml(t)}${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
     return; }
   const P = people(day), c = isCho(q);
-  const hit = (p) => (c ? cho(p.n).includes(q) : flat(p.n).includes(q) || flat(p.o).includes(q) || flat(p.g).includes(q));
-  const rank = (p) => (flat(p.n) === q ? 0 : flat(p.n).startsWith(q) || (c && cho(p.n).startsWith(q)) ? 1 : flat(p.n).includes(q) ? 2 : 3) * 10 + (p.kind === "seat" ? 0 : p.kind === "staff" ? 1 : 2);
+  const hit = (p) => (c ? cho(p.n).includes(q) || cho(p.was || "").includes(q) : flat(p.n).includes(q) || flat(p.o).includes(q) || flat(p.g).includes(q) || flat(p.was || "").includes(q));
+  const rank = (p) => (flat(p.n) === q || (p.was && flat(p.was) === q) ? 0 : flat(p.n).startsWith(q) || (c && cho(p.n).startsWith(q)) ? 1 : flat(p.n).includes(q) ? 2 : 3) * 10 + (p.kind === "seat" ? 0 : p.kind === "staff" ? 1 : 2);
   const res = P.filter(hit).sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n, "ko"));
   // 다른 날에는 자리가 있는지도 알려 줌
   const other = DAYS.filter((x) => x.k !== day && S.seat[x.k].tables.length).map((x) => [x, people(x.k).filter((p) => p.kind !== "none" && hit(p))]).filter(([, xs]) => xs.length);
@@ -327,7 +340,7 @@ function draw() {
   out.innerHTML = shown.map((p, i) => { const id = p.kind + "|" + norm(p.n) + "|" + (p.t ? p.t.raw : "") + "|" + p.k, open = S.open === id || shown.length === 1, se = sess(d, p.a);
     const sg = p.kind === "none" ? suggest(day, p) : null;
     const box = p.kind === "none" ? `<div class="tb none"><b>지정석<br>없음</b></div>` : `<div class="tb${p.t.head ? " head" : ""}${p.kind === "staff" ? " stf" : ""}"><b>${esc(p.t.id)}</b><small>${p.kind === "staff" ? "담당" : p.k + "번 자리"}</small></div>`;
-    const tags = [p.t && p.t.theme ? `<span class="tag th">${esc(p.t.theme)}</span>` : "", p.kind === "staff" ? `<span class="tag gray">테이블 담당 실무자</span>` : "",
+    const tags = [p.was ? `<span class="tag warn">기존 ${esc(p.was)} 자리 → 바뀜</span>` : "", p.t && p.t.theme ? `<span class="tag th">${esc(p.t.theme)}</span>` : "", p.kind === "staff" ? `<span class="tag gray">테이블 담당 실무자</span>` : "",
       sg && sg.list.length ? (sg.list.some((t) => t.cnt < 8) ? `<span class="tag warn">${sg.list.filter((t) => t.cnt < 8).slice(0, 3).map((t) => tLabel(t)).join(" · ")} 테이블로 안내</span>` : `<span class="tag bad">맞는 테이블이 모두 참</span>`) : "",
       se && se.length ? `<span class="tag ok">${esc(se.join(" · "))}</span>` : se && p.kind === "none" ? `<span class="tag bad">${d.label} 참석 명단에 없음</span>` : "",
       p.g && /^(VVIP|VIP|Special)/.test(p.g) ? `<span class="tag">${esc(p.g.replace(/_/g, " "))}</span>` : /^동행/.test(p.g) ? `<span class="tag gray">${esc(p.g)}</span>` : ""].join("");
@@ -345,11 +358,11 @@ function drawFaces(out) { const day = S.day, d = DAYS.find((x) => x.k === day), 
   const fr = FRONT[day], tabs = S.seat ? S.seat[day].tables.filter((t) => (!fr || fr.includes(t.raw)) && t.cnt).sort((a, b) => tKey(a) - tKey(b)) : [];
   if (S.fld !== "전체" && !tabs.some((t) => t.raw === S.fld)) S.fld = "전체";
   const hit = (k) => !q || (c ? cho(k.n).includes(q) : flat(k.n).includes(q) || flat(k.o).includes(q));
-  const groups = tabs.filter((t) => S.fld === "전체" || t.raw === S.fld).map((t) => ({ t, list: t.seats.filter(Boolean).map((s) => { const k = keyOf[bare(s.n)]; return { n: s.n, o: k ? k.o : s.o, bio: k ? k.bio : [], pic: imgOf(s.n) }; }).filter(hit) })).filter((x) => x.list.length);
+  const groups = tabs.filter((t) => S.fld === "전체" || t.raw === S.fld).map((t) => ({ t, list: t.seats.filter(Boolean).map((s) => { const k = keyOf[bare(s.n)]; return { n: s.n, o: k ? k.o : s.o, bio: k ? k.bio : [], pic: imgOf(s.n), was: s.was || "" }; }).filter(hit) })).filter((x) => x.list.length);
   const all = groups.flatMap((x) => x.list), miss = all.filter((k) => !k.pic).length;
   const card = (k) => { const st = seatOf[norm(k.n)], open = S.open === "f|" + k.n;
       const badge = !S.seat ? "" : st ? `<span class="seat${st.t.head ? " head" : ""}">${open ? tLabel(st.t) + " · " : ""}${st.k}번 자리</span>` : "";
-      return `<div class="face${open ? " open" : ""}${isCk(day, k.n) ? " in" : ""}" role="button" tabindex="0" data-open="f|${esc(k.n)}">${ckBtn(day, k.n, st ? st.t.raw : "")}${k.pic ? `<img src="${k.pic}" alt="${esc(k.n)} 사진" loading="lazy">` : `<div class="nopic"><b>${esc(k.n.replace(/[^A-Za-z가-힣]/g, "").slice(0, 1))}</b><span>사진 확인 필요</span></div>`}${badge}<div class="fb"><h3>${esc(k.n)}</h3><p>${esc(k.o)}</p>${open && k.bio.length ? `<ul class="bio">${k.bio.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>${open && st ? `<div class="fmore"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted)">${tLabel(st.t)} 테이블 ${st.t.cnt}/8명${st.t.staff ? " · 담당 " + esc(st.t.staff) : ""}</h4>${matesHtml(st.t, k.n)}${mapHtml(day, st.t)}</div>` : ""}</div>`; };
+      return `<div class="face${open ? " open" : ""}${isCk(day, k.n) ? " in" : ""}" role="button" tabindex="0" data-open="f|${esc(k.n)}">${ckBtn(day, k.n, st ? st.t.raw : "")}${k.pic ? `<img src="${k.pic}" alt="${esc(k.n)} 사진" loading="lazy">` : `<div class="nopic"><b>${esc(k.n.replace(/[^A-Za-z가-힣]/g, "").slice(0, 1))}</b><span>사진 확인 필요</span></div>`}${badge}<div class="fb"><h3>${esc(k.n)}</h3><p>${k.was ? `기존 <s class="was">${esc(k.was)}</s> → 바뀜 · ` : ""}${esc(k.o)}</p>${open && k.bio.length ? `<ul class="bio">${k.bio.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>${open && st ? `<div class="fmore"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted)">${tLabel(st.t)} 테이블 ${st.t.cnt}/8명${st.t.staff ? " · 담당 " + esc(st.t.staff) : ""}</h4>${matesHtml(st.t, k.n)}${mapHtml(day, st.t)}</div>` : ""}</div>`; };
   out.innerHTML = `<div class="chips">${[["전체", "전체"]].concat(tabs.map((t) => [t.raw, tLabel(t)])).map(([v, l]) => `<button type="button" data-fld="${esc(v)}" class="${S.fld === v ? "on" : ""}">${l}</button>`).join("")}</div>` +
     `<p class="hint">${d.label} ${S.fld === "전체" ? (fr ? "앞 테이블 " + tabs.length + "개" : "전체 테이블") : tLabel(tabs.find((t) => t.raw === S.fld)) + " 테이블"} ${all.length}명${miss ? ` · 사진 확인 필요 ${miss}명` : ""} · 오신 분은 「참석 체크」나 그림의 자리 동그라미를 눌러 주세요.</p>` +
     (groups.length ? groups.map((x) => `<h2 class="fth${x.t.head ? " head" : ""}"><b>${tLabel(x.t)}</b> 테이블${x.t.theme ? `<small>${esc(x.t.theme)}</small>` : ""}<em>${x.t.cnt}/8명</em></h2>${roundSvg(x.t, day)}<div class="faces">${x.list.map(card).join("")}</div>`).join("") : `<div class="empty">${S.seat ? "찾는 분이 없어요. 「자리 찾기」에서 찾아보세요." : "자리 명단을 불러오는 중이에요."}</div>`);
@@ -357,7 +370,7 @@ function drawFaces(out) { const day = S.day, d = DAYS.find((x) => x.k === day), 
 const tKey = (t) => (/^H(\d+)$/.test(t.id) ? +RegExp.$1 / 10 : +t.id + 0.5);
 function drawDays() { $("days").innerHTML = DAYS.map((d) => `<button type="button" data-day="${d.k}" class="${d.k === S.day ? "on" : ""}">${d.label}<small>${d.sub}</small></button>`).join(""); }
 function drawInfo() { const t = S.at ? new Date(S.at) : null, hm = t ? `${t.getMonth() + 1}.${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : "";
-  $("info").innerHTML = (S.loading ? `<span>불러오는 중…</span>` : hm ? `<span>${hm}에 받은 명단 · 시트를 고친 뒤 반영까지 몇 분 걸릴 수 있어요</span>` : "") + (S.err ? `<span class="err">${esc(S.err)}</span>` : "") + (S.aggMiss && !S.loading ? `<span class="err">참석 명단을 못 읽어 자리 있는 사람만 찾을 수 있어요.</span>` : "") + (!CHECK_API ? `<span>참석 체크는 이 휴대폰에만 저장돼요</span>` : S.ckErr ? `<span class="err">참석 체크를 시트에 못 보냈어요. 「새로 불러오기」를 눌러 주세요.</span>` : `<span>참석 체크는 모든 안내자에게 같이 보여요</span>`);
+  $("info").innerHTML = (S.loading ? `<span>불러오는 중…</span>` : hm ? `<span>${hm}에 받은 명단 · 시트를 고친 뒤 반영까지 몇 분 걸릴 수 있어요</span>` : "") + (S.err ? `<span class="err">${esc(S.err)}</span>` : "") + (S.seat && !S.actOn && !S.loading ? `<span class="err">실제 자리 시트를 못 읽어 자리배치 표로 보여 드려요.</span>` : "") + (S.aggMiss && !S.loading ? `<span class="err">참석 명단을 못 읽어 자리 있는 사람만 찾을 수 있어요.</span>` : "") + (!CHECK_API ? `<span>참석 체크는 이 휴대폰에만 저장돼요</span>` : S.ckErr ? `<span class="err">참석 체크를 시트에 못 보냈어요. 「새로 불러오기」를 눌러 주세요.</span>` : `<span>참석 체크 = 실제 자리 시트의 파란 칸 (모두 같이 봄)</span>`);
   $("reload").textContent = S.loading ? "불러오는 중…" : "새로 불러오기"; $("reload").disabled = S.loading; }
 
 document.addEventListener("click", (e) => { const c = (s) => e.target.closest(s);
@@ -377,7 +390,7 @@ $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur
 // 시작: 오늘 날짜에 맞는 날(한국 시간), 행사 전이면 15일, 지난 뒤면 17일. 주소 끝 #16 처럼 날을 정할 수도 있음
 { const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), hs = (location.hash || "").replace("#", "").split(/[,&]/), h = hs.find((x) => /^\d\d$/.test(x)) || ""; if (hs.includes("face")) S.mode = "face"; try { S.me = localStorage.getItem(LS_ME) || ""; } catch (e) {} if (hs.includes("me") || (S.me && !hs.includes("find") && !hs.includes("face"))) S.mode = "me";
   S.day = DAYS.some((d) => d.k === h) ? h : (DAYS.find((d) => d.date === kst) || (kst > DAYS[2].date ? DAYS[2] : DAYS[0])).k;
-  try { const c = JSON.parse(localStorage.getItem(LS) || "null"); if (c && c.seat) { S.data = { seat: c.seat, agg: c.agg }; S.at = c.at; S.aggMiss = !c.agg; build(); } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(LS) || "null"); if (c && c.seat) { S.data = { seat: c.seat, agg: c.agg, act: c.act || null }; S.at = c.at; S.aggMiss = !c.agg; build(); } } catch (e) {}
   draw(); load(); ckPull(); }
 </script>
 </body>
