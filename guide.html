@@ -118,6 +118,8 @@ body.noq #qbox{display:none}
 .ck.on{background:var(--ok);border-color:var(--ok);color:#00304a}
 .ck.big{display:block;width:100%;min-height:46px;font-size:15.5px;margin:0 0 14px}
 .face .ck{position:absolute;right:8px;top:8px;min-height:32px;padding:0 10px;box-shadow:0 2px 10px rgba(0,0,60,.5)}
+.mates li[data-ck]{cursor:pointer;min-height:40px;align-items:center}.mates li.in{background:rgba(126,226,180,.12)}.mates li.in i{color:var(--ok)}
+.card.in{border-color:var(--ok)}.hitrow{display:flex;align-items:center}.hitrow .hit{flex:1;min-width:0}.hitrow .ck{margin:0 12px 0 0;min-height:44px;padding:0 14px;font-size:14px}
 .gl li.in b,.mates li.in span{color:var(--ok)}.mates li.in span::after{content:" ✓"}
 .face.in{border-color:var(--ok)}
 .rt{display:block;width:100%;max-width:420px;margin:0 auto 10px}.rt text{font-family:inherit}.rt [data-ck]{cursor:pointer}
@@ -282,7 +284,7 @@ function suggest(day, p) { const ts = S.seat[day].tables.filter((t) => t.theme &
 }
 function mapHtml(day, on, cands, go) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1), ons = Array.isArray(on) ? on : on ? [on] : [];
   return `<div class="map"><div class="stage">STAGE</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${ons.includes(t) ? "on" : cands && cands.includes(t) ? "cand" : t.head ? "hd" : ""}"${go ? ` data-go="${esc(t.raw)}"` : ""}>${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">위가 무대 · 아래가 입구</div></div>`; }
-function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}"><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
+function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}" role="button" data-ck="${esc(splitN(s.n)[0])}" data-ckt="${esc(t.raw)}"><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
 // 테이블 손님을 한 줄씩 자세히: 자리 번호 · 사진(주요 참석자) · 이름 · 소속 · 등급
 function guestHtml(t, me, two) { return `<ul class="gl${two ? " two" : ""}">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; if (!s) return `<li class="emp"><i>${k}</i><div><b>빈자리</b></div></li>`;
   const ns = splitN(s.n), kp = keyOf[norm(ns[0])], a = (S.aggOf || {})[norm(ns[0])], g = a && /^(VVIP|VIP|Special)/.test(a.g) ? a.g.replace(/_/g, " ") : "";
@@ -311,7 +313,7 @@ function draw() {
   if (S.mode === "me") { drawMe(out); return; }
   if (!T.tables.length) { out.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 ${d.label} 표를 찾지 못했어요.</div>`; return; }
   if (!q) { // 검색어가 없으면 테이블별 보기
-    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다. · 참석 체크 ${T.tables.reduce((n, t) => n + ckCnt(t, day), 0)}/${T.tables.reduce((n, t) => n + t.cnt, 0)}명</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
+    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다. 오신 분은 이름을 눌러 체크하세요. · 참석 체크 ${T.tables.reduce((n, t) => n + ckCnt(t, day), 0)}/${T.tables.reduce((n, t) => n + t.cnt, 0)}명</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
       T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard${t.head ? " head" : ""}" id="t-${esc(t.raw)}">${tHead(t)}${matesHtml(t)}${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
     return; }
   const P = people(day), c = isCho(q);
@@ -330,9 +332,9 @@ function draw() {
       se && se.length ? `<span class="tag ok">${esc(se.join(" · "))}</span>` : se && p.kind === "none" ? `<span class="tag bad">${d.label} 참석 명단에 없음</span>` : "",
       p.g && /^(VVIP|VIP|Special)/.test(p.g) ? `<span class="tag">${esc(p.g.replace(/_/g, " "))}</span>` : /^동행/.test(p.g) ? `<span class="tag gray">${esc(p.g)}</span>` : ""].join("");
     let more = "";
-    if (open) { more = `<div class="more">` + (p.kind !== "staff" ? ckBtn(day, p.n, p.t ? p.t.raw : "", "big") : "") + (p.t ? roundSvg(p.t, day) : "") + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${guestHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
+    if (open) { more = `<div class="more">` + (p.t ? roundSvg(p.t, day) : "") + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${guestHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
       : `<h4>안내할 테이블 — ${esc(sg.why)}${p.g ? " (" + esc(p.g.split("·").slice(0, 2).join("·").trim()) + ")" : ""}</h4>` + (sg.list.length ? `<div class="sug">${sg.list.map((t) => `<button type="button" data-t="${esc(t.raw)}"><b>${tLabel(t)}</b><span>${esc(t.theme)}${t.staff ? ` · 담당 ${esc(t.staff)}` : ""}</span><em class="${t.cnt >= 8 ? "full" : ""}">${t.cnt >= 8 ? "자리 없음" : "빈자리 " + (8 - t.cnt)}</em></button>`).join("")}</div><h4>위치</h4>${mapHtml(day, null, sg.list)}` : `<p class="hint">맞는 주제 테이블을 찾지 못했어요. 운영 본부에 확인해 주세요.</p>`)) + `</div>`; }
-    return `<div class="card"><button class="hit" type="button" data-open="${esc(id)}" aria-expanded="${open}">${box}${imgOf(p.n) ? `<img class="ph" src="${imgOf(p.n)}" alt="" loading="lazy">` : ""}<div class="who"><h3>${esc(p.n)}</h3><p>${esc(p.o || "")}</p><div class="tags">${tags}</div></div></button>${more}</div>`; }).join("") +
+    return `<div class="card${p.kind !== "staff" && isCk(day, p.n) ? " in" : ""}"><div class="hitrow"><button class="hit" type="button" data-open="${esc(id)}" aria-expanded="${open}">${box}${imgOf(p.n) ? `<img class="ph" src="${imgOf(p.n)}" alt="" loading="lazy">` : ""}<div class="who"><h3>${esc(p.n)}</h3><p>${esc(p.o || "")}</p><div class="tags">${tags}</div></div></button>${p.kind !== "staff" ? ckBtn(day, p.n, p.t ? p.t.raw : "") : ""}</div>${more}</div>`; }).join("") +
     (res.length > shown.length ? `<div class="empty">${res.length}명 중 40명만 보여요. 검색어를 더 넣어 주세요.</div>` : "") +
     other.filter(() => res.every((p) => p.kind === "none")).map(([x, xs]) => `<div class="card tcard"><div class="hd"><span class="tag gray">참고 · ${x.label} 자리</span></div>${xs.slice(0, 6).map((p) => `<div style="font-size:15px;margin:2px 0"><b>${esc(p.n)}</b> · ${tLabel(p.t)} 테이블</div>`).join("")}</div>`).join("");
 }
