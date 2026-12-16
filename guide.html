@@ -93,6 +93,7 @@ body.noq #qbox{display:none}
 .map .row span.x{visibility:hidden}
 .map .row span.on{background:linear-gradient(160deg,#5fd0d6,#8fb6ea);border-color:#fff;color:#00005a;font-weight:800;box-shadow:0 0 0 4px rgba(148,207,221,.3),0 0 18px rgba(148,207,221,.7)}
 .map .row span.cand{background:rgba(245,221,133,.18);border-color:var(--gold);color:var(--gold)}
+.plan{background:rgba(0,0,80,.62);border:1px solid var(--line);border-radius:14px;overflow:auto;-webkit-overflow-scrolling:touch;max-height:82vh}.plan svg{display:block;margin:0 auto}.plan.fit svg{width:100%;height:auto}.planbtn{background:none;border:1px solid var(--line);color:var(--cy);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;margin:0 0 8px 4px}
 .map .foot{font-size:10.5px;color:#8f97d6;text-align:center;margin-top:8px;letter-spacing:.04em}
 .sec{font-size:15px;font-weight:800;margin:24px 4px 10px;background:var(--ggold);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
 .tcard{padding:14px 16px;scroll-margin-top:215px}
@@ -300,6 +301,19 @@ function suggest(day, p) { const ts = S.seat[day].tables.filter((t) => t.theme &
 }
 function mapHtml(day, on, cands, go) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1), ons = Array.isArray(on) ? on : on ? [on] : [];
   return `<div class="map"><div class="stage">STAGE</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${ons.includes(t) ? "on" : cands && cands.includes(t) ? "cand" : t.head ? "hd" : ""}"${go ? ` data-go="${esc(t.raw)}"` : ""}>${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">위가 무대 · 아래가 입구</div></div>`; }
+// 이름이 붙은 전체 도면(본 사이트 자리배치 그림과 같은 모양): 시트 자리 그대로, 테이블을 누르면 그 테이블 명단으로
+function planSvg(day) { const rows = S.seat[day].rows, CW = 300, RH = 300, X0 = 190, Y0 = 230, nc = Math.max(...rows.map((r) => r.length), 1), W = X0 * 2 + CW * (nc - 1), H = Y0 + RH * (rows.length - 1) + 200;
+  const wrap = (x, n) => { const a = [...x], o = []; if (a.length > n && /^[\x20-\u024f]+$/.test(x) && x.includes(" ")) { const w = x.split(" "), h = Math.ceil(w.length / 2); return [w.slice(0, h).join(" "), w.slice(h).join(" ")].map((v) => ([...v].length > 20 ? [...v].slice(0, 19).join("") + "…" : v)); } for (let i = 0; i < a.length && o.length < 2; i += n) o.push(a.slice(i, i + n).join("")); if (a.length > n * 2) o[1] = o[1].slice(0, -1) + "…"; return o; };
+  const g = rows.map((r, ri) => r.map((t, ci) => { if (!t) return ""; const cx = X0 + CW * (ci + (/^(27|28)$/.test(t.raw) ? 0.5 : 0)), cy = Y0 + RH * ri, col = t.head ? "#f5dd85" : "#94cfdd";
+    const seats = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k], a = SEAT_ANG[k - 1] * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), x = +(cx + 50 * c).toFixed(1), y = +(cy + 50 * sn).toFixed(1);
+      if (!s) return `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="rgba(143,151,214,.55)" stroke-dasharray="2 2"/><text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8" fill="#7d7ed0">${k}</text>`;
+      const ns = splitN(s.n), inn = ns.some((n) => isCk(day, n)), nm = wrap(s.n, 12), og = s.o && s.o !== "명단에 없음" ? wrap(s.o, 11) : [], L = nm.map((v) => [v, 1]).concat(og.map((v) => [v, 0]));
+      const anc = c > 0.3 ? "start" : c < -0.3 ? "end" : "middle", tx = x + (c > 0.3 ? 12 : c < -0.3 ? -12 : 0), hh = nm.length * 16 + og.length * 11; let ty = sn < -0.8 ? y - 12 - hh + 13 : sn > 0.8 ? y + 24 : y - hh / 2 + 13 + (sn > 0.3 ? 12 : sn < -0.3 ? -12 : 0);
+      const tx2 = L.map(([v, b]) => { const o = `<text x="${tx}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="${b ? 15 : 9.5}" font-weight="${b ? 800 : 500}" fill="${b ? (inn ? "#7ee2b4" : "#fff") : "#aab2e6"}">${esc(v)}</text>`; ty += b ? 16 : 11; return o; }).join("");
+      return `<circle cx="${x}" cy="${y}" r="7" fill="${inn ? "#7ee2b4" : k === 1 ? col : "#4f5bff"}"/><text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${inn || k === 1 ? "#00005a" : "#fff"}">${k}</text>${tx2}`; }).join("");
+    const top = t.seats[8], th = t.theme || t.host, ly = cy - 50 - 12 - (top ? wrap(top.n, 12).length * 16 + (top.o && top.o !== "명단에 없음" ? wrap(top.o, 11).length * 11 : 0) : 0) - 12, tw = th ? Math.min([...th].length * 11.5 + 18, 250) : 0;
+    return `<g data-go="${esc(t.raw)}" style="cursor:pointer">${th ? `<rect x="${cx - tw / 2}" y="${ly - 13}" width="${tw}" height="18" rx="9" fill="#2b4f8b"/><text x="${cx}" y="${ly}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f5dd85">${esc([...th].slice(0, 20).join(""))}</text>` : ""}<circle cx="${cx}" cy="${cy}" r="30" fill="${t.head ? "rgba(245,221,133,.14)" : "rgba(148,207,221,.1)"}" stroke="${col}" stroke-width="2"/><text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="17" font-weight="800" fill="${col}">${esc(t.id)}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#aab2e6">${t.cnt}/8</text>${seats}</g>`; }).join("")).join("");
+  return `<button type="button" class="planbtn" data-fit="1">${S.fit ? "크게 보기" : "한눈에 보기"}</button><div class="plan${S.fit ? " fit" : ""}"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="이름이 보이는 전체 자리 도면"><rect x="${W / 2 - 170}" y="24" width="340" height="44" rx="4" fill="#2b4f8b"/><text x="${W / 2}" y="52" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" letter-spacing="4">STAGE</text>${g}<text x="${W / 2}" y="${H - 18}" text-anchor="middle" font-size="12" fill="#8f97d6">▲ 입구 (Lobby)</text></svg></div>`; }
 const wasH = (s) => (s && s.was ? `<s class="was">${esc(s.was)}</s> → ` : "");
 function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}" role="button" data-ck="${esc(splitN(s.n)[0])}" data-ckt="${esc(t.raw)}"><i>${k}</i><span>${wasH(s)}${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리${(t.gone || [])[k] ? ` <s class="was">${esc(t.gone[k])}</s>` : ""}</span></li>`; }).join("")}</ul>`; }
 // 테이블 손님을 한 줄씩 자세히: 자리 번호 · 사진(주요 참석자) · 이름 · 소속 · 등급
@@ -330,7 +344,7 @@ function draw() {
   if (S.mode === "me") { drawMe(out); return; }
   if (!T.tables.length) { out.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 ${d.label} 표를 찾지 못했어요.</div>`; return; }
   if (!q) { // 검색어가 없으면 테이블별 보기
-    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다. 오신 분은 이름을 눌러 체크하세요. · 참석 체크 ${T.tables.reduce((n, t) => n + ckCnt(t, day), 0)}/${T.tables.reduce((n, t) => n + t.cnt, 0)}명</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
+    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다. 오신 분은 이름을 눌러 체크하세요. · 참석 체크 ${T.tables.reduce((n, t) => n + ckCnt(t, day), 0)}/${T.tables.reduce((n, t) => n + t.cnt, 0)}명</p>` + mapHtml(day, null, null, true) + `<div class="sec">전체 자리 도면</div><p class="hint">시트 자리 그대로예요. 옆으로 밀어서 보고, 테이블을 누르면 그 테이블 명단으로 갑니다.</p>` + planSvg(day) + `<div class="sec">테이블별 명단</div>` +
       T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard${t.head ? " head" : ""}" id="t-${esc(t.raw)}">${tHead(t)}<div class="rtrow">${roundSvg(t, day)}${matesHtml(t)}</div>${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
     return; }
   const P = people(day), c = isCho(q);
@@ -381,6 +395,7 @@ document.addEventListener("click", (e) => { const c = (s) => e.target.closest(s)
   const ck = c("[data-ck]"); if (ck) { e.preventDefault(); ckToggle(S.day, ck.dataset.ck, ck.dataset.ckt); return; }
   const md = c("[data-mode]"); if (md) { S.mode = md.dataset.mode; S.open = ""; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); draw(); window.scrollTo(0, 0); return; }
   const mb = c("[data-me]"); if (mb) { S.me = mb.dataset.me; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); try { localStorage.setItem(LS_ME, S.me); } catch (x) {} draw(); window.scrollTo(0, 0); return; }
+  if (c("[data-fit]")) { S.fit = !S.fit; draw(); return; }
   const go = c("[data-go]"); if (go) { const el = document.getElementById("t-" + go.dataset.go); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
   const fl = c("[data-fld]"); if (fl) { S.fld = fl.dataset.fld; S.open = ""; draw(); return; }
   const dy = c("[data-day]"); if (dy) { S.day = dy.dataset.day; S.open = ""; draw(); return; }
