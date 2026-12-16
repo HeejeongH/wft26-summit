@@ -113,6 +113,15 @@ body.noq #qbox{display:none}
 .face .nopic{width:100%;aspect-ratio:4/5;background:#1a1f8f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.face .nopic b{font-size:44px;color:#8fb6ea;font-weight:800}.face .nopic span{font-size:11.5px;color:#f5dd85;border:1px solid rgba(245,221,133,.5);border-radius:99px;padding:2px 9px}.face.open .nopic{width:42%}
 .fth{display:flex;align-items:baseline;gap:6px;margin:20px 2px 10px;font-size:15px;font-weight:700;color:#d5d9f5;border-bottom:1px solid var(--line);padding-bottom:8px}.fth:first-of-type{margin-top:4px}.fth b{font-size:22px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.fth.head b{background:none;color:#f5dd85}.fth small{font-size:12.5px;color:var(--muted);font-weight:600;margin-left:4px}.fth em{font-style:normal;font-size:12px;color:#8f97d6;margin-left:auto;font-weight:600}
 .face .fb{padding:10px 12px 13px}
+/* 12.16 희정 「참석했으면 참석 체크」「동그라미 전체 그림도 테이블별로」 */
+.ck{flex:0 0 auto;border:1.5px solid var(--line);background:rgba(0,0,60,.55);color:#d5d9f5;border-radius:999px;padding:0 12px;min-height:36px;font-size:13px;font-weight:800;white-space:nowrap;margin-left:auto}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#00304a}
+.ck.big{display:block;width:100%;min-height:46px;font-size:15.5px;margin:0 0 14px}
+.face .ck{position:absolute;right:8px;top:8px;min-height:32px;padding:0 10px;box-shadow:0 2px 10px rgba(0,0,60,.5)}
+.gl li.in b,.mates li.in span{color:var(--ok)}.mates li.in span::after{content:" ✓"}
+.face.in{border-color:var(--ok)}
+.rt{display:block;width:100%;max-width:420px;margin:0 auto 10px}.rt text{font-family:inherit}.rt [data-ck]{cursor:pointer}
+.cnt{font-style:normal;font-size:12.5px;font-weight:800;color:var(--ok);margin-left:auto}
 .face h3{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;word-break:keep-all}
 .face p{margin:3px 0 0;font-size:12.5px;color:var(--muted);word-break:keep-all;line-height:1.35}
 .face .seat{position:absolute;left:8px;top:8px;background:linear-gradient(160deg,#5a66ff,#2a31c4);color:#fff;border-radius:6px;padding:3px 10px;font-size:13.5px;font-weight:800;letter-spacing:-.02em;box-shadow:0 2px 10px rgba(0,0,60,.5)}
@@ -213,6 +222,25 @@ const WEB = {}; Object.entries(window.WEB_PHOTOS || {}).forEach(([n, v]) => { WE
 const bare = (n) => norm(String(n).replace(/[*＊]/g, ""));
 const imgOf = (n) => { const k = keyOf[bare(n)] || WEB[bare(n)]; return k ? IMG + k.img : ""; };
 // 12.15 희정: 사진 탭은 앞 테이블 전원(15일 전체, 16일 H1·H2·1~6번, 17일 H1·H2·1번)
+// 참석 체크: 날짜|이름 → 체크한 시각. 이 휴대폰(localStorage)에 두고, CHECK_API(시트에 쓰는 웹 앱 주소)가 있으면 모든 안내자가 같이 봄
+const CHECK_API = "";
+const LS_CK = "wft26-guide-ck"; let CK = {}; try { CK = JSON.parse(localStorage.getItem(LS_CK) || "{}") || {}; } catch (e) {}
+const ckKey = (day, n) => day + "|" + bare(n), isCk = (day, n) => !!CK[ckKey(day, n)];
+const ckSave = () => { try { localStorage.setItem(LS_CK, JSON.stringify(CK)); } catch (e) {} };
+const ckCnt = (t, day) => t.seats.filter((s) => s && splitN(s.n).some((n) => isCk(day, n))).length;
+async function ckPull() { if (!CHECK_API) return; try { const j = await (await fetch(CHECK_API + "?_=" + Date.now())).json(); if (j && j.ok && j.ck) { CK = j.ck; ckSave(); S.ckAt = Date.now(); S.ckErr = false; draw(); } } catch (e) { S.ckErr = true; drawInfo(); } }
+function ckToggle(day, n, tb) { const k = ckKey(day, n), on = !CK[k]; if (on) CK[k] = Date.now(); else delete CK[k]; ckSave(); draw();
+  if (CHECK_API) fetch(CHECK_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: k, day, name: String(n).replace(/[*＊]/g, "").trim(), table: tb || "", on, by: S.me || "" }) }).then((r) => r.json()).then((j) => { if (j && j.ok && j.ck) { CK = j.ck; ckSave(); S.ckErr = false; draw(); } else throw 0; }).catch(() => { S.ckErr = true; drawInfo(); }); }
+const ckBtn = (day, n, tb, cls) => `<button type="button" class="ck${cls ? " " + cls : ""}${isCk(day, n) ? " on" : ""}" data-ck="${esc(n)}" data-ckt="${esc(tb || "")}">${isCk(day, n) ? "✓ 참석" : "참석 체크"}</button>`;
+// 원형 테이블 그림: 무대가 위, 1번이 무대를 바라보는 앞자리(아래), 8번이 호스트석(위). 자리 동그라미를 누르면 참석 체크
+const SEAT_ANG = [90, 45, 135, 0, 180, -45, -135, -90];
+function roundSvg(t, day) { const cx = 180, cy = 150, R = 58, SR = 98, cut = (x) => ([...x].length > 9 ? [...x].slice(0, 8).join("") + "…" : x);
+  const seats = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k], a = SEAT_ANG[k - 1] * Math.PI / 180, x = cx + SR * Math.cos(a), y = cy + SR * Math.sin(a) * 0.92;
+    if (!s) return `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#5a60b0" stroke-dasharray="3 3"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#5a60b0">${k}</text>`;
+    const n0 = splitN(s.n)[0].replace(/[*＊]/g, ""), on = splitN(s.n).some((n) => isCk(day, n)), ws = /^[\x00-\x7f]+$/.test(n0) && n0.includes(" ") ? n0.split(" ") : null;
+    const l1 = ws ? cut(ws.slice(0, Math.ceil(ws.length / 2)).join(" ")) : cut(n0), l2 = ws ? cut(ws.slice(Math.ceil(ws.length / 2)).join(" ")) : "";
+    return `<g data-ck="${esc(splitN(s.n)[0])}" data-ckt="${esc(t.raw)}"><circle cx="${x}" cy="${y}" r="15" fill="${on ? "#7ee2b4" : "#2b4f8b"}" stroke="${on ? "#7ee2b4" : "#94cfdd"}" stroke-width="1.5"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="13" font-weight="800" fill="${on ? "#00304a" : "#fff"}">${on ? "✓" : k}</text><text x="${x}" y="${y + 28}" text-anchor="middle" font-size="${ws ? 9.5 : 11.5}" font-weight="700" fill="${on ? "#7ee2b4" : "#fff"}">${esc(l1)}${l2 ? `<tspan x="${x}" dy="10.5">${esc(l2)}</tspan>` : ""}</text></g>`; }).join("");
+  return `<svg class="rt" viewBox="0 0 360 300" role="img" aria-label="${tLabel(t)} 테이블 자리 그림"><rect x="120" y="2" width="120" height="16" rx="3" fill="#2b4f8b"/><text x="180" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" letter-spacing="2">▲ STAGE</text><circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(148,207,221,.1)" stroke="${t.head ? "#f5dd85" : "#94cfdd"}" stroke-width="2"/><text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="30" font-weight="800" fill="${t.head ? "#f5dd85" : "#94cfdd"}">${tLabel(t)}</text><text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7ee2b4">참석 ${ckCnt(t, day)}/${t.cnt}</text>${seats}</svg>`; }
 const FRONT = { "16": ["H1", "H2", "1", "2", "3", "4", "5", "6"], "17": ["H1", "H2", "1"] };
 async function getText(url) { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const t = await r.text(); if (/^\s*</.test(t)) throw new Error("html"); return t; }
 async function load() {
@@ -254,12 +282,12 @@ function suggest(day, p) { const ts = S.seat[day].tables.filter((t) => t.theme &
 }
 function mapHtml(day, on, cands, go) { const rows = S.seat[day].rows, n = Math.max(...rows.map((r) => r.length), 1), ons = Array.isArray(on) ? on : on ? [on] : [];
   return `<div class="map"><div class="stage">STAGE</div>${rows.map((r) => `<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => { const t = r[i]; return t ? `<span class="${ons.includes(t) ? "on" : cands && cands.includes(t) ? "cand" : t.head ? "hd" : ""}"${go ? ` data-go="${esc(t.raw)}"` : ""}>${esc(t.id)}</span>` : `<span class="x">·</span>`; }).join("")}</div>`).join("")}<div class="foot">위가 무대 · 아래가 입구</div></div>`; }
-function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? ' class="me"' : ""}><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
+function matesHtml(t, me) { return `<ul class="mates">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; return s ? `<li class="${me && splitN(s.n).some((n) => norm(n) === norm(me)) ? "me" : ""}${splitN(s.n).some((n) => isCk(S.day, n)) ? " in" : ""}"><i>${k}</i><span>${esc(s.n)}</span></li>` : `<li class="emp"><i>${k}</i><span>빈자리</span></li>`; }).join("")}</ul>`; }
 // 테이블 손님을 한 줄씩 자세히: 자리 번호 · 사진(주요 참석자) · 이름 · 소속 · 등급
 function guestHtml(t, me, two) { return `<ul class="gl${two ? " two" : ""}">${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const s = t.seats[k]; if (!s) return `<li class="emp"><i>${k}</i><div><b>빈자리</b></div></li>`;
   const ns = splitN(s.n), kp = keyOf[norm(ns[0])], a = (S.aggOf || {})[norm(ns[0])], g = a && /^(VVIP|VIP|Special)/.test(a.g) ? a.g.replace(/_/g, " ") : "";
-  return `<li${me && ns.some((n) => norm(n) === norm(me)) ? ' class="me"' : ""}><i>${k}</i>${imgOf(ns[0]) ? `<img src="${imgOf(ns[0])}" alt="" loading="lazy">` : `<span class="av">${esc([...ns[0]][0] || "")}</span>`}<div><b>${esc(s.n)}</b><small>${esc(s.o || (a ? a.o : ""))}</small></div>${g ? `<em class="${/VVIP/.test(g) ? "vv" : ""}">${esc(g)}</em>` : ""}</li>`; }).join("")}</ul>`; }
-const tHead = (t) => `<div class="hd"><b>${tLabel(t)}</b>${t.theme ? `<span class="tag th">${esc(t.theme)}</span>` : ""}${t.host ? `<span class="tag gray">호스트 ${esc(t.host)}</span>` : ""}${t.staff ? `<span class="tag gray">담당 ${esc(t.staff)}</span>` : ""}<em>${t.cnt}/8</em></div>`;
+  return `<li class="${me && ns.some((n) => norm(n) === norm(me)) ? "me" : ""}${isCk(S.day, ns[0]) ? " in" : ""}"><i>${k}</i>${imgOf(ns[0]) ? `<img src="${imgOf(ns[0])}" alt="" loading="lazy">` : `<span class="av">${esc([...ns[0]][0] || "")}</span>`}<div><b>${esc(s.n)}</b><small>${esc(s.o || (a ? a.o : ""))}</small></div>${g ? `<em class="${/VVIP/.test(g) ? "vv" : ""}">${esc(g)}</em>` : ""}${ckBtn(S.day, ns[0], t.raw)}</li>`; }).join("")}</ul>`; }
+const tHead = (t) => `<div class="hd"><b>${tLabel(t)}</b>${t.theme ? `<span class="tag th">${esc(t.theme)}</span>` : ""}${t.host ? `<span class="tag gray">호스트 ${esc(t.host)}</span>` : ""}${t.staff ? `<span class="tag gray">담당 ${esc(t.staff)}</span>` : ""}<em>${t.cnt}/8</em><span class="cnt">참석 ${ckCnt(t, S.day)}/${t.cnt}</span></div>`;
 // 담당자(테이블 머리 줄의 담당 실무자·호스트)별 테이블
 const mine = (t, me) => splitN(t.staff).concat(t.host ? [t.host] : []).some((n) => norm(n) === norm(me));
 function staffAll() { const A = {}; DAYS.forEach((d) => S.seat[d.k].tables.forEach((t) => splitN(t.staff).concat(t.host ? [t.host] : []).forEach((n) => { const k = norm(n); if (!k) return; (A[k] = A[k] || { n, d: {} }); (A[k].d[d.k] = A[k].d[d.k] || []).push(t); }))); return A; }
@@ -270,7 +298,7 @@ function drawMe(out) { const day = S.day, d = DAYS.find((x) => x.k === day), A =
   const ts = (me.d[day] || []).slice().sort((a, b) => tKey(a) - tKey(b)), cnt = ts.reduce((n, t) => n + t.cnt, 0);
   const oth = DAYS.filter((x) => x.k !== day && (me.d[x.k] || []).length).map((x) => `${x.label} ${me.d[x.k].map(tLabel).join(" · ")}`).join(" / ");
   out.innerHTML = `<div class="mebar"><div><b>${esc(me.n)}</b> 님 담당<small>${d.label} ${ts.length ? `${ts.map(tLabel).join(" · ")} 테이블 · 손님 ${cnt}명` : "담당 테이블 없음"}${oth ? `<br>${esc(oth)}` : ""}</small></div><button type="button" data-me="">바꾸기</button></div>` +
-    (ts.length ? mapHtml(day, ts) + ts.map((t) => `<div class="card tcard${t.head ? " head" : ""}" style="margin-top:10px">${tHead(t)}${guestHtml(t, me.n, true)}${t.note ? `<div class="tag bad" style="white-space:normal;margin-top:6px">※ ${esc(t.note)}</div>` : ""}</div>`).join("") : `<div class="empty">${d.label}에는 맡은 테이블이 없어요.<br><span style="font-size:13px">위에서 다른 날을 눌러 보세요.</span></div>`); }
+    (ts.length ? mapHtml(day, ts) + ts.map((t) => `<div class="card tcard${t.head ? " head" : ""}" style="margin-top:10px">${tHead(t)}${roundSvg(t, day)}${guestHtml(t, me.n, true)}${t.note ? `<div class="tag bad" style="white-space:normal;margin-top:6px">※ ${esc(t.note)}</div>` : ""}</div>`).join("") : `<div class="empty">${d.label}에는 맡은 테이블이 없어요.<br><span style="font-size:13px">위에서 다른 날을 눌러 보세요.</span></div>`); }
 const tLabel = (t) => esc(t.id) + (/^\d+$/.test(t.id) ? "번" : "");
 function draw() {
   drawDays(); drawInfo(); const out = $("out");
@@ -283,7 +311,7 @@ function draw() {
   if (S.mode === "me") { drawMe(out); return; }
   if (!T.tables.length) { out.innerHTML = `<div class="empty">시트 「자리배치」 탭에서 ${d.label} 표를 찾지 못했어요.</div>`; return; }
   if (!q) { // 검색어가 없으면 테이블별 보기
-    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다.</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
+    out.innerHTML = `<p class="hint">${d.label} 테이블 ${T.tables.length}개 · 번호를 누르면 그 테이블 명단으로 갑니다. · 참석 체크 ${T.tables.reduce((n, t) => n + ckCnt(t, day), 0)}/${T.tables.reduce((n, t) => n + t.cnt, 0)}명</p>` + mapHtml(day, null, null, true) + `<div class="sec">테이블별 명단</div>` +
       T.tables.slice().sort((a, b) => tKey(a) - tKey(b)).map((t) => `<div class="card tcard${t.head ? " head" : ""}" id="t-${esc(t.raw)}">${tHead(t)}${matesHtml(t)}${t.note ? `<div class="tag bad" style="white-space:normal">※ ${esc(t.note)}</div>` : ""}</div>`).join("");
     return; }
   const P = people(day), c = isCho(q);
@@ -302,7 +330,7 @@ function draw() {
       se && se.length ? `<span class="tag ok">${esc(se.join(" · "))}</span>` : se && p.kind === "none" ? `<span class="tag bad">${d.label} 참석 명단에 없음</span>` : "",
       p.g && /^(VVIP|VIP|Special)/.test(p.g) ? `<span class="tag">${esc(p.g.replace(/_/g, " "))}</span>` : /^동행/.test(p.g) ? `<span class="tag gray">${esc(p.g)}</span>` : ""].join("");
     let more = "";
-    if (open) { more = `<div class="more">` + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${guestHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
+    if (open) { more = `<div class="more">` + (p.kind !== "staff" ? ckBtn(day, p.n, p.t ? p.t.raw : "", "big") : "") + (p.t ? roundSvg(p.t, day) : "") + (p.t ? `<h4>${tLabel(p.t)} 테이블 ${p.t.cnt}/8명${p.t.staff ? " · 담당 " + esc(p.t.staff) : ""}</h4>${guestHtml(p.t, p.n)}${p.t.note ? `<div class="tag bad" style="white-space:normal;margin-bottom:10px">※ ${esc(p.t.note)}</div>` : ""}<h4>위치</h4>${mapHtml(day, p.t)}`
       : `<h4>안내할 테이블 — ${esc(sg.why)}${p.g ? " (" + esc(p.g.split("·").slice(0, 2).join("·").trim()) + ")" : ""}</h4>` + (sg.list.length ? `<div class="sug">${sg.list.map((t) => `<button type="button" data-t="${esc(t.raw)}"><b>${tLabel(t)}</b><span>${esc(t.theme)}${t.staff ? ` · 담당 ${esc(t.staff)}` : ""}</span><em class="${t.cnt >= 8 ? "full" : ""}">${t.cnt >= 8 ? "자리 없음" : "빈자리 " + (8 - t.cnt)}</em></button>`).join("")}</div><h4>위치</h4>${mapHtml(day, null, sg.list)}` : `<p class="hint">맞는 주제 테이블을 찾지 못했어요. 운영 본부에 확인해 주세요.</p>`)) + `</div>`; }
     return `<div class="card"><button class="hit" type="button" data-open="${esc(id)}" aria-expanded="${open}">${box}${imgOf(p.n) ? `<img class="ph" src="${imgOf(p.n)}" alt="" loading="lazy">` : ""}<div class="who"><h3>${esc(p.n)}</h3><p>${esc(p.o || "")}</p><div class="tags">${tags}</div></div></button>${more}</div>`; }).join("") +
     (res.length > shown.length ? `<div class="empty">${res.length}명 중 40명만 보여요. 검색어를 더 넣어 주세요.</div>` : "") +
@@ -319,18 +347,19 @@ function drawFaces(out) { const day = S.day, d = DAYS.find((x) => x.k === day), 
   const all = groups.flatMap((x) => x.list), miss = all.filter((k) => !k.pic).length;
   const card = (k) => { const st = seatOf[norm(k.n)], open = S.open === "f|" + k.n;
       const badge = !S.seat ? "" : st ? `<span class="seat${st.t.head ? " head" : ""}">${open ? tLabel(st.t) + " · " : ""}${st.k}번 자리</span>` : "";
-      return `<div class="face${open ? " open" : ""}" role="button" tabindex="0" data-open="f|${esc(k.n)}">${k.pic ? `<img src="${k.pic}" alt="${esc(k.n)} 사진" loading="lazy">` : `<div class="nopic"><b>${esc(k.n.replace(/[^A-Za-z가-힣]/g, "").slice(0, 1))}</b><span>사진 확인 필요</span></div>`}${badge}<div class="fb"><h3>${esc(k.n)}</h3><p>${esc(k.o)}</p>${open && k.bio.length ? `<ul class="bio">${k.bio.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>${open && st ? `<div class="fmore"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted)">${tLabel(st.t)} 테이블 ${st.t.cnt}/8명${st.t.staff ? " · 담당 " + esc(st.t.staff) : ""}</h4>${matesHtml(st.t, k.n)}${mapHtml(day, st.t)}</div>` : ""}</div>`; };
+      return `<div class="face${open ? " open" : ""}${isCk(day, k.n) ? " in" : ""}" role="button" tabindex="0" data-open="f|${esc(k.n)}">${ckBtn(day, k.n, st ? st.t.raw : "")}${k.pic ? `<img src="${k.pic}" alt="${esc(k.n)} 사진" loading="lazy">` : `<div class="nopic"><b>${esc(k.n.replace(/[^A-Za-z가-힣]/g, "").slice(0, 1))}</b><span>사진 확인 필요</span></div>`}${badge}<div class="fb"><h3>${esc(k.n)}</h3><p>${esc(k.o)}</p>${open && k.bio.length ? `<ul class="bio">${k.bio.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>${open && st ? `<div class="fmore"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted)">${tLabel(st.t)} 테이블 ${st.t.cnt}/8명${st.t.staff ? " · 담당 " + esc(st.t.staff) : ""}</h4>${matesHtml(st.t, k.n)}${mapHtml(day, st.t)}</div>` : ""}</div>`; };
   out.innerHTML = `<div class="chips">${[["전체", "전체"]].concat(tabs.map((t) => [t.raw, tLabel(t)])).map(([v, l]) => `<button type="button" data-fld="${esc(v)}" class="${S.fld === v ? "on" : ""}">${l}</button>`).join("")}</div>` +
-    `<p class="hint">${d.label} ${S.fld === "전체" ? (fr ? "앞 테이블 " + tabs.length + "개" : "전체 테이블") : tLabel(tabs.find((t) => t.raw === S.fld)) + " 테이블"} ${all.length}명${miss ? ` · 사진 확인 필요 ${miss}명` : ""} · 사진 위 숫자는 자리 번호예요.</p>` +
-    (groups.length ? groups.map((x) => `<h2 class="fth${x.t.head ? " head" : ""}"><b>${tLabel(x.t)}</b> 테이블${x.t.theme ? `<small>${esc(x.t.theme)}</small>` : ""}<em>${x.t.cnt}/8명</em></h2><div class="faces">${x.list.map(card).join("")}</div>`).join("") : `<div class="empty">${S.seat ? "찾는 분이 없어요. 「자리 찾기」에서 찾아보세요." : "자리 명단을 불러오는 중이에요."}</div>`);
+    `<p class="hint">${d.label} ${S.fld === "전체" ? (fr ? "앞 테이블 " + tabs.length + "개" : "전체 테이블") : tLabel(tabs.find((t) => t.raw === S.fld)) + " 테이블"} ${all.length}명${miss ? ` · 사진 확인 필요 ${miss}명` : ""} · 오신 분은 「참석 체크」나 그림의 자리 동그라미를 눌러 주세요.</p>` +
+    (groups.length ? groups.map((x) => `<h2 class="fth${x.t.head ? " head" : ""}"><b>${tLabel(x.t)}</b> 테이블${x.t.theme ? `<small>${esc(x.t.theme)}</small>` : ""}<em>${x.t.cnt}/8명</em></h2>${roundSvg(x.t, day)}<div class="faces">${x.list.map(card).join("")}</div>`).join("") : `<div class="empty">${S.seat ? "찾는 분이 없어요. 「자리 찾기」에서 찾아보세요." : "자리 명단을 불러오는 중이에요."}</div>`);
 }
 const tKey = (t) => (/^H(\d+)$/.test(t.id) ? +RegExp.$1 / 10 : +t.id + 0.5);
 function drawDays() { $("days").innerHTML = DAYS.map((d) => `<button type="button" data-day="${d.k}" class="${d.k === S.day ? "on" : ""}">${d.label}<small>${d.sub}</small></button>`).join(""); }
 function drawInfo() { const t = S.at ? new Date(S.at) : null, hm = t ? `${t.getMonth() + 1}.${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : "";
-  $("info").innerHTML = (S.loading ? `<span>불러오는 중…</span>` : hm ? `<span>${hm}에 받은 명단 · 시트를 고친 뒤 반영까지 몇 분 걸릴 수 있어요</span>` : "") + (S.err ? `<span class="err">${esc(S.err)}</span>` : "") + (S.aggMiss && !S.loading ? `<span class="err">참석 명단을 못 읽어 자리 있는 사람만 찾을 수 있어요.</span>` : "");
+  $("info").innerHTML = (S.loading ? `<span>불러오는 중…</span>` : hm ? `<span>${hm}에 받은 명단 · 시트를 고친 뒤 반영까지 몇 분 걸릴 수 있어요</span>` : "") + (S.err ? `<span class="err">${esc(S.err)}</span>` : "") + (S.aggMiss && !S.loading ? `<span class="err">참석 명단을 못 읽어 자리 있는 사람만 찾을 수 있어요.</span>` : "") + (!CHECK_API ? `<span>참석 체크는 이 휴대폰에만 저장돼요</span>` : S.ckErr ? `<span class="err">참석 체크를 시트에 못 보냈어요. 「새로 불러오기」를 눌러 주세요.</span>` : `<span>참석 체크는 모든 안내자에게 같이 보여요</span>`);
   $("reload").textContent = S.loading ? "불러오는 중…" : "새로 불러오기"; $("reload").disabled = S.loading; }
 
 document.addEventListener("click", (e) => { const c = (s) => e.target.closest(s);
+  const ck = c("[data-ck]"); if (ck) { e.preventDefault(); ckToggle(S.day, ck.dataset.ck, ck.dataset.ckt); return; }
   const md = c("[data-mode]"); if (md) { S.mode = md.dataset.mode; S.open = ""; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); draw(); window.scrollTo(0, 0); return; }
   const mb = c("[data-me]"); if (mb) { S.me = mb.dataset.me; S.q = ""; $("q").value = ""; $("qbox").classList.remove("has"); try { localStorage.setItem(LS_ME, S.me); } catch (x) {} draw(); window.scrollTo(0, 0); return; }
   const go = c("[data-go]"); if (go) { const el = document.getElementById("t-" + go.dataset.go); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
@@ -339,7 +368,7 @@ document.addEventListener("click", (e) => { const c = (s) => e.target.closest(s)
   const o = c("[data-open]"); if (o) { S.open = S.open === o.dataset.open ? "" : o.dataset.open; draw(); if (S.mode === "face" && S.open) { const el = document.querySelector(".face.open"); if (el) el.scrollIntoView({ block: "nearest" }); } return; }
   const t = c("[data-t]"); if (t) { /* 추천 테이블을 누르면 그 테이블 명단 보기 */ const tb = S.seat[S.day].tables.find((x) => x.raw === t.dataset.t); if (tb) { const el = t.parentNode.querySelector(".peek"); if (el) el.remove(); const dv = document.createElement("div"); dv.className = "peek"; dv.style.cssText = "padding:6px 2px 2px"; dv.innerHTML = matesHtml(tb); t.after(dv); } return; }
   if (c("#clr")) { $("q").value = ""; S.q = ""; S.open = ""; $("qbox").classList.remove("has"); draw(); $("q").focus(); return; }
-  if (c("#reload")) load(); });
+  if (c("#reload")) { load(); ckPull(); } });
 $("q").addEventListener("input", (e) => { S.q = e.target.value; S.open = ""; $("qbox").classList.toggle("has", !!S.q); draw(); window.scrollTo(0, 0); });
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
@@ -347,7 +376,7 @@ $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur
 { const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), hs = (location.hash || "").replace("#", "").split(/[,&]/), h = hs.find((x) => /^\d\d$/.test(x)) || ""; if (hs.includes("face")) S.mode = "face"; try { S.me = localStorage.getItem(LS_ME) || ""; } catch (e) {} if (hs.includes("me") || (S.me && !hs.includes("find") && !hs.includes("face"))) S.mode = "me";
   S.day = DAYS.some((d) => d.k === h) ? h : (DAYS.find((d) => d.date === kst) || (kst > DAYS[2].date ? DAYS[2] : DAYS[0])).k;
   try { const c = JSON.parse(localStorage.getItem(LS) || "null"); if (c && c.seat) { S.data = { seat: c.seat, agg: c.agg }; S.at = c.at; S.aggMiss = !c.agg; build(); } } catch (e) {}
-  draw(); load(); }
+  draw(); load(); ckPull(); }
 </script>
 </body>
 </html>
