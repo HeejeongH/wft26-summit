@@ -23,6 +23,7 @@ MODEL = os.environ.get("COVERAGE_MODEL", "claude-sonnet-5-5")
 MAX_SEARCHES = int(os.environ.get("COVERAGE_MAX_SEARCHES", "8"))
 STAGES = {"pre", "open", "day2", "wrap"}
 EXCLUDE = re.compile(r"컨펙스|ConfEx|킨텍스|KINTEX", re.I)
+PORTAL = re.compile(r"news\.nate\.com|msn\.com|news\.naver\.com|v\.daum\.net", re.I)  # 포털 재게재는 원문 매체로만
 
 
 def tkey(outlet, title):
@@ -126,6 +127,8 @@ def main():
         url, title = str(r.get("url", "")).strip(), str(r.get("title", "")).strip()
         outlet = str(r.get("outlet", "")).strip()[:40] or "기타"
         if not url.startswith("http") or not title or EXCLUDE.search(title):
+            continue
+        if PORTAL.search(url):
             continue
         if norm(url) not in result_urls:  # 검색 결과에 없던 주소는 받지 않음
             print("건너뜀(검색 결과에 없는 주소):", url, file=sys.stderr)
