@@ -168,7 +168,7 @@ if(window.parent!==window){
 
 const hasClaude=typeof window.claude!=="undefined"&&window.claude&&typeof window.claude.use==="function";
 
-/* 깃허브 페이지: 깃허브가 2시간마다 뉴스를 검색해 assets/press/coverage.json 에 쌓아 둠(.github/workflows/coverage.yml).
+/* 깃허브 페이지: 깃허브 Actions가 하루 4번 Claude API 웹 검색으로 assets/press/coverage.json 에 쌓아 둠(.github/workflows/coverage.yml).
    ‘새 기사 불러오기’는 그 파일의 최신본을 읽어 목록에 더함. */
 const COV_URLS=["https://raw.githubusercontent.com/heejeongh/wft26-summit/main/assets/press/coverage.json","assets/press/coverage.json"];
 const fmtKST=iso=>{const t=new Date(iso);return isNaN(t)?"":t.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"})};
@@ -183,7 +183,7 @@ async function loadCollected(manual){
     render();
     const n=all().length-before;
     const when=data.updatedAt?fmtKST(data.updatedAt):"";
-    $("status").textContent=`기본 목록(12.18 11시) + 자동 수집 기사. 깃허브가 2시간마다 뉴스를 검색해 새 기사를 모읍니다.${when?` 마지막으로 새 기사를 찾은 때: ${when}.`:""}`+(manual?(n>0?` · 방금 ${n}건 새로 불러왔습니다.`:" · 지금은 새로 불러올 기사가 없습니다."):"");
+    $("status").textContent=`기본 목록(12.18 11시) + 자동 수집 기사. 하루 4번(오전 8시·낮 12시·오후 4시·저녁 8시 무렵) Claude가 웹을 검색해 새 기사를 모읍니다.${when?` 마지막으로 새 기사를 찾은 때: ${when}.`:""}`+(manual?(n>0?` · 방금 ${n}건 새로 불러왔습니다.`:" · 지금은 새로 불러올 기사가 없습니다."):"");
   }else if(manual){
     $("status").textContent="자동 수집 파일을 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.";
   }

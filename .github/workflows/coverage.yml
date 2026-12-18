@@ -2,7 +2,7 @@ name: 언론보도 자동 수집
 
 on:
   schedule:
-    - cron: "17 */2 * * *"   # 2시간마다 (UTC 기준, 매시 17분)
+    - cron: "37 22,2,6,10 * * *"   # 하루 4번: 한국시간 7:37·11:37·15:37·19:37 (cron은 UTC 기준)
   workflow_dispatch: {}       # Actions 화면에서 「Run workflow」로 바로 실행
 
 permissions:
@@ -17,7 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 새 기사 찾기
+      - name: 새 기사 찾기 (Claude API 웹 검색)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python3 .github/scripts/fetch_coverage.py
       - name: 바뀐 내용 저장
         run: |
