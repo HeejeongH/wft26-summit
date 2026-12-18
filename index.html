@@ -1240,7 +1240,7 @@ window.opDays = function (op) {
 
     <section class="view" id="v-press">
       <h2>보도자료</h2>
-      <div class="seg" id="prTabs"><button type="button" data-pt="cov" class="on">언론보도 현황 <span class="nw-cnt">29</span></button><button type="button" data-pt="news">참고 기사 <span class="nw-cnt">32</span></button></div>
+      <div class="seg" id="prTabs"><button type="button" data-pt="cov" class="on">언론보도 현황 <span class="nw-cnt" id="covCnt">29</span></button><button type="button" data-pt="news">참고 기사 <span class="nw-cnt">32</span></button></div>
       <div id="prCov"><div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><a class="btn" href="press-coverage.html" target="_blank" rel="noopener">새 창에서 크게 보기 ↗</a></div><iframe id="covFrame" title="WFT26 서밋 언론보도 현황" data-src="press-coverage.html" style="width:100%;height:1400px;border:0;display:block;border-radius:14px;background:transparent"></iframe></div>
       <div id="prNews" style="display:none">
       <div class="card nw">
@@ -1617,7 +1617,7 @@ function show(v) {
   if (v === "gongmun" && (!S.ledger || Date.now() - S.ledger.readAt > 60000)) setTimeout(() => { if (typeof gmLoadLedgerNo === "function") gmLoadLedgerNo(); }, 0);
 }
 function prTab(t) { document.querySelectorAll("#prTabs [data-pt]").forEach((b) => b.classList.toggle("on", b.dataset.pt === t)); $("prNews").style.display = t === "news" ? "" : "none"; $("prCov").style.display = t === "cov" ? "" : "none"; if (t === "cov") { const f = $("covFrame"); if (!f.getAttribute("src")) f.src = f.dataset.src; } }  // 12.18: 언론보도 현황 탭 추가
-window.addEventListener("message", (e) => { const f = $("covFrame"); if (f && e.source === f.contentWindow && e.data && typeof e.data.wftCovHeight === "number") f.style.height = Math.max(400, Math.ceil(e.data.wftCovHeight)) + "px"; });
+window.addEventListener("message", (e) => { const f = $("covFrame"); if (f && e.source === f.contentWindow && e.data && typeof e.data.wftCovHeight === "number") f.style.height = Math.max(400, Math.ceil(e.data.wftCovHeight)) + "px"; if (f && e.source === f.contentWindow && e.data && typeof e.data.wftCovCount === "number") $("covCnt").textContent = e.data.wftCovCount; });
 $("prTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-pt]"); if (!b) return; prTab(b.dataset.pt); history.replaceState(null, "", b.dataset.pt === "news" ? "#news" : b.dataset.pt === "cov" ? "#coverage" : "#press"); });
 $("regTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) show(b.dataset.rt); });
 $("stTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-stv]"); if (b) show(b.dataset.stv); });
