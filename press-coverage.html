@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WFT26 서밋 언론보도 현황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f9fc,#0b1424);--card:light-dark(#fff,#111d33);--ink:light-dark(#0d1b2e,#e8eef8);--mute:light-dark(#5a6b82,#9aabc4);--line:light-dark(#dbe3ee,#22314d);--blue:#0b4fd6;--deep:#06296e;--sky:light-dark(#e6efff,#16284a);--acc:#00b2a9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 협업 공간(index.html) 안에 탭으로 들어갈 때는 밝은 화면에 맞춤 */
+:root.embed{color-scheme:light}
+:root.embed body{background:transparent}
+:root.embed header{border-radius:14px}
+:root.embed .wrap{padding:0 16px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>if(window.parent!==window)document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(135deg,var(--deep),var(--blue));color:#fff;padding:36px 0 30px}
+header h1{font-size:clamp(28px,5vw,46px);line-height:1.08;margin:0 0 8px;font-weight:700}
+header p{margin:0;opacity:.85;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:24px}
+.kpi{background:rgba(255,255,255,.1);border-radius:12px;padding:12px 16px}
+.kpi b{display:block;font-size:30px;line-height:1.1}
+.kpi span{font-size:13px;opacity:.85}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.15)}
+.bar i{display:block;height:100%}
+</style>
+<header>
+  <div class="wrap">
+    <h1>WFT26 서밋 언론보도 현황</h1>
+    <p>월드푸드테크서밋 2026 · 서울 JW메리어트호텔 · 2026.12.15(갈라디너)–17 · 사전보도부터 개막·세션·성료까지</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar" id="bar"></div>
+  </div>
+</header>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+:root.embed .tools{position:static;background:transparent}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tab:focus-visible,#q:focus-visible,#find:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#q{flex:1 1 200px;font-size:16px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+#find{background:var(--acc);color:#002b29;border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px;cursor:pointer}
+#find:disabled{opacity:.6;cursor:wait}
+#find[hidden]{display:none}
+.status{width:100%;font-size:13px;color:var(--mute)}
+</style>
+<div class="tools">
+  <div class="wrap">
+    <div id="tabs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <input id="q" type="search" placeholder="매체명·제목 검색 (예: 서울경제, 이철우)">
+    <button id="find" type="button" hidden>새 기사 찾기</button>
+    <div class="status" id="status">기본 목록: 2026.12.18 11시 기준 수집분.</div>
+  </div>
+</div>
+
+<style>
+main{padding:24px 0 48px}
+.day{margin:28px 0 10px;font-size:15px;color:var(--mute);font-weight:500;display:flex;gap:10px;align-items:center}
+.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px;text-decoration:none}
+.item:hover{border-color:var(--blue)}
+.chip{grid-row:span 2;align-self:start;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.item h3{margin:0;font-size:16.5px;line-height:1.4;font-weight:500}
+.meta{font-size:13px;color:var(--mute)}
+.new{color:var(--acc);font-weight:700}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding:18px 0 40px}
+</style>
+<main><div class="wrap" id="list"></div></main>
+<footer><div class="wrap">같은 보도자료를 여러 매체가 실은 경우 매체별로 따로 표시합니다. 포털 재게재(네이트·MSN 등)는 원문 매체가 이미 있으면 제외했습니다. 기사 제목을 누르면 원문이 새 창으로 열립니다.</div></footer>
+
+<script>
+{
+const STAGES=[
+ {id:"pre",name:"사전보도",c:"#7c8aa5"},
+ {id:"open",name:"개막·1일차",c:"#0b4fd6"},
+ {id:"day2",name:"2일차·세션",c:"#00b2a9"},
+ {id:"wrap",name:"성료·결산",c:"#e8590c"}
+];
+const SEED=[
+ ["2026-12-06","pre","경기일보","신계용 과천시장, 월드푸드테크 서밋 참석 예정…미래 먹거리 산업 육성 행보","https://www.kyeonggi.com/article/20261206580074"],
+ ["2026-12-14","pre","제민일보","월드푸드테크 서밋 16~17일 서울 개최…모든 토론에 AI 동시통역","https://www.jemin.com/news/articleView.html?idxno=851772"],
+ ["2026-12-16","open","푸드투데이","WFT26 서밋 서울 개막...AI·식량위기 해법 푸드테크서 모색","https://www.foodtoday.or.kr/news/article.html?no=210687"],
+ ["2026-12-16","open","한국경제TV","최태원·김정수부터 노벨상 석학까지…'미래 먹거리' 해법 찾는다","https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612160136"],
+ ["2026-12-16","open","이데일리","피지컬 AI·식품로봇 한자리에…‘서울푸드테크 선언문’ 선포","https://edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03325926645679176"],
+ ["2026-12-16","open","네이트뉴스","월드푸드테크협의회 '서울푸드테크' 선언","https://m.news.nate.com/view/20261216n34990"],
+ ["2026-12-16","open","서울경제","식량안보·기후변화…“글로벌 푸드테크 스케일업 허브로” (Future 세션)","https://m.sedaily.com/article/20127668"],
+ ["2026-12-16","open","서울경제","폐기물에 가치 심은 푸드테크…“버려진 꽃가루가 플라스틱 대체 소재로” (Solution 세션)","https://www.sedaily.com/article/20127672"],
+ ["2026-12-16","open","한국방송","농림축산식품부 차관, ‘월드푸드테크 26 써밋’ 개막식 참석해 글로벌 푸드테크 혁신·협력 방안 논의","https://www.ikbn.news/news/article.html?no=218895"],
+ ["2026-12-16","open","코리아타임뉴스","농림축산식품부 차관, '월드푸드테크 26 써밋' 개막식 참석해 글로벌 푸드테크 혁신·협력 방안 논의","https://www.koreatimenews.com/news/article.html?no=1349995"],
+ ["2026-12-16","open","시사일보","과천시, '2026 월드푸드테크 서밋' 참가","https://www.koreasisailbo.com/2512042"],
+ ["2026-12-16","open","웹이코노미","과천시, 2026 월드푸드테크 서밋 참가","https://www.webeconomy.co.kr/news/articleView.html?idxno=2418631"],
+ ["2026-12-17","open","JKN","월드푸드테크서밋 개막…'서울푸드테크' 선언","https://news.jkn.co.kr/post/1173324"],
+ ["2026-12-17","day2","서울경제","“혁신 싹 틔우기도 전에 투자 회수…글로벌 벤처 키울 인내자본 절실” (Venture 세션)","https://www.sedaily.com/article/20128228"],
+ ["2026-12-17","day2","쿠키뉴스","이철우 지사 “경북을 식품산업 대전환 국가 테스트베드로”","https://www.kukinews.com/article/view/kuk202612170166"],
+ ["2026-12-17","day2","헤럴드경제","이철우 경북지사, 월드푸드테크 서밋 기조연설 진행","https://biz.heraldcorp.com/article/10973356"],
+ ["2026-12-17","day2","한스경제","경북도, 월드푸드테크 서밋 기조연설…국가 테스트베드 제시","http://www.hansbiz.co.kr/news/articleView.html?idxno=895412"],
+ ["2026-12-17","day2","공감신문","이철우 \"먹고 즐기는 산업이 성장동력\"…경북을 푸드테크 국가 테스트베드로","https://www.gokorea.kr/news/articleView.html?idxno=889634"],
+ ["2026-12-17","day2","시사포커스","이철우 지사 “경북을 K-푸드 국가 테스트베드로”","http://www.sisafocus.co.kr/news/articleView.html?idxno=369130"],
+ ["2026-12-17","day2","더쎈뉴스","이철우 지사, 월드푸드테크 서밋 기조연설....경북 식품산업을 국가 테스트베드로","https://www.mhns.co.kr/news/articleView.html?idxno=773001"],
+ ["2026-12-17","day2","경북타임뉴스","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.timenews.co.kr/article/1797194"],
+ ["2026-12-17","day2","한국탑뉴스","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.koreatopnews.net/news/article.html?no=437232"],
+ ["2026-12-17","day2","경기종합뉴스","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","http://www.ggoverallnews.co.kr/news/articleView.html?idxno=142811"],
+ ["2026-12-17","day2","코리아방송","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.hnlife.kr/news/articleView.html?idxno=352728"],
+ ["2026-12-17","day2","세명일보","이철우 경북 도지사, 월드푸드테크 서밋 기조연설","https://www.smnews.co.kr/default/index_view_page.php?part_idx=1&idx=310642"],
+ ["2026-12-17","day2","서프라이즈뉴스","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","http://www.surprisenews.kr/news/articleView.html?idxno=742480"],
+ ["2026-12-17","day2","시대일보","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.sidaeilbo.co.kr/1263444"],
+ ["2026-12-17","day2","GNN뉴스","이철우 지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.gnnnews.kr/231699"],
+ ["2026-12-18","day2","구미일보","이철우 경상북도지사, 월드푸드테크 서밋 기조연설 ‘경북을 식품산업 대전환 국가 테스트베드로’","https://www.gmilbo.net/news/article.html?no=81902"]
+].map(([date,stage,outlet,title,url])=>({date,stage,outlet,title,url,seed:true}));
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=u=>String(u||"").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/,"").replace(/[?#].*$/,m=>m.includes("idxno")||m.includes("no=")||m.includes("articleId")||m.includes("newsId")||m.includes("idx=")?m:"").replace(/\/$/,"").toLowerCase();
+const key=u=>{let h=0;for(const c of norm(u))h=(h*31+c.charCodeAt(0))|0;return "a"+(h>>>0).toString(36)};
+let found=[],stage="all",q="";
+const all=()=>{const m=new Map();for(const a of [...SEED,...found])if(!m.has(norm(a.url)))m.set(norm(a.url),a);return [...m.values()]};
+const WD=["일","월","화","수","목","금","토"];
+const dayLabel=d=>{const t=new Date(d+"T00:00:00");return isNaN(t)?d:`${t.getMonth()+1}월 ${t.getDate()}일 (${WD[t.getDay()]})`};
+
+function render(){
+  const A=all();
+  const cnt=Object.fromEntries(STAGES.map(s=>[s.id,A.filter(a=>a.stage===s.id).length]));
+  const outlets=new Set(A.map(a=>a.outlet)).size;
+  $("kpis").innerHTML=[["전체 기사",A.length],["매체 수",outlets],...STAGES.map(s=>[s.name,cnt[s.id]])].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join("");
+  $("bar").innerHTML=STAGES.map(s=>`<i title="${esc(s.name)} ${cnt[s.id]}" style="width:${A.length?cnt[s.id]/A.length*100:0}%;background:${s.c}"></i>`).join("");
+  $("tabs").innerHTML=[{id:"all",name:"전체"},...STAGES].map(s=>`<button class="tab" type="button" data-s="${s.id}" aria-pressed="${stage===s.id}">${esc(s.name)} ${s.id==="all"?A.length:cnt[s.id]}</button>`).join("");
+  const ql=q.trim().toLowerCase();
+  const L=A.filter(a=>(stage==="all"||a.stage===stage)&&(!ql||(a.title+a.outlet).toLowerCase().includes(ql)))
+           .sort((a,b)=>b.date.localeCompare(a.date)||(b.added||0)-(a.added||0));
+  if(!L.length){$("list").innerHTML=`<p class="empty">해당하는 기사가 없습니다.</p>`;return}
+  let out="",last="";
+  for(const a of L){
+    if(a.date!==last){out+=`<div class="day">${esc(dayLabel(a.date))}</div>`;last=a.date}
+    const s=STAGES.find(x=>x.id===a.stage)||STAGES[1];
+    const href=/^https?:\/\//.test(a.url)?a.url:"#";
+    out+=`<a class="item" href="${esc(href)}" target="_blank" rel="noopener"><span class="chip" style="background:${s.c}22;color:${s.c}">${esc(s.name)}</span><h3>${esc(a.title)}</h3><div class="meta">${esc(a.outlet)} · ${esc(a.date)}${a.seed?"":` · <span class="new">추가 발견</span>`}</div></a>`;
+  }
+  $("list").innerHTML=out;
+}
+render();
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){stage=b.dataset.s;render()}});
+$("q").addEventListener("input",e=>{q=e.target.value;render()});
+
+/* 협업 공간 탭(iframe) 안에서는 높이를 부모에 알려 줌 */
+if(window.parent!==window){
+  const post=()=>{try{parent.postMessage({wftCovHeight:document.documentElement.scrollHeight},"*")}catch{}};
+  try{new ResizeObserver(post).observe(document.body)}catch{}
+  addEventListener("load",post);post();
+}
+
+/* Claude 아티팩트에서 열 때만 ‘새 기사 찾기’(웹 검색)를 씀. 깃허브 페이지에서는 기본 목록만 보여 줌 */
+const hasClaude=typeof window.claude!=="undefined"&&window.claude&&typeof window.claude.use==="function";
+let db=null,sample=null,canSearch=false;
+(async()=>{
+  if(!hasClaude)return;
+  try{db=await claude.use("db")}catch{}
+  if(db){
+    try{db.collection("found").onSnapshot(s=>{found=s.docs.map(d=>d.data()).filter(a=>a&&a.url&&a.title);render()},()=>{})}catch{}
+    try{const m=await db.doc("meta/last").get();if(m.exists)setLast(m.data().at,m.data().n)}catch{}
+  }
+  try{sample=await claude.use("sample");if(sample){const l=await sample.limits();canSearch=!!l.webSearch}}catch{}
+  if(sample&&canSearch){$("find").hidden=false;if(!$("status").dataset.last)$("status").textContent+=" ‘새 기사 찾기’를 누르면 웹을 다시 검색해 새로 올라온 기사를 이 목록에 추가합니다.";}
+})();
+
+function setLast(at,n){
+  if(!at)return;const t=new Date(at);
+  $("status").dataset.last="1";
+  $("status").textContent=`마지막 새 기사 검색: ${t.toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"})} · 그때 ${n??0}건 추가`;
+}
+
+const QUERIES="WFT26 서밋, WFT26 SUMMIT, 월드푸드테크서밋 2026, 월드푸드테크 서밋, 월드푸드테크 26 써밋, 월드푸드테크26 서밋, 서울푸드테크 선언, 서울푸드테크 선언문, 월드푸드테크협의회 서밋 성료";
+$("find").addEventListener("click",async()=>{
+  if(!sample)return;
+  const btn=$("find");btn.disabled=true;btn.textContent="검색 중…";
+  $("status").textContent="웹에서 새 기사를 찾고 있습니다. 1~2분 걸릴 수 있습니다.";
+  const known=all().map(a=>norm(a.url));
+  const prompt=`한국 뉴스 기사를 찾아 주세요.
+행사: 'WFT26 SUMMIT(월드푸드테크서밋 2026)'. 월드푸드테크협의회·대한상공회의소·서울대학교 공동 주최, 2026년 12월 15일(갈라디너)~17일 서울 JW메리어트호텔, 주제 One World, One FoodTech, '서울푸드테크 선언(문)' 발표.
+검색어 예: ${QUERIES}.
+대상: 2026년 12월 1일 이후 게재된 이 행사 관련 기사 전부 (사전 예고, 개막, 세션, 기조연설, 참석 인사, 성료·폐막·결산, 후속 칼럼). 2026년 6월 킨텍스 'WFT26 ConfEx(컨펙스)' 기사와 2025년 포럼 기사는 제외.
+이미 가진 기사(제외): ${known.join(" | ")}
+다음 JSON 배열만 답하세요. 새 기사가 없으면 [].
+[{"title":"기사 제목","outlet":"매체명(한국어)","date":"YYYY-MM-DD","url":"https://...","stage":"pre|open|day2|wrap"}]
+stage 기준: pre=행사 전 예고(12/15 이전), open=개막·첫날(12/16) 내용, day2=둘째날(12/17) 세션·기조연설, wrap=성료·폐막·결산·후속 보도.
+실제로 검색 결과에서 확인한 URL만 넣고, 추측한 URL은 절대 넣지 마세요.`;
+  let added=0;
+  try{
+    const res=await sample.json(prompt,{webSearch:true,modelTier:"default",cache:false});
+    const arr=Array.isArray(res)?res:[];
+    const have=new Set(known);
+    for(const r of arr){
+      if(!r||typeof r.url!=="string"||!/^https?:\/\//.test(r.url)||!r.title)continue;
+      const n=norm(r.url);if(have.has(n))continue;have.add(n);
+      const a={title:String(r.title).slice(0,200),outlet:String(r.outlet||"").slice(0,40)||"기타",date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:new Date().toLocaleDateString("sv-SE"),url:r.url,stage:STAGES.some(s=>s.id===r.stage)?r.stage:"wrap",added:Date.now()};
+      if(db){try{await db.doc("found/"+key(r.url)).set(a)}catch{found.push(a)}}else found.push(a);
+      added++;
+    }
+    const at=Date.now();
+    if(db){try{await db.doc("meta/last").set({at,n:added})}catch{}}
+    render();setLast(at,added);
+    if(!added)$("status").textContent+=" · 새로 찾은 기사가 없습니다.";
+  }catch(err){
+    $("status").textContent=err&&err.code==="rate_limited"?"검색 한도에 걸렸습니다. 잠시 후 다시 눌러 주세요.":err&&err.code==="not_granted"?"검색 권한이 허용되지 않았습니다.":"검색 중 문제가 생겼습니다. 잠시 후 다시 눌러 주세요.";
+  }
+  btn.disabled=false;btn.textContent="새 기사 찾기";
+});
+}
+</script>
+</body>
+</html>
