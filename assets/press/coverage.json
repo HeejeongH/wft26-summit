@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-12-25T11:45+09:00",
- "lastAdded": 1,
+ "updatedAt": "2026-12-26T22:41+09:00",
+ "lastAdded": 2,
  "items": [
   {
    "title": "\"기후·식량·건강 위기, 푸드테크가 답\" 노벨상 수상자, 한국 온 이유는",
@@ -41,6 +41,14 @@
    "url": "https://www.hotelrestaurant.co.kr/news/articleView.html?idxno=22683",
    "stage": "wrap",
    "added": "2026-12-18T12:48+09:00"
+  },
+  {
+   "title": "경북도 食부심 앞세워 K푸드테크 미래 그린다",
+   "outlet": "한국경제",
+   "date": "2026-12-17",
+   "url": "https://www.hankyung.com/article/2026121770581",
+   "stage": "day2",
+   "added": "2026-12-26T22:41+09:00"
   },
   {
    "title": "경북도, 월드푸드테크 서밋 기조연설·식품산업 협력·투자 제안",
@@ -153,6 +161,14 @@
    "url": "https://www.thebk.co.kr/news/articleView.html?idxno=313454",
    "stage": "day2",
    "added": "2026-12-18T12:48+09:00"
+  },
+  {
+   "title": "과천시, '2026 월드푸드테크 서밋' 참가",
+   "outlet": "경원일보",
+   "date": "2026-12-16",
+   "url": "https://www.k1ilbo.com/267664",
+   "stage": "open",
+   "added": "2026-12-26T22:41+09:00"
   },
   {
    "title": "과천시 푸드테크 센터, 월드푸드테크 서밋서 기업 지원 알린다",
